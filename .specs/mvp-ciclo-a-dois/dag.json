@@ -1,0 +1,150 @@
+{
+  "slug": "mvp-ciclo-a-dois",
+  "title": "Ciclo a Dois (Brio Love) — MVP Local-First & Privacidade de Casal",
+  "stack": ["backend", "frontend", "infra", "docs"],
+  "spec_path": ".specs/mvp-ciclo-a-dois/SPEC.md",
+  "test_commands": [
+    "flutter test",
+    "supabase test db"
+  ],
+  "tasks": [
+    {
+      "id": "T1_INFRA_DB_SCHEMA",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Criar migrations Postgres, políticas RLS por linha/categoria e configuração local cifrada SQLCipher (T1 Base)",
+      "depends_on": [],
+      "owned_files": [
+        "supabase/migrations/0001_init_schema_and_rls.sql",
+        "lib/core/database/encrypted_database.dart",
+        "lib/core/auth/consent_repository.dart"
+      ],
+      "acceptance_refs": ["AC-02", "AC-04", "AC-06", "AC-10"]
+    },
+    {
+      "id": "T2_RED_PREDICTION_ENGINE",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever suíte TDD-Red pura para motor de previsão RN01-RN09, MAD/IQR e supressão hormonal RF08 (T2 Previsão)",
+      "depends_on": ["T1_INFRA_DB_SCHEMA"],
+      "owned_files": [
+        "test/domain/prediction/cycle_predictor_test.dart",
+        "test/domain/prediction/hormonal_suppression_test.dart"
+      ],
+      "acceptance_refs": ["AC-01", "AC-05"]
+    },
+    {
+      "id": "T2_BUILD_PREDICTION_ENGINE",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar motor determinístico puro de previsão de ciclo, ovulação, janela fértil e supressão hormonal (T2 Previsão)",
+      "depends_on": ["T2_RED_PREDICTION_ENGINE"],
+      "owned_files": [
+        "lib/domain/prediction/cycle_predictor.dart",
+        "lib/domain/prediction/cycle_models.dart"
+      ],
+      "acceptance_refs": ["AC-01", "AC-05"]
+    },
+    {
+      "id": "T3_BUILD_CALENDAR_AND_DIARY_UI",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar telas Hoje (anel do ciclo), Calendário acessível (cor + ícone) e Diário rápido em até 3 toques (T3 Ciclo)",
+      "depends_on": ["T2_BUILD_PREDICTION_ENGINE"],
+      "owned_files": [
+        "lib/features/home/cycle_ring_screen.dart",
+        "lib/features/calendar/monthly_calendar_screen.dart",
+        "lib/features/diary/daily_log_screen.dart"
+      ],
+      "acceptance_refs": ["AC-01", "AC-04", "AC-05"]
+    },
+    {
+      "id": "T4_RED_COUPLE_SYNC_AND_PRIVACY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever testes TDD-Red para convite 24h, permissões opt-in padrão false, revogação silenciosa e fila offline idempotente (T4 Casal)",
+      "depends_on": ["T2_BUILD_PREDICTION_ENGINE"],
+      "owned_files": [
+        "test/features/couple/default_permissions_test.dart",
+        "test/features/sync/permission_revocation_wipe_test.dart",
+        "test/features/sync/offline_queue_idempotency_test.dart"
+      ],
+      "acceptance_refs": ["AC-02", "AC-03", "AC-04"]
+    },
+    {
+      "id": "T4_BUILD_COUPLE_BACKEND_SYNC",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Implementar endpoints/functions de convite único, permissões granulares, Modo Pausa, delta sync idempotente e expurgo LGPD (T4 Casal)",
+      "depends_on": ["T4_RED_COUPLE_SYNC_AND_PRIVACY"],
+      "owned_files": [
+        "supabase/functions/invites/index.ts",
+        "supabase/functions/links-permissions/index.ts",
+        "supabase/functions/sync-delta/index.ts",
+        "supabase/functions/partner-summary/index.ts",
+        "supabase/functions/account-lgpd/index.ts"
+      ],
+      "acceptance_refs": ["AC-02", "AC-03", "AC-04", "AC-10"]
+    },
+    {
+      "id": "T5_RED_NOTIFICATIONS_AND_EXTRAS",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever testes TDD-Red para Modo Discreto de notificações, isolamento de orgasmo, alerta fértil, motor de sugestões e exclusão LGPD (T5-T7)",
+      "depends_on": ["T3_BUILD_CALENDAR_AND_DIARY_UI", "T4_BUILD_COUPLE_BACKEND_SYNC"],
+      "owned_files": [
+        "test/features/notifications/discreet_notification_copy_test.dart",
+        "test/features/intimacy/participant_isolation_test.dart",
+        "test/features/intimacy/fertile_unprotected_alert_test.dart",
+        "test/domain/suggestions/suggestion_engine_precedence_test.dart",
+        "test/features/account/lgpd_account_deletion_test.dart"
+      ],
+      "acceptance_refs": ["AC-06", "AC-07", "AC-08", "AC-09", "AC-10"]
+    },
+    {
+      "id": "T5_T7_BUILD_NOTIFICATIONS_INTIMACY_SUGGESTIONS",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar notificações locais discretas, registro bilateral de relações, motor local de sugestões do dia, curvas hormonais e PDF clínico (T5-T7)",
+      "depends_on": ["T5_RED_NOTIFICATIONS_AND_EXTRAS"],
+      "owned_files": [
+        "lib/features/notifications/discreet_scheduler.dart",
+        "lib/features/intimacy/intimacy_screen.dart",
+        "lib/domain/suggestions/suggestion_engine.dart",
+        "lib/features/hormones/hormones_and_report_screen.dart",
+        "lib/features/couple/couple_permissions_screen.dart",
+        "lib/features/account/privacy_and_account_screen.dart"
+      ],
+      "acceptance_refs": ["AC-06", "AC-07", "AC-08", "AC-09", "AC-10"]
+    },
+    {
+      "id": "T8_GREEN_VERIFICATION",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Executar bateria completa TDD-Green validando AC-01 a AC-10 sem regressões",
+      "depends_on": ["T5_T7_BUILD_NOTIFICATIONS_INTIMACY_SUGGESTIONS"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04", "AC-05", "AC-06", "AC-07", "AC-08", "AC-09", "AC-10"]
+    },
+    {
+      "id": "T8_SEC_LGPD_AUDIT",
+      "agent": "04-sec-lgpd-auditor",
+      "phase": "audit",
+      "summary": "Auditar conformidade LGPD Art. 11, SQLCipher, ausência de trackers/logs sensíveis, RLS anti-BOLA e Modo Discreto",
+      "depends_on": ["T8_GREEN_VERIFICATION"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-02", "AC-03", "AC-06", "AC-09", "AC-10"]
+    },
+    {
+      "id": "T8_OPS_RELEASE_READY",
+      "agent": "06-devops-vps-git",
+      "phase": "ops",
+      "summary": "Empacotar configuração de ambiente reprodutível, revisão final de segurança e commits convencionais para release beta",
+      "depends_on": ["T8_SEC_LGPD_AUDIT"],
+      "owned_files": [
+        "docker-compose.yml"
+      ],
+      "acceptance_refs": ["AC-04", "AC-10"]
+    }
+  ]
+}
