@@ -45,9 +45,17 @@ import java.util.UUID
 enum class AppPrimaryTab(val label: String) {
     TODAY("Hoje"),
     CALENDAR("Calendário"),
-    DIARY("Diário"),
+    DIARY("Meu Corpo"),
     COUPLE("Casal"),
-    MORE("Mais"),
+    MORE("Fases"),
+}
+
+/** Camada modal acima do shell principal (artboard 06 e fluxos do casal). */
+enum class AppOverlay {
+    COUPLE_PERMISSIONS,
+    INTIMACY,
+    DAILY_LOG,
+    HORMONES_REPORT,
 }
 
 enum class MoreDestination(val title: String) {
@@ -89,6 +97,12 @@ class BrioAppController(
 
     var activeTab by mutableStateOf(AppPrimaryTab.TODAY)
     var activeMoreDestination by mutableStateOf(MoreDestination.INTIMACY)
+    /** Telas secundárias empilhadas sobre o shell (artboards 06 e fluxos do casal). */
+    var activeOverlay by mutableStateOf<AppOverlay?>(null)
+    /** Modo Musgo na tela de Fases (Artboard 03). */
+    var mossPhasesEnabled by mutableStateOf(false)
+    /** Meta do perfil — Artboard 06: "cycle" | "conceive" | "pregnancy". */
+    var goalMode by mutableStateOf("cycle")
     var darkThemeEnabled by mutableStateOf(false)
     var mossPhaseCardEnabled by mutableStateOf(false)
     var banner by mutableStateOf<UiFeedbackBanner>(UiFeedbackBanner.Idle)

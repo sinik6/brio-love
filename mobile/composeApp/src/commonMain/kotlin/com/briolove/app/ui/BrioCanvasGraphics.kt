@@ -1,34 +1,31 @@
 package com.briolove.app.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -45,18 +44,25 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.LocalBrioColors
+import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioUi
 import com.briolove.shared.cycle.BrioGlyphKey
 import com.briolove.shared.cycle.CalendarDayCell
 import com.briolove.shared.cycle.CalendarDayMarker
@@ -64,7 +70,6 @@ import com.briolove.shared.cycle.ClinicalCycleTaxonomy
 import com.briolove.shared.hormones.TypicalHormonePoint
 import com.briolove.shared.prediction.CyclePhase
 import kotlin.math.PI
-import kotlin.math.sin
 
 enum class BrioNavIcon {
     TODAY_RING,
@@ -75,20 +80,41 @@ enum class BrioNavIcon {
 }
 
 enum class HormoneSeriesFilter(val labelPtBr: String) {
-    ALL("Todos"),
-    ESTROGEN("Estrogênio"),
-    PROGESTERONE("Progesterona"),
-    TESTOSTERONE("Testosterona"),
+    ALL("todos"),
+    ESTROGEN("estrogênio"),
+    PROGESTERONE("progesterona"),
+    TESTOSTERONE("testosterona"),
     LH("LH"),
     FSH("FSH"),
 }
 
+data class BotanicalDailyTip(
+    val id: String,
+    val glyph: BrioGlyphKey,
+    val haloStyle: Boolean = false,
+)
+
+val AURA_DAILY_TIPS_12: List<BotanicalDailyTip> = listOf(
+    BotanicalDailyTip("Chá morno", BrioGlyphKey.TEACUP),
+    BotanicalDailyTip("Abacate", BrioGlyphKey.LEAF),
+    BotanicalDailyTip("Ômega 3", BrioGlyphKey.WAVE),
+    BotanicalDailyTip("Movimento", BrioGlyphKey.SUN),
+    BotanicalDailyTip("Yoga", BrioGlyphKey.LOTUS),
+    BotanicalDailyTip("Alongar", BrioGlyphKey.FEATHER),
+    BotanicalDailyTip("Magnésio", BrioGlyphKey.COCOA),
+    BotanicalDailyTip("Hidratar", BrioGlyphKey.DROPLET),
+    BotanicalDailyTip("Autocuidado", BrioGlyphKey.SPARKLE),
+    BotanicalDailyTip("Caminhada", BrioGlyphKey.SUN),
+    BotanicalDailyTip("Encontro", BrioGlyphKey.HEART_PULSE, haloStyle = true),
+    BotanicalDailyTip("Sono cedo", BrioGlyphKey.MOON),
+)
+
 /**
- * Feedback tátil estilo iOS usando `graphicsLayer` (nunca altera layout nem causa CLS).
+ * Feedback tátil estilo iOS usando `graphicsLayer` (sem layout shift).
  */
 fun Modifier.iosSpringPress(
     interactionSource: MutableInteractionSource? = null,
-    pressedScale: Float = 0.96f,
+    pressedScale: Float = 0.95f,
 ): Modifier = composed {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val isPressed by source.collectIsPressedAsState()
@@ -107,7 +133,7 @@ fun Modifier.iosSpringPress(
 }
 
 /**
- * Pill selecionável estilo iOS / Aura × Flo com ícone vetorial autêntico e transição spring.
+ * Pill selecionável estilo iOS / Aura × Flo com ícone vetorial de traço fino (1.5dp).
  */
 @Composable
 fun BrioSelectablePill(
@@ -121,17 +147,17 @@ fun BrioSelectablePill(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val bg by animateColorAsState(
-        targetValue = if (selected) selectedContainer else MaterialTheme.colorScheme.surface,
+        targetValue = if (selected) selectedContainer else Color.White,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "pillBg",
     )
     val border by animateColorAsState(
-        targetValue = if (selected) selectedAccent else MaterialTheme.colorScheme.outline,
+        targetValue = if (selected) selectedAccent else Color(0x298A663A),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "pillBorder",
     )
     val fg by animateColorAsState(
-        targetValue = if (selected) selectedAccent else MaterialTheme.colorScheme.onSurface,
+        targetValue = if (selected) selectedAccent else BrioPalette.InkDark,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "pillFg",
     )
@@ -165,8 +191,10 @@ fun BrioSelectablePill(
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                fontFamily = com.briolove.app.theme.LocalBrioUi.current,
+                fontSize = 11.5.sp,
+                lineHeight = 14.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = fg,
             )
         }
@@ -183,6 +211,7 @@ fun BrioVectorGlyph(
     size: Dp = 18.dp,
     contentDesc: String? = null,
     modifier: Modifier = Modifier,
+    strokeWidth: Dp = 1.5.dp,
 ) {
     val semanticsMod = if (contentDesc != null) {
         Modifier.semantics { contentDescription = contentDesc }
@@ -197,7 +226,7 @@ fun BrioVectorGlyph(
         val w = this.size.width
         val h = this.size.height
         val stroke = Stroke(
-            width = 1.6.dp.toPx(),
+            width = strokeWidth.toPx(),
             cap = StrokeCap.Round,
             join = StrokeJoin.Round,
         )
@@ -420,22 +449,21 @@ fun BrioNavGlyph(
             .size(size)
             .semantics { contentDescription = contentDesc },
     ) {
-        val stroke = Stroke(width = 1.9.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         val w = this.size.width
         val h = this.size.height
 
         when (icon) {
             BrioNavIcon.TODAY_RING -> {
-                drawCircle(color = tint.copy(alpha = 0.25f), radius = w * 0.40f, style = stroke)
-                drawArc(
-                    color = tint,
-                    startAngle = -90f,
-                    sweepAngle = 240f,
-                    useCenter = false,
-                    topLeft = Offset(w * 0.10f, h * 0.10f),
-                    size = Size(w * 0.80f, h * 0.80f),
-                    style = stroke,
-                )
+                val house = Path().apply {
+                    moveTo(w * 0.15f, h * 0.46f)
+                    lineTo(w * 0.50f, h * 0.16f)
+                    lineTo(w * 0.85f, h * 0.46f)
+                    lineTo(w * 0.85f, h * 0.84f)
+                    lineTo(w * 0.15f, h * 0.84f)
+                    close()
+                }
+                drawPath(house, tint, style = stroke)
             }
             BrioNavIcon.CALENDAR_GRID -> {
                 drawRoundRect(
@@ -446,8 +474,6 @@ fun BrioNavGlyph(
                     style = stroke,
                 )
                 drawLine(tint, Offset(w * 0.12f, h * 0.38f), Offset(w * 0.88f, h * 0.38f), stroke.width)
-                drawCircle(tint, radius = 1.8.dp.toPx(), center = Offset(w * 0.36f, h * 0.58f))
-                drawCircle(tint, radius = 1.8.dp.toPx(), center = Offset(w * 0.64f, h * 0.58f))
             }
             BrioNavIcon.DIARY_BOOK -> {
                 drawRoundRect(
@@ -457,17 +483,20 @@ fun BrioNavGlyph(
                     cornerRadius = CornerRadius(w * 0.14f, w * 0.14f),
                     style = stroke,
                 )
-                drawLine(tint, Offset(w * 0.32f, h * 0.36f), Offset(w * 0.68f, h * 0.36f), stroke.width)
-                drawLine(tint, Offset(w * 0.32f, h * 0.54f), Offset(w * 0.68f, h * 0.54f), stroke.width)
+                drawLine(tint, Offset(w * 0.32f, h * 0.38f), Offset(w * 0.68f, h * 0.38f), stroke.width)
+                drawLine(tint, Offset(w * 0.32f, h * 0.56f), Offset(w * 0.62f, h * 0.56f), stroke.width)
             }
             BrioNavIcon.COUPLE_LINK -> {
-                drawCircle(color = tint, radius = w * 0.25f, center = Offset(w * 0.38f, h * 0.50f), style = stroke)
-                drawCircle(color = tint, radius = w * 0.25f, center = Offset(w * 0.62f, h * 0.50f), style = stroke)
+                drawCircle(color = tint, radius = w * 0.24f, center = Offset(w * 0.38f, h * 0.50f), style = stroke)
+                drawCircle(color = tint, radius = w * 0.24f, center = Offset(w * 0.62f, h * 0.50f), style = stroke)
             }
             BrioNavIcon.MORE_SECTIONS -> {
-                drawLine(tint, Offset(w * 0.18f, h * 0.28f), Offset(w * 0.82f, h * 0.28f), stroke.width)
-                drawLine(tint, Offset(w * 0.18f, h * 0.50f), Offset(w * 0.82f, h * 0.50f), stroke.width)
-                drawLine(tint, Offset(w * 0.18f, h * 0.72f), Offset(w * 0.82f, h * 0.72f), stroke.width)
+                val wave = Path().apply {
+                    moveTo(w * 0.15f, h * 0.58f)
+                    cubicTo(w * 0.32f, h * 0.24f, w * 0.48f, h * 0.24f, w * 0.60f, h * 0.58f)
+                    cubicTo(w * 0.70f, h * 0.82f, w * 0.80f, h * 0.74f, w * 0.86f, h * 0.38f)
+                }
+                drawPath(wave, tint, style = stroke)
             }
         }
     }
@@ -486,7 +515,7 @@ fun CalendarMarkerGlyph(
         CalendarDayMarker.FERTILE_WINDOW -> colors.fertileAccent
         CalendarDayMarker.ESTIMATED_OVULATION -> colors.ovulationAccent
         CalendarDayMarker.PMS_WINDOW -> colors.pmsAccent
-        CalendarDayMarker.INTIMACY_DISCREET -> MaterialTheme.colorScheme.onSurfaceVariant
+        CalendarDayMarker.INTIMACY_DISCREET -> BrioPalette.InkMuted
     }
 
     Canvas(
@@ -499,12 +528,8 @@ fun CalendarMarkerGlyph(
         val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
 
         when (marker) {
-            CalendarDayMarker.LOGGED_MENSTRUATION -> {
-                drawCircle(color = tint, radius = w * 0.42f)
-            }
-            CalendarDayMarker.PREDICTED_MENSTRUATION -> {
-                drawCircle(color = tint, radius = w * 0.40f, style = stroke)
-            }
+            CalendarDayMarker.LOGGED_MENSTRUATION -> drawCircle(color = tint, radius = w * 0.42f)
+            CalendarDayMarker.PREDICTED_MENSTRUATION -> drawCircle(color = tint, radius = w * 0.40f, style = stroke)
             CalendarDayMarker.FERTILE_WINDOW -> {
                 val diamond = Path().apply {
                     moveTo(w * 0.5f, 0f)
@@ -537,7 +562,11 @@ fun CalendarMarkerGlyph(
 }
 
 /**
- * Tira semanal de 7 dias estilo Flo + Aura (Artboard 01) com diferenciação acessível por anel/ponto.
+ * Faixa semanal de 7 dias 1:1 com Artboard 01 de `design-system/aura-flo/aura_flo_design_system_h_brido_1.html`:
+ * - Linha de letras dos dias (S T Q Q S S D) 10.sp Medium InkMuted, paddingBottom 6.dp
+ * - Dia ativo com círculo branco elevado + sombra quente
+ * - Fértil com anel pontilhado turquesa (1.2dp, dash 5/4)
+ * - Menstruação com número coral + traço inferior coral 2dp
  */
 @Composable
 fun FloWeekStrip(
@@ -545,486 +574,538 @@ fun FloWeekStrip(
     onSelectCell: (CalendarDayCell) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val semantic = LocalBrioColors.current
     val dayLetters = listOf("S", "T", "Q", "Q", "S", "S", "D")
+    val ui = LocalBrioUi.current
 
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        ) {
-            weekCells.forEachIndexed { idx, cell ->
-                val isMenstrual = CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers ||
-                    CalendarDayMarker.PREDICTED_MENSTRUATION in cell.markers
-                val isFertile = CalendarDayMarker.FERTILE_WINDOW in cell.markers ||
-                    CalendarDayMarker.ESTIMATED_OVULATION in cell.markers
-                val interaction = remember { MutableInteractionSource() }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
-                        .iosSpringPress(interaction)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = null,
-                            onClick = { onSelectCell(cell) },
-                        ),
-                ) {
-                    Text(
-                        text = if (cell.isToday) "Hoje" else dayLetters[idx % 7],
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = if (cell.isToday) FontWeight.Bold else FontWeight.Normal,
-                        color = if (cell.isToday) semantic.menstrualAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .background(
-                                color = when {
-                                    cell.isToday -> BrioPalette.AccentCoral
-                                    isMenstrual -> semantic.menstrualContainer
-                                    isFertile -> semantic.fertileContainer
-                                    else -> Color.Transparent
-                                },
-                                shape = CircleShape,
-                            ),
-                    ) {
-                        if (isFertile && !cell.isToday) {
-                            Canvas(modifier = Modifier.size(34.dp)) {
-                                drawCircle(
-                                    color = semantic.fertileAccent,
-                                    style = Stroke(
-                                        width = 1.5.dp.toPx(),
-                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f), 0f),
-                                    ),
-                                )
-                            }
-                        }
-                        Text(
-                            text = cell.date.dayOfMonth.toString(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (cell.isToday) Color.White else MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    if (isMenstrual) {
-                        Box(
-                            modifier = Modifier
-                                .width(12.dp)
-                                .height(2.5.dp)
-                                .background(semantic.menstrualAccent, RoundedCornerShape(99.dp)),
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.height(2.5.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Onda senoidal orgânica de progresso do ciclo (assinatura visual Aura × Flo Hybrid).
- */
-@Composable
-fun AuraSineWaveBar(
-    cycleDay: Int,
-    medianLength: Int,
-    phase: CyclePhase,
-    modifier: Modifier = Modifier,
-) {
-    val semantic = LocalBrioColors.current
-    val activeColor = when (phase) {
-        CyclePhase.MENSTRUAL -> semantic.menstrualAccent
-        CyclePhase.FOLLICULAR -> BrioPalette.AccentAmber
-        CyclePhase.OVULATORY -> semantic.fertileAccent
-        CyclePhase.LUTEAL -> BrioPalette.AccentAmberInk
-    }
-    val trackColor = MaterialTheme.colorScheme.outline
-    val targetFraction = (cycleDay.toFloat() / medianLength.coerceAtLeast(1).toFloat()).coerceIn(0.04f, 1f)
-    val animatedFraction by animateFloatAsState(
-        targetValue = targetFraction,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-        label = "sineWaveProgress",
-    )
-
-    Canvas(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(34.dp)
-            .semantics {
-                contentDescription = "Onda de progresso do ciclo no dia $cycleDay de $medianLength"
-            },
+            .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp),
     ) {
-        val w = size.width
-        val midY = size.height / 2f
-        val pad = 10.dp.toPx()
-        val usableW = (w - 2 * pad).coerceAtLeast(1f)
-        val amp = 6.dp.toPx()
-        val cycles = 3.2f
-
-        fun waveY(normX: Float): Float =
-            midY + sin(normX * cycles * 2.0 * PI).toFloat() * amp
-
-        val fullPath = Path()
-        val activePath = Path()
-        val steps = 80
-        for (i in 0..steps) {
-            val t = i / steps.toFloat()
-            val x = pad + t * usableW
-            val y = waveY(t)
-            if (i == 0) fullPath.moveTo(x, y) else fullPath.lineTo(x, y)
-            if (t <= animatedFraction) {
-                if (i == 0) activePath.moveTo(x, y) else activePath.lineTo(x, y)
-            }
-        }
-
-        drawPath(
-            path = fullPath,
-            color = trackColor,
-            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-        )
-        drawPath(
-            path = activePath,
-            color = activeColor,
-            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
-        )
-
-        val thumbX = pad + animatedFraction * usableW
-        val thumbY = waveY(animatedFraction)
-        drawCircle(color = activeColor.copy(alpha = 0.24f), radius = 9.dp.toPx(), center = Offset(thumbX, thumbY))
-        drawCircle(color = activeColor, radius = 5.dp.toPx(), center = Offset(thumbX, thumbY))
-    }
-}
-
-/**
- * Linha do tempo das 4 fases em Curva-S com modos Creme Editorial e Musgo Noturno (#3B3F2D — Artboards 02 e 03).
- */
-@Composable
-fun PhaseSCurveTimelineCard(
-    activePhase: CyclePhase,
-    expandedPhase: CyclePhase,
-    mossMode: Boolean,
-    onToggleMossMode: () -> Unit,
-    onSelectPhase: (CyclePhase) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val containerBg by animateColorAsState(
-        targetValue = if (mossMode) BrioPalette.BgMoss else MaterialTheme.colorScheme.surface,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "sCurveBg",
-    )
-    val primaryInk = if (mossMode) BrioPalette.BgIvory else MaterialTheme.colorScheme.onSurface
-    val mutedInk = if (mossMode) BrioPalette.BgIvory.copy(alpha = 0.76f) else MaterialTheme.colorScheme.onSurfaceVariant
-    val borderColor = if (mossMode) BrioPalette.BgMossDeep else MaterialTheme.colorScheme.outline
-
-    Surface(
-        color = containerBg,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, borderColor),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Jornada das 4 fases e hormônios",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = primaryInk,
-                    )
-                    Text(
-                        text = "Toque em qualquer fase para explorar neuroquímica, sintomas e libido.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = mutedInk,
-                    )
-                }
-                BrioSelectablePill(
-                    label = if (mossMode) "Creme" else "Musgo",
-                    selected = mossMode,
-                    onClick = onToggleMossMode,
-                    glyph = BrioGlyphKey.LEAF,
-                    selectedAccent = BrioPalette.NightAmber,
-                    selectedContainer = BrioPalette.BgMossDeep,
+        dayLetters.forEachIndexed { idx, letter ->
+            val cell = weekCells.getOrNull(idx)
+            val isMenstrual = cell != null && (
+                CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers ||
+                    CalendarDayMarker.PREDICTED_MENSTRUATION in cell.markers
                 )
-            }
+            val isFertile = cell != null && (
+                CalendarDayMarker.FERTILE_WINDOW in cell.markers ||
+                    CalendarDayMarker.ESTIMATED_OVULATION in cell.markers
+                )
+            val isToday = cell?.isToday == true
+            val interaction = remember { MutableInteractionSource() }
 
-            // Curva-S horizontal suave conectando os 4 nós de fase
-            val phases = CyclePhase.entries
-            Canvas(
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(42.dp),
+                    .weight(1f)
+                    .then(
+                        if (cell != null) {
+                            Modifier
+                                .iosSpringPress(interaction)
+                                .clickable(
+                                    interactionSource = interaction,
+                                    indication = null,
+                                    onClick = { onSelectCell(cell) },
+                                )
+                        } else {
+                            Modifier
+                        },
+                    ),
             ) {
-                val w = size.width
-                val h = size.height
-                val xs = listOf(w * 0.11f, w * 0.37f, w * 0.63f, w * 0.89f)
-                val ys = listOf(h * 0.66f, h * 0.28f, h * 0.68f, h * 0.32f)
-
-                val sPath = Path().apply {
-                    moveTo(xs[0], ys[0])
-                    cubicTo((xs[0] + xs[1]) / 2f, ys[0], (xs[0] + xs[1]) / 2f, ys[1], xs[1], ys[1])
-                    cubicTo((xs[1] + xs[2]) / 2f, ys[1], (xs[1] + xs[2]) / 2f, ys[2], xs[2], ys[2])
-                    cubicTo((xs[2] + xs[3]) / 2f, ys[2], (xs[2] + xs[3]) / 2f, ys[3], xs[3], ys[3])
-                }
-                drawPath(
-                    path = sPath,
-                    color = if (mossMode) BrioPalette.NightAmber.copy(alpha = 0.55f) else BrioPalette.AccentAmber.copy(alpha = 0.55f),
-                    style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round),
+                Text(
+                    text = letter,
+                    fontFamily = ui,
+                    fontSize = 9.5.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = BrioPalette.InkMuted,
                 )
 
-                phases.forEachIndexed { i, ph ->
-                    val nodeColor = when (ph) {
-                        CyclePhase.MENSTRUAL -> BrioPalette.AccentCoral
-                        CyclePhase.FOLLICULAR -> BrioPalette.AccentAmber
-                        CyclePhase.OVULATORY -> BrioPalette.AccentTeal
-                        CyclePhase.LUTEAL -> if (mossMode) BrioPalette.NightAmber else BrioPalette.BgMoss
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(30.dp),
+                ) {
+                    if (isToday) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .shadow(
+                                    elevation = 3.dp,
+                                    shape = CircleShape,
+                                    ambientColor = Color(0x248A663A),
+                                    spotColor = Color(0x248A663A),
+                                )
+                                .background(Color.White, CircleShape),
+                        )
                     }
-                    if (ph == expandedPhase || ph == activePhase) {
-                        drawCircle(nodeColor.copy(alpha = 0.28f), radius = 12.dp.toPx(), center = Offset(xs[i], ys[i]))
-                    }
-                    drawCircle(nodeColor, radius = if (ph == expandedPhase) 7.dp.toPx() else 5.dp.toPx(), center = Offset(xs[i], ys[i]))
-                }
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                phases.forEach { ph ->
-                    val selected = ph == expandedPhase
-                    val isCurrent = ph == activePhase
-                    val shortTitle = when (ph) {
-                        CyclePhase.MENSTRUAL -> "Menstrual"
-                        CyclePhase.FOLLICULAR -> "Folicular"
-                        CyclePhase.OVULATORY -> "Ovulatória"
-                        CyclePhase.LUTEAL -> "Lútea/TPM"
-                    }
-                    Surface(
-                        color = when {
-                            selected && mossMode -> BrioPalette.BgMossDeep
-                            selected -> BrioPalette.BgApricot
-                            else -> Color.Transparent
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(
-                            width = if (selected || isCurrent) 1.5.dp else 1.dp,
-                            color = when {
-                                selected && mossMode -> BrioPalette.NightAmber
-                                selected -> BrioPalette.AccentAmberInk
-                                isCurrent -> BrioPalette.AccentCoral
-                                else -> mutedInk.copy(alpha = 0.35f)
-                            },
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .defaultMinSize(minHeight = 44.dp)
-                            .iosSpringPress()
-                            .clickable { onSelectPhase(ph) },
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)) {
-                            Text(
-                                text = shortTitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = if (selected || isCurrent) FontWeight.Bold else FontWeight.Normal,
-                                color = primaryInk,
+                    if (isFertile) {
+                        Canvas(modifier = Modifier.size(30.dp)) {
+                            drawCircle(
+                                color = BrioPalette.AccentTeal,
+                                style = Stroke(
+                                    width = 1.6.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.4f, 3.4f), 0f),
+                                ),
                             )
                         }
                     }
+                    Text(
+                        text = cell?.date?.dayOfMonth?.toString().orEmpty(),
+                        fontFamily = ui,
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = if (isToday || isFertile || isMenstrual) FontWeight.Bold else FontWeight.SemiBold,
+                        color = when {
+                            isToday -> BrioPalette.AccentAmber
+                            isFertile -> BrioPalette.AccentTeal
+                            isMenstrual -> BrioPalette.AccentCoral
+                            else -> BrioPalette.InkDark
+                        },
+                    )
+                }
+
+                if (isMenstrual) {
+                    Box(
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height(2.dp)
+                            .background(BrioPalette.AccentCoral, RoundedCornerShape(2.dp)),
+                    )
+                } else {
+                    Spacer(modifier = Modifier.height(2.dp))
                 }
             }
-
-            val profile = ClinicalCycleTaxonomy.profileFor(expandedPhase)
-            AnimatedVisibility(
-                visible = true,
-                enter = fadeIn() + expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = "${profile.titlePtBr} · ${profile.typicalDaysLabel}",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = if (mossMode) BrioPalette.NightAmber else BrioPalette.AccentAmberInk,
-                        )
-                        Text(
-                            text = profile.seasonArchetypePtBr,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = mutedInk,
-                        )
-                    }
-
-                    PhaseInsightRow(BrioGlyphKey.SPARKLE, "Hormônios", profile.hormoneHeadlinePtBr, primaryInk, mutedInk)
-                    PhaseInsightRow(BrioGlyphKey.LOTUS, "Humor e cérebro", profile.neuroAndMoodPtBr, primaryInk, mutedInk)
-                    PhaseInsightRow(BrioGlyphKey.DROPLET, "Corpo e sinais", profile.bodyAndCervicalSignalsPtBr, primaryInk, mutedInk)
-                    PhaseInsightRow(BrioGlyphKey.FLAME, "Dinâmica da libido", profile.libidoDynamicsPtBr, primaryInk, mutedInk)
-                    PhaseInsightRow(BrioGlyphKey.COCOA, "Nutrição e movimento", profile.nutritionAndMovementPtBr, primaryInk, mutedInk)
-                    PhaseInsightRow(BrioGlyphKey.CHAT_HEART, "Como apoiar a dois", profile.partnerActionGuidePtBr, primaryInk, mutedInk)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PhaseInsightRow(
-    glyph: BrioGlyphKey,
-    title: String,
-    body: String,
-    primaryInk: Color,
-    mutedInk: Color,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.Top,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        BrioVectorGlyph(
-            key = glyph,
-            tint = primaryInk,
-            size = 17.dp,
-            modifier = Modifier.padding(top = 2.dp),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = title, style = MaterialTheme.typography.labelLarge, color = primaryInk)
-            Text(text = body, style = MaterialTheme.typography.bodySmall, color = mutedInk)
         }
     }
 }
 
 /**
- * RF08.1: Orb / Anel estilo Aura × Flo com física spring iOS (sem loop infinito decorativo).
+ * Hero editorial: título serif da fase (38sp Medium, #C88233), subtítulo do ciclo,
+ * onda orgânica S (~76% largura = 295dp, 40dp altura) com:
+ * - Trilha inativa: #FFFFFF@0.85, 5dp
+ * - Segmento ativo: gradiente #E5A44E → #CD7B24, 5.5dp
+ * - Thumb: glow 15dp #C87D28@0.22, círculo branco 8.5dp, borda #D2832C 2.2dp
+ * Pill de registro: 31dp altura, branco@0.92, borda 0.8dp #EFE2D0
  */
 @Composable
-fun CycleRingCanvas(
-    cycleDay: Int,
-    medianLength: Int,
-    phase: CyclePhase,
-    phaseLabel: String,
+fun EditorialAuraWaveHero(
+    title: String,
+    subtitle: String,
+    accent: Color,
+    progress: Float,
+    ctaLabel: String,
+    onCtaClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val semantic = LocalBrioColors.current
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-    val activeColor = when (phase) {
-        CyclePhase.MENSTRUAL -> semantic.menstrualAccent
-        CyclePhase.FOLLICULAR -> semantic.pmsAccent
-        CyclePhase.OVULATORY -> semantic.fertileAccent
-        CyclePhase.LUTEAL -> semantic.ovulationAccent
-    }
-    val targetProgress = (cycleDay.toFloat() / medianLength.coerceAtLeast(1).toFloat()).coerceIn(0.05f, 1f)
-
-    val animatedProgress by animateFloatAsState(
-        targetValue = targetProgress,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessLow,
-        ),
-        label = "cycleRingProgress",
+    val serif = LocalBrioSerif.current
+    val animatedPct by animateFloatAsState(
+        targetValue = progress.coerceIn(0.02f, 1f),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
+        label = "auraWavePct",
     )
 
-    val glowAlpha by animateFloatAsState(
-        targetValue = if (phase == CyclePhase.OVULATORY) 0.50f else 0.34f,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "orbGlowAlpha",
-    )
-
-    Box(
-        contentAlignment = Alignment.Center,
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .size(224.dp)
-            .background(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        semantic.ambientGlowCenter.copy(alpha = glowAlpha),
-                        Color.Transparent,
-                    ),
-                ),
-            )
-            .semantics {
-                contentDescription = "Anel do ciclo: dia $cycleDay de $medianLength, $phaseLabel"
-            },
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp),
     ) {
-        Canvas(modifier = Modifier.size(192.dp)) {
-            val strokeWidth = 14.dp.toPx()
-            val inset = strokeWidth / 2f
-            val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+        Text(
+            text = title,
+            fontFamily = serif,
+            fontSize = 36.sp,
+            lineHeight = 38.sp,
+            letterSpacing = (-0.36).sp,
+            fontWeight = FontWeight.SemiBold,
+            color = accent,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
+        Text(
+            text = subtitle,
+            fontFamily = LocalBrioUi.current,
+            fontSize = 11.5.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = BrioPalette.InkMuted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 3.dp),
+        )
 
-            drawArc(
-                color = trackColor,
-                startAngle = 0f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = arcSize,
-                style = Stroke(width = strokeWidth),
+        // SVG 264x36: M18 22 Q 82 6, 138 18 T 246 14
+        Canvas(
+            modifier = Modifier
+                .padding(top = 10.dp, bottom = 8.dp)
+                .width(264.dp)
+                .height(36.dp)
+                .semantics { contentDescription = "Onda de progresso do ciclo" },
+        ) {
+            val u = size.width / 264f
+            val v = size.height / 36f
+            val path = Path().apply {
+                moveTo(18f * u, 22f * v)
+                quadraticTo(82f * u, 6f * v, 138f * u, 18f * v)
+                quadraticTo(194f * u, 30f * v, 246f * u, 14f * v)
+            }
+
+            // Trilha inativa #EFE1CE, 5dp
+            drawPath(
+                path = path,
+                color = BrioPalette.WaveTrack,
+                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round),
             )
-            drawArc(
-                color = activeColor,
-                startAngle = -90f,
-                sweepAngle = 360f * animatedProgress,
-                useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = arcSize,
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+
+            val measure = PathMeasure()
+            measure.setPath(path, false)
+            val length = measure.length
+            val stop = (length * animatedPct).coerceIn(0f, length)
+            if (stop > 0.5f) {
+                val active = Path()
+                measure.getSegment(0f, stop, active, true)
+                drawPath(
+                    path = active,
+                    color = accent,
+                    style = Stroke(width = 5.2.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+
+            val thumb = measure.getPosition(stop)
+            // drop-shadow(0 3px 8px rgba(138,102,58,0.22))
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0x388A663A), Color.Transparent),
+                    center = Offset(thumb.x, thumb.y + 2.5.dp.toPx()),
+                    radius = 16.dp.toPx(),
+                ),
+                radius = 16.dp.toPx(),
+                center = Offset(thumb.x, thumb.y + 2.5.dp.toPx()),
+            )
+            drawCircle(color = Color.White, radius = 10.dp.toPx(), center = thumb)
+            drawCircle(
+                color = accent,
+                radius = 10.dp.toPx(),
+                center = thumb,
+                style = Stroke(width = 2.dp.toPx()),
             )
         }
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // CTA pill — CSS .hero-cta-pill
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .height(34.dp)
+                .shadow(
+                    elevation = 3.dp,
+                    shape = RoundedCornerShape(999.dp),
+                    clip = false,
+                    ambientColor = BrioPalette.WarmShadow,
+                    spotColor = BrioPalette.WarmShadow,
+                )
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color(0xD9FFFFFF))
+                .border(1.dp, BrioPalette.CtaPillBorder, RoundedCornerShape(999.dp))
+                .iosSpringPress()
+                .clickable(onClick = onCtaClick)
+                .padding(horizontal = 14.dp),
+        ) {
             Text(
-                text = "Dia do ciclo",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = "Dia $cycleDay",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = phaseLabel,
-                style = MaterialTheme.typography.titleSmall,
-                color = activeColor,
+                text = ctaLabel,
+                fontFamily = LocalBrioUi.current,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = BrioPalette.InkDark,
             )
         }
     }
 }
 
+/** Ícone de dica botânica exclusivo (traço fino 1.4dp, 24×24 normalizado). */
+@Composable
+fun AuraTipGlyph(
+    id: String,
+    tint: Color,
+    size: Dp = 20.dp,
+) {
+    Canvas(modifier = Modifier.size(size)) {
+        val w = size.toPx()
+        val h = size.toPx()
+        val s = w / 24f
+        fun pt(x: Float, y: Float) = Offset(x * s, y * s)
+        val stroke = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val p = Path()
+
+        when (id) {
+            "Chá morno" -> {
+                p.moveTo(5f * s, 8f * s)
+                p.lineTo(15f * s, 8f * s)
+                p.lineTo(15f * s, 14f * s)
+                p.quadraticTo(15f * s, 18f * s, 11f * s, 18f * s)
+                p.lineTo(9f * s, 18f * s)
+                p.quadraticTo(5f * s, 18f * s, 5f * s, 14f * s)
+                p.close()
+                p.moveTo(15f * s, 9f * s)
+                p.lineTo(17.5f * s, 9f * s)
+                p.quadraticTo(19.5f * s, 9f * s, 19.5f * s, 11f * s)
+                p.quadraticTo(19.5f * s, 13f * s, 17.5f * s, 13f * s)
+                p.lineTo(15f * s, 13f * s)
+                drawPath(p, tint, style = stroke)
+                drawLine(tint, pt(4f, 20f), pt(16f, 20f), stroke.width, StrokeCap.Round)
+            }
+            "Abacate" -> {
+                p.moveTo(12f * s, 3f * s)
+                p.cubicTo(8.5f * s, 3f * s, 6f * s, 9f * s, 6f * s, 14f * s)
+                p.cubicTo(6f * s, 17.3f * s, 8.7f * s, 20f * s, 12f * s, 20f * s)
+                p.cubicTo(15.3f * s, 20f * s, 18f * s, 17.3f * s, 18f * s, 14f * s)
+                p.cubicTo(18f * s, 9f * s, 15.5f * s, 3f * s, 12f * s, 3f * s)
+                p.close()
+                drawPath(p, tint, style = stroke)
+                drawCircle(tint, radius = 2.6f * s, center = pt(12f, 14.5f), style = stroke)
+            }
+            "Ômega 3" -> {
+                p.moveTo(3f * s, 12f * s)
+                p.cubicTo(6.5f * s, 7.5f * s, 12.5f * s, 7.5f * s, 17f * s, 12f * s)
+                p.cubicTo(12.5f * s, 16.5f * s, 6.5f * s, 16.5f * s, 3f * s, 12f * s)
+                p.close()
+                p.moveTo(17f * s, 12f * s)
+                p.lineTo(21f * s, 9f * s)
+                p.lineTo(21f * s, 15f * s)
+                p.close()
+                drawPath(p, tint, style = stroke)
+                drawCircle(tint, radius = 0.8f * s, center = pt(7.5f, 11.5f))
+            }
+            "Movimento" -> {
+                drawCircle(tint, radius = 8f * s, center = pt(12f, 12f), style = stroke)
+                p.moveTo(5.5f * s, 7.5f * s)
+                p.quadraticTo(12f * s, 10f * s, 18.5f * s, 7.5f * s)
+                p.moveTo(5.5f * s, 16.5f * s)
+                p.quadraticTo(12f * s, 14f * s, 18.5f * s, 16.5f * s)
+                p.moveTo(12f * s, 4f * s)
+                p.lineTo(12f * s, 20f * s)
+                drawPath(p, tint, style = stroke)
+            }
+            "Yoga" -> {
+                drawCircle(tint, radius = 1.8f * s, center = pt(12f, 5.5f), style = stroke)
+                p.moveTo(6f * s, 19f * s)
+                p.lineTo(10f * s, 14f * s)
+                p.lineTo(12f * s, 10f * s)
+                p.lineTo(14f * s, 14f * s)
+                p.lineTo(18f * s, 19f * s)
+                p.moveTo(8f * s, 11f * s)
+                p.lineTo(12f * s, 10f * s)
+                p.lineTo(16f * s, 11f * s)
+                drawPath(p, tint, style = stroke)
+            }
+            "Alongar" -> {
+                drawCircle(tint, radius = 1.6f * s, center = pt(12f, 5f), style = stroke)
+                p.moveTo(7f * s, 9f * s)
+                p.quadraticTo(12f * s, 11f * s, 17f * s, 9f * s)
+                p.moveTo(12f * s, 10f * s)
+                p.lineTo(12f * s, 15f * s)
+                p.lineTo(9f * s, 20f * s)
+                p.moveTo(12f * s, 15f * s)
+                p.lineTo(15f * s, 20f * s)
+                drawPath(p, tint, style = stroke)
+            }
+            "Magnésio" -> {
+                rotate(degrees = -35f, pivot = pt(12f, 12f)) {
+                    drawRoundRect(
+                        color = tint,
+                        topLeft = pt(5f, 9f),
+                        size = Size(14f * s, 6f * s),
+                        cornerRadius = CornerRadius(3f * s, 3f * s),
+                        style = stroke,
+                    )
+                    drawLine(tint, pt(9.5f, 9.5f), pt(14.5f, 14.5f), stroke.width, StrokeCap.Round)
+                }
+            }
+            "Hidratar" -> {
+                p.moveTo(12f * s, 3.5f * s)
+                p.cubicTo(16f * s, 8.8f * s, 17.8f * s, 12.2f * s, 17.8f * s, 15.2f * s)
+                p.cubicTo(17.8f * s, 18.4f * s, 15.2f * s, 21f * s, 12f * s, 21f * s)
+                p.cubicTo(8.8f * s, 21f * s, 6.2f * s, 18.4f * s, 6.2f * s, 15.2f * s)
+                p.cubicTo(6.2f * s, 12.2f * s, 8f * s, 8.8f * s, 12f * s, 3.5f * s)
+                p.close()
+                drawPath(p, tint, style = stroke)
+            }
+            "Autocuidado" -> {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = pt(6f, 7f),
+                    size = Size(12f * s, 12f * s),
+                    cornerRadius = CornerRadius(4f * s, 4f * s),
+                    style = stroke,
+                )
+                p.moveTo(9f * s, 7f * s)
+                p.lineTo(9f * s, 5f * s)
+                p.lineTo(15f * s, 5f * s)
+                p.lineTo(15f * s, 7f * s)
+                p.moveTo(10f * s, 15.5f * s)
+                p.cubicTo(11f * s, 16.3f * s, 13f * s, 16.3f * s, 14f * s, 15.5f * s)
+                drawPath(p, tint, style = stroke)
+                drawLine(tint, pt(9.5f, 12f), pt(11f, 12f), stroke.width, StrokeCap.Round)
+                drawLine(tint, pt(13f, 12f), pt(14.5f, 12f), stroke.width, StrokeCap.Round)
+            }
+            "Caminhada" -> {
+                drawCircle(tint, radius = 1.6f * s, center = pt(13f, 5f), style = stroke)
+                p.moveTo(10f * s, 19f * s)
+                p.lineTo(12f * s, 14f * s)
+                p.lineTo(14f * s, 10f * s)
+                p.lineTo(11f * s, 9f * s)
+                p.lineTo(9f * s, 12f * s)
+                p.moveTo(14f * s, 14f * s)
+                p.lineTo(16.5f * s, 19f * s)
+                drawPath(p, tint, style = stroke)
+            }
+            "Encontro" -> {
+                p.moveTo(12f * s, 19f * s)
+                p.cubicTo(7f * s, 15.2f * s, 5.5f * s, 11.5f * s, 7.5f * s, 9.2f * s)
+                p.cubicTo(9f * s, 7.5f * s, 11f * s, 8.3f * s, 12f * s, 9.8f * s)
+                p.cubicTo(13f * s, 8.3f * s, 15f * s, 7.5f * s, 16.5f * s, 9.2f * s)
+                p.cubicTo(18.5f * s, 11.5f * s, 17f * s, 15.2f * s, 12f * s, 19f * s)
+                p.close()
+                drawPath(p, tint, style = stroke)
+            }
+            "Sono cedo" -> {
+                p.moveTo(18f * s, 14.5f * s)
+                p.cubicTo(16.5f * s, 16.8f * s, 14.1f * s, 17.9f * s, 11.7f * s, 17.4f * s)
+                p.cubicTo(8.3f * s, 16.7f * s, 6.1f * s, 13.3f * s, 6.8f * s, 9.9f * s)
+                p.cubicTo(7.3f * s, 7.5f * s, 8.9f * s, 5.6f * s, 11.1f * s, 4.7f * s)
+                p.cubicTo(8.1f * s, 12.1f * s, 11.9f * s, 16.2f * s, 18f * s, 14.5f * s)
+                p.close()
+                drawPath(p, tint, style = stroke)
+            }
+            else -> {
+                drawCircle(tint, radius = 7f * s, center = pt(12f, 12f), style = stroke)
+            }
+        }
+    }
+}
+
 /**
- * RF21: Curva hormonal fisiológica suavizada por spline cúbica (Estrogênio #EE5A28,
- * Progesterona #D8902E, Testosterona #2B55D4, LH e FSH) com isolamento interativo e marcador do dia.
+ * Grade 4×3 "Dicas para hoje" — CSS .tips-grid / .tip-item
+ * - Círculo 40dp, ícone 20dp stroke 1.4
+ * - Ativo âmbar: bg #D88B30, ícone branco, sombra 0 6px 16px rgba(216,139,48,.35)
+ * - Halo (Encontro): bg rgba(242,206,160,.42) + anel 0 0 0 4px rgba(242,206,160,.18)
+ * - Label 10sp/500 muted; ativo âmbar 700
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BotanicalTips4x3Grid(
+    activeTips: Set<String>,
+    onToggleTip: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val ui = LocalBrioUi.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        AuraKicker(
+            text = "Dicas e rituais para hoje",
+            modifier = Modifier.padding(bottom = 10.dp),
+        )
+
+        val tipRows = AURA_DAILY_TIPS_12.chunked(4)
+        tipRows.forEachIndexed { rowIndex, rowItems ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = if (rowIndex < tipRows.lastIndex) 10.dp else 0.dp),
+            ) {
+                rowItems.forEach { item ->
+                    val isSelected = item.id in activeTips
+                    val isHalo = isSelected && item.haloStyle
+                    val isAmber = isSelected && !item.haloStyle
+                    val interaction = remember { MutableInteractionSource() }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .iosSpringPress(interaction)
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                onClick = { onToggleTip(item.id) },
+                            )
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                    ) {
+                        // CSS .tip-icon-circle: 40px; halo usa box-shadow 0 0 0 4px (sem layout)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .then(
+                                    if (isHalo) {
+                                        Modifier.drawBehind {
+                                            drawCircle(
+                                                color = BrioPalette.TipHaloRing,
+                                                radius = 24.dp.toPx(),
+                                            )
+                                        }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .then(
+                                    when {
+                                        isAmber -> Modifier
+                                            .shadow(
+                                                elevation = 6.dp,
+                                                shape = CircleShape,
+                                                ambientColor = BrioPalette.TipAmberShadow,
+                                                spotColor = BrioPalette.TipAmberShadow,
+                                            )
+                                            .background(BrioPalette.AccentAmber, CircleShape)
+                                        isHalo -> Modifier.background(BrioPalette.TipHaloBg, CircleShape)
+                                        else -> Modifier
+                                    },
+                                ),
+                        ) {
+                            AuraTipGlyph(
+                                id = item.id,
+                                tint = if (isAmber) Color.White else BrioPalette.InkDark,
+                                size = 20.dp,
+                            )
+                        }
+                        Text(
+                            text = item.id,
+                            fontFamily = ui,
+                            fontSize = 10.sp,
+                            lineHeight = 11.5.sp,
+                            fontWeight = if (isAmber) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isAmber) BrioPalette.AccentAmber else BrioPalette.InkMuted,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/**
+ * RF21: Spline hormonal de dupla trajetória (1:1 com Artboard 04 "Meu Corpo — Níveis hormonais"
+ * de `design-system/aura-flo/aura_flo_design_system_h_brido_1.html`): trajetória completa translúcida (0.18) + trajetória
+ * ativa vibrante até `activeDay` + ponto circular com borda branca em `activeDay`.
  */
 @Composable
 fun HormoneCurveCanvas(
     points: List<TypicalHormonePoint>,
-    activeDay: Int = 14,
+    activeDay: Int = 18,
     filter: HormoneSeriesFilter = HormoneSeriesFilter.ALL,
     modifier: Modifier = Modifier,
 ) {
     val semantic = LocalBrioColors.current
-    val gridColor = semantic.subtleBorder
-    val markerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+    val baselineColor = semantic.subtleBorder
 
     Canvas(
         modifier = modifier.semantics {
@@ -1035,83 +1116,88 @@ fun HormoneCurveCanvas(
         if (points.size < 2) return@Canvas
         val w = size.width
         val h = size.height
-        val pad = 14.dp.toPx()
-        val usableW = (w - 2 * pad).coerceAtLeast(1f)
-        val usableH = (h - 2 * pad).coerceAtLeast(1f)
-
-        for (step in 1..3) {
-            val y = pad + (usableH * step / 4f)
-            drawLine(gridColor, Offset(pad, y), Offset(w - pad, y), 1.dp.toPx())
-        }
-
+        val padX = 10.dp.toPx()
+        val padY = 14.dp.toPx()
+        val usableW = (w - 2 * padX).coerceAtLeast(1f)
+        val usableH = (h - 2 * padY).coerceAtLeast(1f)
         val clampedDay = activeDay.coerceIn(1, 28)
-        val markerX = pad + ((clampedDay - 1) / 27f) * usableW
+
         drawLine(
-            color = markerColor,
-            start = Offset(markerX, pad * 0.6f),
-            end = Offset(markerX, h - pad * 0.6f),
-            strokeWidth = 1.4.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f),
+            color = baselineColor,
+            start = Offset(padX, h - padY),
+            end = Offset(w - padX, h - padY),
+            strokeWidth = 1.dp.toPx(),
         )
 
-        fun drawSmoothSeries(
+        val markerX = padX + ((clampedDay - 1) / 27f) * usableW
+        drawLine(
+            color = baselineColor,
+            start = Offset(markerX, padY * 0.5f),
+            end = Offset(markerX, h - padY),
+            strokeWidth = 1.2.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f),
+        )
+
+        fun interpValue(dayFloat: Float, selector: (TypicalHormonePoint) -> Int): Float {
+            val lower = points.lastOrNull { it.cycleDay <= dayFloat } ?: points.first()
+            val upper = points.firstOrNull { it.cycleDay >= dayFloat } ?: points.last()
+            if (lower.cycleDay == upper.cycleDay) return selector(lower).toFloat()
+            val t = (dayFloat - lower.cycleDay) / (upper.cycleDay - lower.cycleDay).toFloat()
+            return selector(lower) + (selector(upper) - selector(lower)) * t
+        }
+
+        fun drawDualTrajectory(
             seriesFilter: HormoneSeriesFilter,
             selector: (TypicalHormonePoint) -> Int,
             color: Color,
             dashed: Boolean,
         ) {
             val isFocused = filter == HormoneSeriesFilter.ALL || filter == seriesFilter
-            val alpha = if (isFocused) 1f else 0.16f
-            val coords = points.map { pt ->
-                val x = pad + ((pt.cycleDay - 1) / 27f) * usableW
-                val y = (h - pad) - (selector(pt).coerceIn(0, 100) / 100f) * usableH
-                Offset(x, y)
-            }
+            val fadeAlpha = if (isFocused) 0.18f else 0.05f
+            val activeAlpha = if (isFocused) 1f else 0.14f
+            val dashEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(10f, 7f), 0f) else null
 
-            val path = Path().apply {
-                moveTo(coords.first().x, coords.first().y)
-                for (i in 0 until coords.lastIndex) {
-                    val p0 = coords[(i - 1).coerceAtLeast(0)]
-                    val p1 = coords[i]
-                    val p2 = coords[i + 1]
-                    val p3 = coords[(i + 2).coerceAtMost(coords.lastIndex)]
-                    val c1x = p1.x + (p2.x - p0.x) / 6f
-                    val c1y = (p1.y + (p2.y - p0.y) / 6f).coerceIn(pad * 0.4f, h - pad * 0.4f)
-                    val c2x = p2.x - (p3.x - p1.x) / 6f
-                    val c2y = (p2.y - (p3.y - p1.y) / 6f).coerceIn(pad * 0.4f, h - pad * 0.4f)
-                    cubicTo(c1x, c1y, c2x, c2y, p2.x, p2.y)
+            val fullPath = Path()
+            val activePath = Path()
+            val totalSamples = 54
+            for (step in 0..totalSamples) {
+                val d = 1f + (step / totalSamples.toFloat()) * 27f
+                val x = padX + ((d - 1f) / 27f) * usableW
+                val y = (h - padY) - (interpValue(d, selector).coerceIn(0f, 100f) / 100f) * usableH
+                if (step == 0) fullPath.moveTo(x, y) else fullPath.lineTo(x, y)
+                if (d <= clampedDay + 0.01f) {
+                    if (step == 0) activePath.moveTo(x, y) else activePath.lineTo(x, y)
                 }
             }
 
             drawPath(
-                path = path,
-                color = color.copy(alpha = alpha),
-                style = Stroke(
-                    width = if (filter == seriesFilter) 3.4.dp.toPx() else 2.5.dp.toPx(),
-                    cap = StrokeCap.Round,
-                    pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(11f, 7f), 0f) else null,
-                ),
+                path = fullPath,
+                color = color.copy(alpha = fadeAlpha),
+                style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, pathEffect = dashEffect),
+            )
+            drawPath(
+                path = activePath,
+                color = color.copy(alpha = activeAlpha),
+                style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round, pathEffect = dashEffect),
             )
 
-            if (isFocused) {
-                val lower = points.lastOrNull { it.cycleDay <= clampedDay } ?: points.first()
-                val upper = points.firstOrNull { it.cycleDay >= clampedDay } ?: points.last()
-                val v = if (lower.cycleDay == upper.cycleDay) {
-                    selector(lower).toFloat()
-                } else {
-                    val t = (clampedDay - lower.cycleDay).toFloat() / (upper.cycleDay - lower.cycleDay).toFloat()
-                    selector(lower) + (selector(upper) - selector(lower)) * t
-                }
-                val dotY = (h - pad) - (v.coerceIn(0f, 100f) / 100f) * usableH
-                drawCircle(color.copy(alpha = 0.25f), radius = 7.dp.toPx(), center = Offset(markerX, dotY))
-                drawCircle(color, radius = 4.dp.toPx(), center = Offset(markerX, dotY))
-            }
+            val dotY = (h - padY) - (interpValue(clampedDay.toFloat(), selector).coerceIn(0f, 100f) / 100f) * usableH
+            drawCircle(
+                color = Color.White.copy(alpha = activeAlpha),
+                radius = 5.6.dp.toPx(),
+                center = Offset(markerX, dotY),
+            )
+            drawCircle(
+                color = color.copy(alpha = activeAlpha),
+                radius = 4.2.dp.toPx(),
+                center = Offset(markerX, dotY),
+            )
         }
 
-        drawSmoothSeries(HormoneSeriesFilter.ESTROGEN, { it.estrogen }, BrioPalette.HormoneEstrogen, dashed = false)
-        drawSmoothSeries(HormoneSeriesFilter.PROGESTERONE, { it.progesterone }, BrioPalette.HormoneProgesterone, dashed = true)
-        drawSmoothSeries(HormoneSeriesFilter.TESTOSTERONE, { it.testosterone }, BrioPalette.HormoneTestosterone, dashed = false)
-        drawSmoothSeries(HormoneSeriesFilter.LH, { it.lh }, BrioPalette.AccentCoralInk, dashed = false)
-        drawSmoothSeries(HormoneSeriesFilter.FSH, { it.fsh }, BrioPalette.AccentTealInk, dashed = true)
+        drawDualTrajectory(HormoneSeriesFilter.ESTROGEN, { it.estrogen }, BrioPalette.HormoneEstrogen, dashed = false)
+        drawDualTrajectory(HormoneSeriesFilter.PROGESTERONE, { it.progesterone }, BrioPalette.HormoneProgesterone, dashed = false)
+        drawDualTrajectory(HormoneSeriesFilter.TESTOSTERONE, { it.testosterone }, BrioPalette.HormoneTestosterone, dashed = false)
+        drawDualTrajectory(HormoneSeriesFilter.LH, { it.lh }, BrioPalette.AccentCoralInk, dashed = true)
+        drawDualTrajectory(HormoneSeriesFilter.FSH, { it.fsh }, BrioPalette.AccentTealInk, dashed = true)
     }
 }

@@ -1,22 +1,22 @@
 package com.briolove.app.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,14 +26,29 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.briolove.app.state.BrioAppController
+import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioUi
+import com.briolove.app.ui.AuraEditorialCard
+import com.briolove.app.ui.AuraKicker
+import com.briolove.app.ui.AuraScreenTopBar
+import com.briolove.app.ui.AuraSoftToggle
+import com.briolove.app.ui.auraAmbientBackground
+import com.briolove.app.ui.iosSpringPress
 import com.briolove.shared.domain.ShareCategory
 import kotlinx.coroutines.launch
 
 /**
- * Tela 7 (Seção 9): Casal e permissões — convite 24h, chaves opt-in desligadas por padrão (CA02),
- * revogação silenciosa (CA03), Modo Pausa (RF04.1) e desvincular (RF04).
+ * Casal e permissões — chaves opt-in (CA02), revogação silenciosa (CA03),
+ * Modo Pausa (RF04.1) e vínculo por código único de 24h, no visual editorial Aura.
  */
 @Composable
 fun CouplePermissionsScreen(controller: BrioAppController) {
@@ -44,66 +59,148 @@ fun CouplePermissionsScreen(controller: BrioAppController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .auraAmbientBackground(),
     ) {
-        Text("Casal e permissões", style = MaterialTheme.typography.headlineSmall)
-        Text(
-            text = "Todo compartilhamento nasce desligado. Qualquer alteração ou revogação ocorre sem notificar o parceiro.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        AuraScreenTopBar(
+            title = "Casal & privacidade",
+            onBack = { controller.activeOverlay = null },
+            titleSizeSp = 19f,
         )
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.fillMaxWidth(),
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Vínculo por código único (24 horas)", style = MaterialTheme.typography.titleMedium)
-
-                if (!isPartner) {
-                    Button(
-                        onClick = { scope.launch { controller.generateCoupleInvite() } },
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+            // Card escuro botânico
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF262820), Color(0xFF171814))))
+                    .padding(18.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text("Gerar código de convite 24h")
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .background(Color(0xFF31332A), CircleShape)
+                                .border(1.5.dp, Color(0xFF4A4D40), CircleShape),
+                        ) {
+                            Text(
+                                text = controller.userName.take(1).uppercase().ifBlank { "A" },
+                                fontFamily = LocalBrioUi.current,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFB6B3A8),
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = controller.userEmail.ifBlank { "${controller.userName.ifBlank { "ana" }}@cicloadois.app" },
+                                fontFamily = LocalBrioUi.current,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFF4F1EA),
+                            )
+                            Text(
+                                text = if (isPartner) "Visão Parceiro(a) · RLS filtrado" else "Titular dos dados · Opt-in granular",
+                                fontFamily = LocalBrioUi.current,
+                                fontSize = 11.sp,
+                                color = Color(0xFFA3A096),
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
                     }
-                    controller.inviteCode?.let { code ->
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
                         Text(
-                            text = "Código ativo: $code",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            text = controller.inviteCode?.let { "Convite ativo: $it" } ?: "SQLCipher + Postgres 17",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.sp,
+                            color = Color(0xFFD9D3C7),
                         )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Brush.linearGradient(listOf(BrioPalette.AccentCoral, BrioPalette.AccentAmber)))
+                                .padding(horizontal = 11.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = "LGPD Art. 11",
+                                fontFamily = LocalBrioUi.current,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF161412),
+                            )
+                        }
                     }
-                }
-
-                OutlinedTextField(
-                    value = partnerCodeInput,
-                    onValueChange = { partnerCodeInput = it.uppercase() },
-                    label = { Text("Inserir código recebido") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedButton(
-                    onClick = { controller.linkPartnerLocally(partnerCodeInput.ifBlank { controller.inviteCode.orEmpty() }) },
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-                ) {
-                    Text("Vincular conta do casal")
                 }
             }
-        }
 
-        // Chaves granulares por categoria (RF03 / CA02 / CA03)
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Permissões por categoria (opt-in)", style = MaterialTheme.typography.titleMedium)
+            AuraKicker("Vínculo do casal", modifier = Modifier.padding(bottom = 8.dp))
+            AuraEditorialCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                Text(
+                    text = "Código único de 24 horas",
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = BrioPalette.InkDark,
+                )
+                Text(
+                    text = "Compartilhe o código com seu par. Cada conta só pode ter um vínculo ativo por vez.",
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    color = BrioPalette.InkMuted,
+                    modifier = Modifier.padding(top = 3.dp),
+                )
 
+                if (!isPartner) {
+                    Box(modifier = Modifier.height(10.dp))
+                    AuraPillButton(
+                        label = "Gerar código de convite 24h",
+                        background = BrioPalette.AccentTeal,
+                        onClick = { scope.launch { controller.generateCoupleInvite() } },
+                    )
+                }
+
+                Box(modifier = Modifier.height(10.dp))
+                AuraTextField(
+                    value = partnerCodeInput,
+                    placeholder = "Inserir código recebido",
+                    onValueChange = { partnerCodeInput = it.uppercase() },
+                )
+                Box(modifier = Modifier.height(8.dp))
+                AuraOutlinePill(
+                    label = "Vincular conta do casal",
+                    onClick = {
+                        controller.linkPartnerLocally(partnerCodeInput.ifBlank { controller.inviteCode.orEmpty() })
+                    },
+                )
+            }
+
+            AuraKicker("Permissões por categoria", modifier = Modifier.padding(bottom = 8.dp))
+            AuraEditorialCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                Text(
+                    text = "Todo compartilhamento nasce desligado. Revogações são silenciosas (CA03).",
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    color = BrioPalette.InkMuted,
+                )
+                Box(modifier = Modifier.height(4.dp))
                 ShareCategory.entries.forEach { category ->
                     val checked = controller.sharePermissions[category] == true
                     Row(
@@ -111,71 +208,156 @@ fun CouplePermissionsScreen(controller: BrioAppController) {
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 48.dp),
+                            .padding(vertical = 7.dp),
                     ) {
                         Text(
                             text = categoryLabelPtBr(category),
-                            style = MaterialTheme.typography.bodyLarge,
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = BrioPalette.InkDark,
                         )
-                        Switch(
+                        AuraSoftToggle(
                             checked = checked,
-                            enabled = !isPartner,
                             onCheckedChange = { allowed ->
-                                scope.launch { controller.setCategoryPermission(category, allowed) }
+                                if (!isPartner) scope.launch { controller.setCategoryPermission(category, allowed) }
                             },
                         )
                     }
                 }
             }
-        }
 
-        // Modo Pausa (RF04.1) e Desvincular (RF04)
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            AuraEditorialCard(modifier = Modifier.padding(bottom = 18.dp)) {
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 48.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Modo Pausa temporário", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = "Modo Pausa temporário",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BrioPalette.InkDark,
+                        )
                         Text(
                             text = "Oculta atualizações em tempo real sem desfazer o vínculo.",
-                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp,
+                            color = BrioPalette.InkMuted,
+                            modifier = Modifier.padding(top = 2.dp),
                         )
                     }
-                    Switch(
+                    AuraSoftToggle(
                         checked = controller.isLinkPaused,
-                        enabled = !isPartner,
                         onCheckedChange = { paused ->
-                            scope.launch { controller.setPauseSharing(paused) }
+                            if (!isPartner) scope.launch { controller.setPauseSharing(paused) }
                         },
                     )
                 }
 
                 if (controller.activeLinkId != null) {
-                    OutlinedButton(
+                    Box(modifier = Modifier.height(10.dp))
+                    AuraOutlinePill(
+                        label = "Desfazer vínculo e limpar cache do parceiro",
                         onClick = { scope.launch { controller.unlinkCouple() } },
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-                    ) {
-                        Text("Desfazer vínculo e limpar cache do parceiro")
-                    }
+                    )
                 }
             }
         }
     }
 }
 
+@Composable
+private fun AuraPillButton(label: String, background: Color, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(background)
+            .iosSpringPress()
+            .clickable(onClick = onClick),
+    ) {
+        Text(
+            text = label,
+            fontFamily = LocalBrioUi.current,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+        )
+    }
+}
+
+@Composable
+private fun AuraOutlinePill(label: String, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .border(1.dp, Color(0x338A663A), RoundedCornerShape(999.dp))
+            .iosSpringPress()
+            .clickable(onClick = onClick),
+    ) {
+        Text(
+            text = label,
+            fontFamily = LocalBrioUi.current,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = BrioPalette.InkDark,
+        )
+    }
+}
+
+@Composable
+private fun AuraTextField(
+    value: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color.White)
+            .border(1.dp, Color(0xFFDED5C8), RoundedCornerShape(999.dp))
+            .padding(horizontal = 14.dp),
+    ) {
+        if (value.isEmpty()) {
+            Text(
+                text = placeholder,
+                fontFamily = LocalBrioUi.current,
+                fontSize = 12.sp,
+                color = BrioPalette.InkMuted,
+            )
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = TextStyle(
+                fontFamily = LocalBrioUi.current,
+                fontSize = 12.sp,
+                color = BrioPalette.InkDark,
+            ),
+            cursorBrush = SolidColor(BrioPalette.AccentAmber),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
 private fun categoryLabelPtBr(cat: ShareCategory): String = when (cat) {
     ShareCategory.FASES -> "Fases e previsões do ciclo"
     ShareCategory.SINTOMAS -> "Sintomas e dores físicas"
-    ShareCategory.HUMOR -> "Humor do dia"
-    ShareCategory.DESEJO -> "Desejo e vontades"
+    ShareCategory.HUMOR -> "Humor e sentimentos"
+    ShareCategory.DESEJO -> "Libido, desejos e vontades"
     ShareCategory.RELACOES -> "Registros de relação"
     ShareCategory.EXAMES -> "Exames hormonais"
 }

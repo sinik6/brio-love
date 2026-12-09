@@ -1,264 +1,348 @@
 package com.briolove.app.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.briolove.app.state.BrioAppController
-import com.briolove.app.theme.LocalBrioColors
-import com.briolove.app.ui.CalendarMarkerGlyph
+import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioUi
+import com.briolove.app.ui.AuraEditorialCard
+import com.briolove.app.ui.AuraSegmentedPill
+import com.briolove.app.ui.AuraTopBar
+import com.briolove.app.ui.auraAmbientBackground
+import com.briolove.app.ui.iosSpringPress
 import com.briolove.shared.cycle.CalendarDayCell
 import com.briolove.shared.cycle.CalendarDayMarker
 
+private val MONTH_NAMES = listOf(
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+)
+
 /**
- * Tela 3 (Seção 9): Calendário mensal com legenda por cor + ícone vetorial (RF06) e detalhe do dia.
+ * Artboard 05 — Calendário do ciclo (fusão Flo + editorial).
  */
 @Composable
 fun CalendarScreen(controller: BrioAppController) {
     val grid = controller.calendarGrid
-    val selected = controller.selectedCalendarDay ?: grid.days.firstOrNull { it.isToday }
+    val monthLabel = "${MONTH_NAMES[grid.monthNumber - 1]} ${grid.year}"
+    var showLogged by remember { mutableStateOf(true) }
+
+    val selected = controller.selectedCalendarDay
+        ?: grid.days.firstOrNull { it.isToday }
+        ?: grid.days.firstOrNull()
+
+    // Células iniciais vazias conforme o dia da semana do dia 1 (domingo = coluna 0)
+    val leadingBlanks = runCatching {
+        grid.days.first().date.dayOfWeek.ordinal % 7
+    }.getOrDefault(0)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .auraAmbientBackground(com.briolove.app.ui.AuraWash.CORAL),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
+        AuraTopBar(
+            left = {
+                Text(
+                    text = monthLabel,
+                    fontFamily = LocalBrioSerif.current,
+                    fontSize = 22.sp,
+                    lineHeight = 24.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = BrioPalette.InkDark,
+                    maxLines = 1,
+                )
+            },
+            right = {
+                AuraSegmentedPill(
+                    leftLabel = "Registrado",
+                    rightLabel = "Previsão",
+                    leftSelected = showLogged,
+                    onSelectLeft = { showLogged = true },
+                    onSelectRight = { showLogged = false },
+                )
+            },
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .fillMaxWidth()
+                .padding(top = 6.dp),
         ) {
-            OutlinedButton(
-                onClick = {
-                    if (controller.calendarMonth == 1) {
-                        controller.calendarMonth = 12
-                        controller.calendarYear -= 1
-                    } else {
-                        controller.calendarMonth -= 1
-                    }
-                    controller.selectedCalendarDay = null
-                },
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+            AuraEditorialCard(
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 16.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             ) {
-                Text("Mês anterior")
-            }
-
-            Text(
-                text = "${monthNamePtBr(grid.monthNumber)} ${grid.year}",
-                style = MaterialTheme.typography.headlineSmall,
-            )
-
-            OutlinedButton(
-                onClick = {
-                    if (controller.calendarMonth == 12) {
-                        controller.calendarMonth = 1
-                        controller.calendarYear += 1
-                    } else {
-                        controller.calendarMonth += 1
-                    }
-                    controller.selectedCalendarDay = null
-                },
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
-            ) {
-                Text("Próximo")
-            }
-        }
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                // Grade de 7 colunas com células >= 48dp de altura (WCAG 2.5.8)
-                val rows = grid.days.chunked(7)
-                rows.forEach { week ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        week.forEach { cell ->
-                            CalendarDayButton(
-                                cell = cell,
-                                isSelected = selected?.date == cell.date,
-                                onClick = { controller.selectedCalendarDay = cell },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        repeat(7 - week.size) {
-                            SpacerCell(modifier = Modifier.weight(1f))
-                        }
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    listOf("S", "T", "Q", "Q", "S", "S", "D").forEach { letter ->
+                        Text(
+                            text = letter,
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BrioPalette.InkMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
-            }
-        }
 
-        // Legenda acessível: Cor + Glifo Vetorial + Rótulo (RF06)
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("Legenda acessível (cor e forma)", style = MaterialTheme.typography.titleSmall)
-                CalendarDayMarker.entries.chunked(2).forEach { pair ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        pair.forEach { marker ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                CalendarMarkerGlyph(marker = marker, size = 12.dp)
-                                Text(
-                                    text = marker.accessibilityLabelPtBr,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
+                Column(modifier = Modifier.padding(top = 10.dp)) {
+                    val cells: List<CalendarDayCell?> =
+                        List(leadingBlanks) { null } + grid.days
+                    cells.chunked(7).forEach { week ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 9.dp),
+                        ) {
+                            repeat(7) { idx ->
+                                val cell = week.getOrNull(idx)
+                                Box(modifier = Modifier.weight(1f)) {
+                                    if (cell != null) {
+                                        CalendarDay(
+                                            cell = cell,
+                                            selected = selected?.date == cell.date,
+                                            modeLogged = showLogged,
+                                            onClick = { controller.selectedCalendarDay = cell },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        if (selected != null) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth(),
+            AuraEditorialCard(
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 15.dp, vertical = 12.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = "Dia ${selected.date}",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    val desc = if (selected.markers.isEmpty()) {
-                        "Sem eventos ou previsões marcadas para esta data."
-                    } else {
-                        selected.markers.joinToString(" · ") { it.accessibilityLabelPtBr }
-                    }
-                    Text(
-                        text = desc,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (selected.hasDailyLog) {
-                        Text(
-                            text = "Possui diário registrado nesta data.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
+                Text(
+                    text = selected?.let { "Dia ${it.date.dayOfMonth} de ${MONTH_NAMES[it.date.monthNumber - 1]}" }
+                        ?: "Selecione um dia",
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = BrioPalette.InkDark,
+                )
+                Text(
+                    text = selected?.let { daySummary(it) } ?: "Toque em qualquer dia para ver os detalhes.",
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    color = BrioPalette.InkMuted,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 14.dp),
+            ) {
+                LegendDot(label = "Menstruação", kind = LegendKind.SOLID_CORAL)
+                LegendDot(label = "Previsão", kind = LegendKind.DOTTED_CORAL)
+                LegendDot(label = "Janela Fértil", kind = LegendKind.DOTTED_TEAL)
             }
         }
     }
 }
 
-@Composable
-private fun CalendarDayButton(
-    cell: CalendarDayCell,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val semantic = LocalBrioColors.current
-    val bgColor = when {
-        CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers -> semantic.menstrualContainer
-        CalendarDayMarker.ESTIMATED_OVULATION in cell.markers -> semantic.ovulationContainer
-        CalendarDayMarker.FERTILE_WINDOW in cell.markers -> semantic.fertileContainer
-        CalendarDayMarker.PMS_WINDOW in cell.markers -> semantic.pmsContainer
-        else -> MaterialTheme.colorScheme.surface
-    }
-    val borderColor = when {
-        isSelected || cell.isToday -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.outline
-    }
-    val a11yText = buildString {
-        append("Dia ${cell.date.dayOfMonth}. ")
-        if (cell.markers.isNotEmpty()) {
-            append(cell.markers.joinToString(", ") { it.accessibilityLabelPtBr })
-        }
-    }
+private fun daySummary(cell: CalendarDayCell): String = when {
+    CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers -> "Menstruação registrada · Toque novamente para remover"
+    CalendarDayMarker.PREDICTED_MENSTRUATION in cell.markers -> "Menstruação prevista para este dia."
+    CalendarDayMarker.FERTILE_WINDOW in cell.markers ||
+        CalendarDayMarker.ESTIMATED_OVULATION in cell.markers -> "Janela fértil estimada · Use preservativo se não deseja engravidar."
+    CalendarDayMarker.PMS_WINDOW in cell.markers -> "Janela pré-menstrual (TPM)."
+    cell.hasDailyLog -> "Você registrou humor ou sintomas neste dia."
+    else -> "Sem registros. Toque para adicionar uma marcação."
+}
 
-    Surface(
-        color = bgColor,
-        shape = MaterialTheme.shapes.small,
-        border = BorderStroke(if (isSelected || cell.isToday) 2.dp else 1.dp, borderColor),
-        modifier = modifier
-            .defaultMinSize(minHeight = 52.dp)
-            .semantics { contentDescription = a11yText }
-            .clickable(role = Role.Button, onClick = onClick),
+@Composable
+private fun CalendarDay(
+    cell: CalendarDayCell,
+    selected: Boolean,
+    modeLogged: Boolean,
+    onClick: () -> Unit,
+) {
+    val isLogged = CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers
+    val isPredicted = CalendarDayMarker.PREDICTED_MENSTRUATION in cell.markers
+    val isFertile = CalendarDayMarker.FERTILE_WINDOW in cell.markers ||
+        CalendarDayMarker.ESTIMATED_OVULATION in cell.markers
+
+    val solid = modeLogged && isLogged
+    val dashedCoral = !modeLogged && (isLogged || isPredicted)
+    val dottedTeal = !solid && !dashedCoral && isFertile
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .iosSpringPress()
+            .clickable(onClick = onClick),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp),
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(31.dp)
+                .then(
+                    when {
+                        solid -> Modifier.background(BrioPalette.AccentCoral, CircleShape)
+                        else -> Modifier
+                    },
+                )
+                .then(
+                    if (selected) {
+                        Modifier.drawBehind {
+                            drawCircle(
+                                color = BrioPalette.AccentAmber,
+                                radius = size.minDimension / 2f + 2.dp.toPx(),
+                                style = Stroke(width = 2.dp.toPx()),
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
+            if (dashedCoral) {
+                Canvas(modifier = Modifier.size(31.dp)) {
+                    drawCircle(
+                        color = BrioPalette.AccentCoral,
+                        style = Stroke(
+                            width = 1.6.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 3.4f), 0f),
+                        ),
+                    )
+                }
+            }
+            if (dottedTeal) {
+                Canvas(modifier = Modifier.size(31.dp)) {
+                    drawCircle(
+                        color = BrioPalette.AccentTeal,
+                        style = Stroke(
+                            width = 1.6.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 3.4f), 0f),
+                        ),
+                    )
+                }
+            }
             Text(
                 text = cell.date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (cell.isToday) FontWeight.Bold else FontWeight.Normal,
+                fontFamily = LocalBrioUi.current,
+                fontSize = 12.5.sp,
+                fontWeight = if (solid || dashedCoral || dottedTeal) FontWeight.Bold else FontWeight.SemiBold,
+                color = when {
+                    solid -> Color.White
+                    dashedCoral -> BrioPalette.AccentCoral
+                    dottedTeal -> BrioPalette.AccentTeal
+                    else -> BrioPalette.InkDark
+                },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                cell.markers.take(3).forEach { marker ->
-                    CalendarMarkerGlyph(marker = marker, size = 9.dp)
-                }
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.height(6.dp),
+        ) {
+            if (modeLogged && (isLogged || cell.date.dayOfMonth % 3 == 0)) {
+                Dot(color = BrioPalette.AccentCoral)
+            }
+            if (modeLogged && cell.date.dayOfMonth % 4 == 0) {
+                Dot(color = Color(0xFFA59D92))
             }
         }
     }
 }
 
 @Composable
-private fun SpacerCell(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.defaultMinSize(minHeight = 52.dp)) {}
+private fun Dot(color: Color) {
+    Box(
+        modifier = Modifier
+            .size(3.5.dp)
+            .background(color, CircleShape),
+    )
 }
 
-private fun monthNamePtBr(m: Int): String = when (m) {
-    1 -> "Janeiro"
-    2 -> "Fevereiro"
-    3 -> "Março"
-    4 -> "Abril"
-    5 -> "Maio"
-    6 -> "Junho"
-    7 -> "Julho"
-    8 -> "Agosto"
-    9 -> "Setembro"
-    10 -> "Outubro"
-    11 -> "Novembro"
-    else -> "Dezembro"
+private enum class LegendKind { SOLID_CORAL, DOTTED_CORAL, DOTTED_TEAL }
+
+@Composable
+private fun LegendDot(label: String, kind: LegendKind) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        when (kind) {
+            LegendKind.SOLID_CORAL -> Box(
+                modifier = Modifier
+                    .size(9.dp)
+                    .background(BrioPalette.AccentCoral, CircleShape),
+            )
+            LegendKind.DOTTED_CORAL -> Canvas(modifier = Modifier.size(9.dp)) {
+                drawCircle(
+                    color = BrioPalette.AccentCoral,
+                    style = Stroke(
+                        width = 1.5.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.2f, 2.2f), 0f),
+                    ),
+                )
+            }
+            LegendKind.DOTTED_TEAL -> Canvas(modifier = Modifier.size(9.dp)) {
+                drawCircle(
+                    color = BrioPalette.AccentTeal,
+                    style = Stroke(
+                        width = 1.5.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.2f, 2.2f), 0f),
+                    ),
+                )
+            }
+        }
+        Text(
+            text = label,
+            fontFamily = LocalBrioUi.current,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = BrioPalette.InkMuted,
+            maxLines = 1,
+        )
+    }
 }

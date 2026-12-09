@@ -1,229 +1,397 @@
 package com.briolove.app.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.briolove.app.state.AppPrimaryTab
 import com.briolove.app.state.BrioAppController
 import com.briolove.app.theme.BrioPalette
-import com.briolove.app.ui.BrioSelectablePill
-import com.briolove.app.ui.HormoneCurveCanvas
-import com.briolove.app.ui.HormoneSeriesFilter
+import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioUi
+import com.briolove.app.ui.AuraAsteriskIcon
+import com.briolove.app.ui.AuraDnaIcon
+import com.briolove.app.ui.AuraEditorialCard
+import com.briolove.app.ui.AuraScreenTopBar
+import com.briolove.app.ui.AuraStepsIcon
+import com.briolove.app.ui.AuraThermometerIcon
+import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
-import com.briolove.shared.cycle.BrioGlyphKey
-import com.briolove.shared.hormones.HormoneReferenceCurve
-import kotlinx.coroutines.launch
+import com.briolove.shared.prediction.CyclePhase
+import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * Tela 6 (Seção 9): Análises, hormônios e relatório — spline fisiológica interativa de 5 hormônios
- * explicitamente rotulada como curva típica não medida (RF21), exames reais separados (RF22)
- * e exportação JSON / PDF clínico (US09).
+ * Artboard 04 — Meu Corpo / Níveis hormonais.
+ * Mesma spline gaussiana do HTML (`hormoneValue`) e legenda isolável.
  */
-@OptIn(ExperimentalLayoutApi::class)
+private enum class HormoneSeries(val label: String, val color: Color) {
+    ESTROGEN("estrogênio", BrioPalette.HormoneEstrogen),
+    PROGESTERONE("progesterona", BrioPalette.HormoneProgesterone),
+    TESTOSTERONE("testosterona", BrioPalette.HormoneTestosterone),
+}
+
+private fun hormoneValue(series: HormoneSeries, d: Float): Float = when (series) {
+    HormoneSeries.ESTROGEN -> {
+        val peak1 = 0.88f * exp(-((d - 13.2f) / 3.1f).pow(2f))
+        val peak2 = 0.44f * exp(-((d - 21.5f) / 4.2f).pow(2f))
+        minOf(0.95f, 0.1f + peak1 + peak2)
+    }
+    HormoneSeries.PROGESTERONE -> {
+        val luteal = 0.78f * exp(-((d - 21f) / 4.6f).pow(2f))
+        val daytime = if (d > 12f) luteal else 0.02f
+        minOf(0.9f, 0.06f + daytime)
+    }
+    HormoneSeries.TESTOSTERONE -> {
+        val bump = 0.24f * exp(-((d - 14f) / 3.5f).pow(2f))
+        0.09f + bump
+    }
+}
+
+private data class PhaseCopy(val manageTitle: String, val manageCopy: String)
+
+private fun phaseCopyFor(phase: CyclePhase): PhaseCopy = when (phase) {
+    CyclePhase.MENSTRUAL -> PhaseCopy(
+        "Cuidando do corpo na menstruação",
+        "Priorize hidratação morna, descanso restaurador e alimentos ricos em ferro e magnésio para suavizar contrações uterinas.",
+    )
+    CyclePhase.FOLLICULAR -> PhaseCopy(
+        "Aproveitando a fase folicular",
+        "Com o aumento da sensibilidade à insulina e da energia, treinos de força leve e novos projetos fluem com mais facilidade.",
+    )
+    CyclePhase.OVULATORY -> PhaseCopy(
+        "Equilíbrio na janela ovulatória",
+        "Pico de comunicação e vitalidade. Mantenha boa hidratação e observe sinais sutis como temperatura basal e secreção.",
+    )
+    CyclePhase.LUTEAL -> PhaseCopy(
+        "Lidando com sintomas da fase lútea",
+        "O tecido do folículo dominante forma o corpo lúteo, produzindo progesterona e estrogênio. Prefira movimentos suaves como yoga e vitaminas do complexo B.",
+    )
+}
+
+private fun hormoneCopyFor(phase: CyclePhase): String = when (phase) {
+    CyclePhase.MENSTRUAL -> "Estrogênio e progesterona estão em níveis baixos no início do ciclo, sinalizando a renovação do endométrio."
+    CyclePhase.FOLLICULAR -> "O estrogênio sobe gradualmente enquanto os folículos amadurecem, elevando disposição, clareza mental e vitalidade."
+    CyclePhase.OVULATORY -> "O estrogênio atinge o pico, disparando o aumento do hormônio luteinizante (LH), que leva à liberação do óvulo maduro."
+    CyclePhase.LUTEAL -> "A progesterona assume o protagonismo após a ovulação, preparando o organismo e elevando levemente a temperatura basal."
+}
+
 @Composable
 fun HormonesAndReportScreen(controller: BrioAppController) {
-    val scope = rememberCoroutineScope()
-    val curve = controller.hormoneCurve
-    var activeFilter by remember { mutableStateOf(HormoneSeriesFilter.ALL) }
-    var inspectedDay by remember(controller.ringState.cycleDay) {
-        mutableStateOf(controller.ringState.cycleDay.coerceIn(1, 28).toFloat())
+    val ring = controller.ringState
+    var isolated by remember { mutableStateOf<HormoneSeries?>(null) }
+    var inspectedDay by remember(ring.cycleDay) {
+        mutableStateOf(ring.cycleDay.coerceIn(1, 28).toFloat())
     }
-
-    var hormoneName by remember { mutableStateOf("Progesterona") }
-    var examValue by remember { mutableStateOf("11.8") }
-    var examUnit by remember { mutableStateOf("ng/mL") }
-    var examRef by remember { mutableStateOf("Fase lútea: 1.8 - 23.9") }
-
     val dayInt = inspectedDay.roundToInt().coerceIn(1, 28)
-    val daySnapshot = HormoneReferenceCurve.interpolateDay(cycleDay = dayInt)
+    val copy = phaseCopyFor(ring.phase)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .auraAmbientBackground(),
     ) {
-        Text("Hormônios e relatório clínico", style = MaterialTheme.typography.headlineSmall)
+        AuraScreenTopBar(
+            title = "Meu Corpo",
+            onBack = { controller.activeTab = AppPrimaryTab.TODAY },
+            titleSizeSp = 21f,
+        )
 
-        // RF21: Curva típica educativa explicitamente rotulada como não medida
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.fillMaxWidth(),
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .fillMaxWidth()
+                .padding(top = 6.dp),
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(curve.disclaimerLabel, style = MaterialTheme.typography.titleMedium)
+            // Card 1 — spline hormonal
+            AuraEditorialCard(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    modifier = Modifier.padding(bottom = 8.dp),
+                ) {
+                    AuraDnaIcon(size = 20.dp)
+                    Text(
+                        text = "Níveis hormonais",
+                        fontFamily = LocalBrioSerif.current,
+                        fontSize = 22.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrioPalette.InkDark,
+                    )
+                }
                 Text(
-                    text = "Toque em um hormônio para isolar sua curva ou arraste o dia para comparar a dinâmica neuroendócrina ao longo de 28 dias.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = hormoneCopyFor(ring.phase),
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 11.5.sp,
+                    lineHeight = 17.sp,
+                    color = BrioPalette.InkMuted,
                 )
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                HormoneSpline(
+                    currentDay = dayInt,
+                    isolated = isolated,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(112.dp)
+                        .padding(top = 8.dp),
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
                 ) {
-                    HormoneSeriesFilter.entries.forEach { series ->
-                        val accent = when (series) {
-                            HormoneSeriesFilter.ALL -> BrioPalette.AccentAmberInk
-                            HormoneSeriesFilter.ESTROGEN -> BrioPalette.HormoneEstrogen
-                            HormoneSeriesFilter.PROGESTERONE -> BrioPalette.HormoneProgesterone
-                            HormoneSeriesFilter.TESTOSTERONE -> BrioPalette.HormoneTestosterone
-                            HormoneSeriesFilter.LH -> BrioPalette.AccentCoralInk
-                            HormoneSeriesFilter.FSH -> BrioPalette.AccentTealInk
-                        }
-                        BrioSelectablePill(
-                            label = series.labelPtBr,
-                            selected = activeFilter == series,
-                            onClick = { activeFilter = series },
-                            glyph = BrioGlyphKey.WAVE,
-                            selectedAccent = accent,
+                    HormoneSeries.entries.forEach { series ->
+                        val dimmed = isolated != null && isolated != series
+                        Text(
+                            text = series.label,
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = series.color.copy(alpha = if (dimmed) 0.3f else 1f),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable {
+                                    isolated = if (isolated == series) null else series
+                                }
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
                         )
                     }
                 }
 
-                HormoneCurveCanvas(
-                    points = curve.points,
-                    activeDay = dayInt,
-                    filter = activeFilter,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(190.dp),
-                )
-
-                Text(
-                    text = "Dia simulado na curva educativa: Dia $dayInt / 28",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Slider(
-                    value = inspectedDay,
-                    onValueChange = { inspectedDay = it },
-                    valueRange = 1f..28f,
-                    steps = 26,
-                )
-
-                Text(
-                    text = "Níveis relativos (0–100, não laboratoriais) no Dia $dayInt: Estrogênio ${daySnapshot.estrogen} · Progesterona ${daySnapshot.progesterone} · Testosterona ${daySnapshot.testosterone} · LH ${daySnapshot.lh} · FSH ${daySnapshot.fsh}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
-        }
 
-        // RF22: Exames laboratoriais reais separados da curva típica
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Exames laboratoriais reais (separados da curva típica)", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(
-                    value = hormoneName,
-                    onValueChange = { hormoneName = it },
-                    label = { Text("Hormônio (ex: Estradiol, Progesterona, FSH, TSH)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = examValue,
-                        onValueChange = { examValue = it },
-                        label = { Text("Valor") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = examUnit,
-                        onValueChange = { examUnit = it },
-                        label = { Text("Unidade") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                OutlinedTextField(
-                    value = examRef,
-                    onValueChange = { examRef = it },
-                    label = { Text("Referência do laboratório") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedButton(
-                    onClick = { controller.addLabResult(hormoneName, examValue, examUnit, examRef) },
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .iosSpringPress(),
+            // Card 2 — manejo da fase
+            AuraEditorialCard(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    modifier = Modifier.padding(bottom = 6.dp),
                 ) {
-                    Text("Registrar exame laboratorial")
-                }
-
-                controller.labResults.forEach { lab ->
+                    AuraAsteriskIcon(size = 19.dp)
                     Text(
-                        text = "${lab.date} · ${lab.hormone}: ${lab.value} ${lab.unit} (${lab.labReference ?: "sem ref."})",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = copy.manageTitle,
+                        fontFamily = LocalBrioSerif.current,
+                        fontSize = 19.sp,
+                        lineHeight = 21.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrioPalette.InkDark,
                     )
                 }
+                Text(
+                    text = copy.manageCopy,
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 11.5.sp,
+                    lineHeight = 17.sp,
+                    color = BrioPalette.InkMuted,
+                )
+            }
+
+            // Bio strip — temperatura basal e passos
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            ) {
+                BioPill(
+                    value = "36,48 °C",
+                    label = "Temp. Basal",
+                    icon = { AuraThermometerIcon(size = 17.dp) },
+                    modifier = Modifier.weight(1f),
+                )
+                BioPill(
+                    value = "4.820",
+                    label = "Passos hoje",
+                    icon = { AuraStepsIcon(size = 17.dp) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
+    }
+}
 
-        // US09 / LGPD Portabilidade: Exportar PDF clínico e JSON
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Relatório para consulta ginecológica e LGPD", style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = { scope.launch { controller.exportClinicalReport("pdf") } },
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
-                            .iosSpringPress(),
-                    ) {
-                        Text("Gerar PDF clínico")
-                    }
-                    OutlinedButton(
-                        onClick = { scope.launch { controller.exportClinicalReport("json") } },
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
-                            .iosSpringPress(),
-                    ) {
-                        Text("Exportar JSON (LGPD)")
-                    }
-                }
-                controller.lastExportSummary?.let { summary ->
-                    Text(summary, style = MaterialTheme.typography.bodySmall)
-                }
+@Composable
+private fun BioPill(
+    value: String,
+    label: String,
+    icon: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White)
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+    ) {
+        icon()
+        Column {
+            Text(
+                text = value,
+                fontFamily = LocalBrioUi.current,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = BrioPalette.InkDark,
+            )
+            Text(
+                text = label,
+                fontFamily = LocalBrioUi.current,
+                fontSize = 10.sp,
+                color = BrioPalette.InkMuted,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HormoneSpline(
+    currentDay: Int,
+    isolated: HormoneSeries?,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val padX = 8.dp.toPx()
+        val padY = 12.dp.toPx()
+        val w = size.width
+        val h = size.height
+        fun toX(d: Float) = padX + ((d - 1f) / 27f) * (w - padX * 2f)
+        fun toY(v: Float) = h - padY - v * (h - padY * 2f)
+
+        // Linha de base #EFE7DC
+        drawLine(
+            color = Color(0xFFEFE7DC),
+            start = androidx.compose.ui.geometry.Offset(padX, h - padY),
+            end = androidx.compose.ui.geometry.Offset(w - padX, h - padY),
+            strokeWidth = 1.dp.toPx(),
+        )
+
+        HormoneSeries.entries.forEach { series ->
+            val opFull = if (isolated != null && isolated != series) 0.14f else 1f
+            val opFade = if (isolated != null && isolated != series) 0.05f else 0.18f
+
+            val full = Path()
+            var d = 1f
+            while (d <= 28f) {
+                val x = toX(d)
+                val y = toY(hormoneValue(series, d))
+                if (d == 1f) full.moveTo(x, y) else full.lineTo(x, y)
+                d += 0.5f
             }
+            drawPath(
+                path = full,
+                color = series.color,
+                alpha = opFade,
+                style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round),
+            )
+
+            val active = Path()
+            var a = 1f
+            while (a <= currentDay.toFloat()) {
+                val x = toX(a)
+                val y = toY(hormoneValue(series, a))
+                if (a == 1f) active.moveTo(x, y) else active.lineTo(x, y)
+                a += 0.5f
+            }
+            // garante o ponto exato do dia atual
+            active.lineTo(toX(currentDay.toFloat()), toY(hormoneValue(series, currentDay.toFloat())))
+            drawPath(
+                path = active,
+                color = series.color,
+                alpha = opFull,
+                style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round),
+            )
+
+            val cx = toX(currentDay.toFloat())
+            val cy = toY(hormoneValue(series, currentDay.toFloat()))
+            drawCircle(color = series.color, radius = 4.2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, cy), alpha = opFull)
+            drawCircle(
+                color = Color.White,
+                radius = 4.2.dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(cx, cy),
+                alpha = opFull,
+                style = Stroke(width = 1.5.dp.toPx()),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuraDayScrubber(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = modifier.height(22.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color(0xFFEFE7DC)),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth((value - 1f) / 27f)
+                .height(4.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(BrioPalette.AccentAmber),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth((value - 1f) / 27f)
+                .padding(end = 7.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .background(Color.White, CircleShape)
+                    .border(2.dp, BrioPalette.AccentAmber, CircleShape),
+            )
         }
     }
 }

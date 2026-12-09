@@ -1,0 +1,464 @@
+package com.briolove.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.briolove.app.state.AppPrimaryTab
+import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioUi
+import com.briolove.shared.cycle.BrioGlyphKey
+
+/* ==========================================================================
+   TOP BAR — CSS .app-topbar / .app-icon-btn / .coral-dot
+   ondas à esquerda · mês + calendário + sino à direita
+   ========================================================================== */
+@Composable
+fun AuraHomeTopBar(
+    monthLabel: String,
+    onMenuClick: () -> Unit,
+    onCalendarClick: () -> Unit,
+    onNotificationsClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AuraTopBar(
+        modifier = modifier,
+        left = {
+            AuraRoundIconButton(desc = "Menu", onClick = onMenuClick) {
+                AuraWavesMenuIcon(size = 20.dp)
+            }
+        },
+        right = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = monthLabel,
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = BrioPalette.InkDark,
+                )
+                AuraRoundIconButton(desc = "Calendário", onClick = onCalendarClick) {
+                    AuraCalendarStrokeIcon(size = 18.dp)
+                }
+                AuraRoundIconButton(desc = "Notificações", onClick = onNotificationsClick) {
+                    Box(modifier = Modifier.size(18.dp)) {
+                        AuraBellStrokeIcon(size = 18.dp)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 3.dp, y = (-2).dp),
+                        ) {
+                            AuraCoralDot(size = 7.dp)
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
+
+/* ==========================================================================
+   BARRA DE IA FLUTUANTE — CSS .ai-float-bar
+   bg #FFF · radius 999 · padding 11/16 · shadow 0 10px 26px rgba(138,102,58,.12)
+   border 1px rgba(216,139,48,.14) · sparkle âmbar
+   ========================================================================== */
+@Composable
+fun AuraAssistantBar(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Pergunte sobre hormônios, humor ou libido...",
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 10.dp,
+                shape = RoundedCornerShape(999.dp),
+                clip = false,
+                ambientColor = BrioPalette.WarmShadow,
+                spotColor = BrioPalette.WarmShadow,
+            )
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color.White)
+            .border(1.dp, BrioPalette.AiBarHairline, RoundedCornerShape(999.dp))
+            .iosSpringPress()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 11.dp),
+    ) {
+        AuraSparkleIcon(size = 17.dp, tint = BrioPalette.AccentAmber)
+        Text(
+            text = placeholder,
+            fontFamily = LocalBrioUi.current,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = BrioPalette.InkMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/* ==========================================================================
+   CARD "Humor, Sintomas & Libido Hoje" — CSS .editorial-card
+   lupa+pulso 17dp · título 13.5/700 · resumo 11 muted · chips .sym-pill
+   ========================================================================== */
+data class AuraBadge(val label: String, val glyph: BrioGlyphKey)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AuraMoodSummaryCard(
+    title: String,
+    summary: String,
+    badges: List<AuraBadge>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val ui = LocalBrioUi.current
+    AuraEditorialCard(
+        modifier = modifier,
+        onClick = onClick,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AuraPulseSearchIcon(size = 17.dp, tint = BrioPalette.InkDark)
+                Text(
+                    text = title,
+                    fontFamily = ui,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = BrioPalette.InkDark,
+                )
+            }
+            AuraChevronRight(size = 15.dp, tint = Color(0xFF9A9287))
+        }
+
+        Text(
+            text = summary,
+            fontFamily = ui,
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.Normal,
+            color = BrioPalette.InkMuted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(top = 10.dp),
+        ) {
+            badges.take(6).forEach { badge ->
+                AuraSymPill(
+                    label = badge.label,
+                    icon = {
+                        BrioVectorGlyph(
+                            key = badge.glyph,
+                            tint = BrioPalette.SymPillInk,
+                            size = 12.dp,
+                            strokeWidth = 1.5.dp,
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+/* ==========================================================================
+   QUICK LOG + STORY CARDS — CSS .quick-log-card / .story-card-inner
+   ========================================================================== */
+@Composable
+fun AuraQuickLogCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val ui = LocalBrioUi.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier
+            .width(92.dp)
+            .height(110.dp)
+            .shadow(
+                elevation = 10.dp,
+                shape = RoundedCornerShape(18.dp),
+                clip = false,
+                ambientColor = BrioPalette.WarmShadow,
+                spotColor = BrioPalette.WarmShadow,
+            )
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White)
+            .border(1.dp, BrioPalette.CardHairline, RoundedCornerShape(18.dp))
+            .iosSpringPress()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+    ) {
+        Text(
+            text = "Registrar\nsintomas",
+            fontFamily = ui,
+            fontSize = 10.5.sp,
+            lineHeight = 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = BrioPalette.InkDark,
+            textAlign = TextAlign.Center,
+        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(30.dp)
+                .background(BrioPalette.AccentTeal, CircleShape),
+        ) {
+            Text(
+                text = "+",
+                color = Color.White,
+                fontSize = 18.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+@Composable
+fun AuraStoryCard(
+    kicker: String,
+    title: String,
+    kickerColor: Color,
+    background: List<Color>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val serif = LocalBrioSerif.current
+    val ui = LocalBrioUi.current
+    Column(
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier
+            .width(126.dp)
+            .height(110.dp)
+            .shadow(
+                elevation = 8.dp,
+                shape = RoundedCornerShape(20.dp),
+                clip = false,
+                ambientColor = BrioPalette.WarmShadow,
+                spotColor = BrioPalette.WarmShadow,
+            )
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(background))
+            .border(1.dp, BrioPalette.CarouselBorder, RoundedCornerShape(20.dp))
+            .iosSpringPress()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+    ) {
+        Text(
+            text = kicker.uppercase(),
+            fontFamily = ui,
+            fontSize = 9.sp,
+            lineHeight = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.2.sp,
+            color = kickerColor,
+            maxLines = 1,
+        )
+        Text(
+            text = title,
+            fontFamily = serif,
+            fontSize = 16.sp,
+            lineHeight = 18.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = BrioPalette.InkDark,
+            maxLines = 3,
+        )
+    }
+}
+
+/* ==========================================================================
+   BOTTOM NAV — CSS .app-tabbar / .tab-btn
+   ========================================================================== */
+@Composable
+fun AuraBottomNav(
+    activeTab: AppPrimaryTab,
+    onSelect: (AppPrimaryTab) -> Unit,
+    modifier: Modifier = Modifier,
+    moss: Boolean = false,
+) {
+    val ui = LocalBrioUi.current
+    val items = listOf(
+        Triple(AppPrimaryTab.TODAY, "Hoje", AuraNavKind.HOME),
+        Triple(AppPrimaryTab.MORE, "Fases", AuraNavKind.PHASES),
+        Triple(AppPrimaryTab.DIARY, "Meu Corpo", AuraNavKind.BODY),
+        Triple(AppPrimaryTab.CALENDAR, "Calendário", AuraNavKind.CALENDAR),
+        Triple(AppPrimaryTab.COUPLE, "Casal", AuraNavKind.COUPLE),
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(if (moss) Color(0xEB2A2D1F) else Color(0xF0FFFFFF)),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(if (moss) Color(0x14FFFFFF) else BrioPalette.NavHairline),
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+        ) {
+            items.forEach { (tab, label, kind) ->
+                val active = tab == activeTab
+                val interaction = MutableInteractionSource()
+                val tint = when {
+                    moss && active -> Color(0xFFF5E6CE)
+                    moss -> Color(0xFF8B8E7A)
+                    active -> BrioPalette.InkDark
+                    else -> BrioPalette.NavInactive
+                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .iosSpringPress(interaction)
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            onClick = { onSelect(tab) },
+                        ),
+                ) {
+                    AuraNavGlyph(kind = kind, tint = tint, active = active, size = 18.dp)
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = label,
+                        fontFamily = ui,
+                        fontSize = 9.5.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                        color = tint,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Visible,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private enum class AuraNavKind { HOME, PHASES, BODY, CALENDAR, COUPLE }
+
+@Composable
+private fun AuraNavGlyph(
+    kind: AuraNavKind,
+    tint: Color,
+    active: Boolean,
+    size: Dp,
+) {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(size)) {
+        val s = this.size.width / 24f
+        val stroke = Stroke(
+            width = (if (active) 1.7.dp else 1.3.dp).toPx(),
+            cap = StrokeCap.Round,
+            join = StrokeJoin.Round,
+        )
+        val p = Path()
+
+        when (kind) {
+            AuraNavKind.HOME -> {
+                p.moveTo(3f * s, 10.5f * s)
+                p.lineTo(12f * s, 3f * s)
+                p.lineTo(21f * s, 10.5f * s)
+                p.lineTo(21f * s, 20f * s)
+                p.lineTo(14f * s, 20f * s)
+                p.lineTo(14f * s, 14f * s)
+                p.lineTo(10f * s, 14f * s)
+                p.lineTo(10f * s, 20f * s)
+                p.lineTo(3f * s, 20f * s)
+                p.close()
+                drawPath(p, tint, style = stroke)
+            }
+            AuraNavKind.PHASES -> {
+                p.moveTo(12f * s, 3f * s)
+                p.cubicTo(16f * s, 7f * s, 16f * s, 17f * s, 12f * s, 21f * s)
+                drawPath(p, tint, style = stroke)
+                drawCircle(tint, radius = 2.2f * s, center = Offset(12f * s, 12f * s))
+            }
+            AuraNavKind.BODY -> {
+                p.moveTo(4f * s, 15f * s)
+                p.cubicTo(7f * s, 9f * s, 9f * s, 9f * s, 12f * s, 15f * s)
+                p.cubicTo(15f * s, 21f * s, 17f * s, 21f * s, 20f * s, 11f * s)
+                drawPath(p, tint, style = stroke)
+            }
+            AuraNavKind.CALENDAR -> {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(3f * s, 4f * s),
+                    size = Size(18f * s, 17f * s),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f * s, 3f * s),
+                    style = stroke,
+                )
+                drawLine(tint, Offset(3f * s, 9f * s), Offset(21f * s, 9f * s), stroke.width)
+            }
+            AuraNavKind.COUPLE -> {
+                drawCircle(tint, radius = 4.6f * s, center = Offset(9.2f * s, 12f * s), style = stroke)
+                drawCircle(tint, radius = 4.6f * s, center = Offset(14.8f * s, 12f * s), style = stroke)
+            }
+        }
+    }
+}
