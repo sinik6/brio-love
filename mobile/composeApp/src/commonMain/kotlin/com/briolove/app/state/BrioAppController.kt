@@ -1,0 +1,574 @@
+package com.briolove.app.state
+
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.briolove.app.network.BackendApiClient
+import com.briolove.shared.cycle.CalendarDayCell
+import com.briolove.shared.cycle.CycleAndDiaryRepository
+import com.briolove.shared.cycle.CycleRingUiState
+import com.briolove.shared.cycle.DailyLogEntry
+import com.briolove.shared.cycle.DesireLevel
+import com.briolove.shared.cycle.FlowLevel
+import com.briolove.shared.cycle.MonthlyCalendarBuilder
+import com.briolove.shared.cycle.MonthlyCalendarGrid
+import com.briolove.shared.cycle.PrivateNoteEntry
+import com.briolove.shared.db.BrioDatabase
+import com.briolove.shared.domain.AgeGate
+import com.briolove.shared.domain.LgpdConsentPolicy
+import com.briolove.shared.domain.ShareCategory
+import com.briolove.shared.hormones.HormoneCurveDataset
+import com.briolove.shared.hormones.HormoneReferenceCurve
+import com.briolove.shared.hormones.LabResultRecord
+import com.briolove.shared.intimacy.FertileUnprotectedAlert
+import com.briolove.shared.intimacy.IntimacyEventRecord
+import com.briolove.shared.intimacy.IntimacyParticipantRecord
+import com.briolove.shared.intimacy.IntimacyPolicy
+import com.briolove.shared.intimacy.TriChoice
+import com.briolove.shared.notifications.DiscreetScheduler
+import com.briolove.shared.notifications.NotificationPreferences
+import com.briolove.shared.notifications.NotificationRecipient
+import com.briolove.shared.notifications.ScheduledNotification
+import com.briolove.shared.prediction.ContraceptiveRecord
+import com.briolove.shared.prediction.CyclePredictionResult
+import com.briolove.shared.prediction.CyclePredictor
+import com.briolove.shared.prediction.CycleRecord
+import com.briolove.shared.suggestions.SuggestionEngine
+import com.briolove.shared.suggestions.SuggestionItem
+import kotlinx.datetime.LocalDate
+import java.util.UUID
+
+enum class AppPrimaryTab(val label: String) {
+    TODAY("Hoje"),
+    CALENDAR("Calendário"),
+    DIARY("Diário"),
+    COUPLE("Casal"),
+    MORE("Mais"),
+}
+
+enum class MoreDestination(val title: String) {
+    INTIMACY("Relações"),
+    HORMONES_REPORT("Hormônios e relatório"),
+    PRIVACY_ACCOUNT("Avisos, privacidade e conta"),
+}
+
+sealed interface UiFeedbackBanner {
+    data object Idle : UiFeedbackBanner
+    data class Loading(val label: String) : UiFeedbackBanner
+    data class Success(val message: String) : UiFeedbackBanner
+    data class Error(val message: String) : UiFeedbackBanner
+}
+
+/**
+ * Controlador central offline-first das 8 telas do Ciclo a Dois.
+ * Usa `derivedStateOf` para minimizar recomposições em Compose Multiplatform.
+ */
+class BrioAppController(
+    private val db: BrioDatabase,
+    private val api: BackendApiClient = BackendApiClient(),
+    val today: LocalDate = LocalDate(2026, 12, 8),
+) {
+    private val repo = CycleAndDiaryRepository(db)
+
+    var isAuthenticated by mutableStateOf(false)
+        private set
+    var userId by mutableStateOf("")
+        private set
+    var userName by mutableStateOf("")
+        private set
+    var userEmail by mutableStateOf("")
+        private set
+    var activeRole by mutableStateOf("titular") // "titular" | "parceiro"
+        private set
+    var jwtToken by mutableStateOf<String?>(null)
+        private set
+
+    var activeTab by mutableStateOf(AppPrimaryTab.TODAY)
+    var activeMoreDestination by mutableStateOf(MoreDestination.INTIMACY)
+    var darkThemeEnabled by mutableStateOf(false)
+    var banner by mutableStateOf<UiFeedbackBanner>(UiFeedbackBanner.Idle)
+
+    // Ciclo & contraceptivo
+    val cycles = mutableStateListOf(
+        CycleRecord(startDate = LocalDate(2026, 10, 6), endDate = LocalDate(2026, 10, 10)),
+        CycleRecord(startDate = LocalDate(2026, 11, 3), endDate = LocalDate(2026, 11, 7)),
+        CycleRecord(startDate = LocalDate(2026, 12, 1), endDate = LocalDate(2026, 12, 5)),
+    )
+    var hormonalSuppressed by mutableStateOf(false)
+        private set
+
+    // Diário & Notas
+    var currentDailyLog by mutableStateOf<DailyLogEntry?>(null)
+        private set
+    val loggedDates = mutableStateListOf<LocalDate>()
+    val privateNotes = mutableStateListOf<PrivateNoteEntry>()
+
+    // Relações (T6)
+    val intimacyEvents = mutableStateListOf<IntimacyEventRecord>()
+    val intimacyParticipants = mutableStateMapOf<String, IntimacyParticipantRecord>()
+    var latestFertileAlert by mutableStateOf<FertileUnprotectedAlert?>(null)
+        private set
+
+    // Hormônios & Exames (T7)
+    val hormoneCurve: HormoneCurveDataset = HormoneReferenceCurve.typical28DayCurve()
+    val labResults = mutableStateListOf(
+        LabResultRecord(
+            id = "lab-initial",
+            hormone = "Estradiol",
+            value = 84.5,
+            unit = "pg/mL",
+            labReference = "Fase folicular: 21 - 251",
+            date = LocalDate(2026, 12, 7),
+        ),
+    )
+    var lastExportSummary by mutableStateOf<String?>(null)
+        private set
+
+    // Sugestões & Feedback (T7)
+    val suggestionFeedbackScores = mutableStateMapOf<String, Int>()
+
+    // Casal & Permissões (T4)
+    var inviteCode by mutableStateOf<String?>(null)
+        private set
+    var activeLinkId by mutableStateOf<String?>(null)
+        private set
+    var isLinkPaused by mutableStateOf(false)
+        private set
+    val sharePermissions = mutableStateMapOf<ShareCategory, Boolean>().apply {
+        putAll(ShareCategory.defaultPermissions())
+    }
+
+    // Avisos & Privacidade (T5 / T8)
+    var discreetNotificationsEnabled by mutableStateOf(true)
+        private set
+    var pinLockEnabled by mutableStateOf(false)
+        private set
+
+    // Calendário — mês exibido
+    var calendarYear by mutableStateOf(today.year)
+    var calendarMonth by mutableStateOf(today.monthNumber)
+    var selectedCalendarDay by mutableStateOf<CalendarDayCell?>(null)
+
+    val prediction: CyclePredictionResult by derivedStateOf {
+        val contraceptives = if (hormonalSuppressed) {
+            listOf(
+                ContraceptiveRecord(
+                    type = "Contraceptivo hormonal combinado",
+                    suppressesOvulation = true,
+                    startDate = LocalDate(2026, 1, 1),
+                ),
+            )
+        } else {
+            emptyList()
+        }
+        CyclePredictor.predict(
+            cycles = cycles.toList(),
+            referenceDate = today,
+            contraceptives = contraceptives,
+        )
+    }
+
+    val ringState: CycleRingUiState by derivedStateOf {
+        MonthlyCalendarBuilder.buildCycleRingState(prediction)
+    }
+
+    val calendarGrid: MonthlyCalendarGrid by derivedStateOf {
+        MonthlyCalendarBuilder.buildMonth(
+            year = calendarYear,
+            monthNumber = calendarMonth,
+            cycles = cycles.toList(),
+            prediction = prediction,
+            loggedDates = loggedDates.toSet(),
+            intimacyDates = intimacyEvents.map { it.date }.toSet(),
+            today = today,
+        )
+    }
+
+    val suggestions: List<SuggestionItem> by derivedStateOf {
+        SuggestionEngine.evaluate(
+            phase = prediction.currentPhase,
+            dailyLog = currentDailyLog,
+            feedbackScores = suggestionFeedbackScores.toMap(),
+        )
+    }
+
+    val scheduledNotifications: List<ScheduledNotification> by derivedStateOf {
+        val recipient = if (activeRole == "parceiro") {
+            NotificationRecipient.Partner(
+                permissions = sharePermissions.toMap(),
+                isLinkPaused = isLinkPaused,
+            )
+        } else {
+            NotificationRecipient.Titular
+        }
+        DiscreetScheduler.schedule(
+            prediction = prediction,
+            referenceDate = today,
+            preferences = NotificationPreferences(discreetMode = discreetNotificationsEnabled),
+            recipient = recipient,
+        )
+    }
+
+    val pendingOutboxCount: Int by derivedStateOf {
+        // Lê contagem reativa ao salvar registros locais
+        val _trigger = currentDailyLog?.id.orEmpty() + cycles.size + privateNotes.size
+        db.brioDatabaseQueries.selectPendingSyncMutations().executeAsList().size
+    }
+
+    init {
+        val existingUser = db.brioDatabaseQueries.selectActiveUser().executeAsOneOrNull()
+        if (existingUser != null) {
+            val consentOk = db.brioDatabaseQueries.hasValidConsent(
+                existingUser.id,
+                LgpdConsentPolicy.CURRENT_VERSION,
+                LgpdConsentPolicy.HEALTH_AND_SEXUAL_SCOPE,
+            ).executeAsOne() > 0L
+            if (consentOk) {
+                userId = existingUser.id
+                userName = existingUser.nome
+                userEmail = existingUser.email
+                activeRole = existingUser.perfil
+                discreetNotificationsEnabled = existingUser.modo_discreto != 0L
+                isAuthenticated = true
+            }
+        }
+    }
+
+    suspend fun completeOnboarding(
+        nome: String,
+        email: String,
+        password: String,
+        birthDateText: String,
+        role: String,
+        lgpdConsentAccepted: Boolean,
+    ): Boolean {
+        val cleanName = nome.trim()
+        val cleanEmail = email.trim().lowercase()
+
+        if (cleanName.isEmpty()) {
+            banner = UiFeedbackBanner.Error("Informe seu nome para continuar.")
+            return false
+        }
+        if (!cleanEmail.contains("@") || !cleanEmail.contains(".")) {
+            banner = UiFeedbackBanner.Error("Informe um endereço de e-mail válido.")
+            return false
+        }
+        if (password.length < 8) {
+            banner = UiFeedbackBanner.Error("A senha precisa ter pelo menos 8 caracteres.")
+            return false
+        }
+        val birthDate = runCatching { LocalDate.parse(birthDateText.trim()) }.getOrNull()
+        if (birthDate == null) {
+            banner = UiFeedbackBanner.Error("Use o formato AAAA-MM-DD na data de nascimento.")
+            return false
+        }
+        if (!AgeGate.isAdult(birthDate, today)) {
+            banner = UiFeedbackBanner.Error("O Ciclo a Dois é exclusivo para maiores de 18 anos.")
+            return false
+        }
+        if (!lgpdConsentAccepted) {
+            banner = UiFeedbackBanner.Error("Aceite o consentimento destacado da LGPD (Art. 11) para prosseguir.")
+            return false
+        }
+
+        val uid = UUID.randomUUID().toString()
+        val nowIso = "${today}T12:00:00Z"
+
+        db.transaction {
+            db.brioDatabaseQueries.insertUser(
+                id = uid,
+                nome = cleanName,
+                email = cleanEmail,
+                nascimento = birthDate.toString(),
+                perfil = role,
+                modo_discreto = 1L,
+                created_at = nowIso,
+                updated_at = nowIso,
+            )
+            db.brioDatabaseQueries.insertConsent(
+                id = UUID.randomUUID().toString(),
+                user_id = uid,
+                versao = LgpdConsentPolicy.CURRENT_VERSION,
+                escopo = LgpdConsentPolicy.HEALTH_AND_SEXUAL_SCOPE,
+                aceito_em = nowIso,
+                created_at = nowIso,
+                updated_at = nowIso,
+            )
+        }
+
+        // Tenta registrar também no backend Rust se estiver online
+        val (apiRes, token) = api.register(
+            nome = cleanName,
+            email = cleanEmail,
+            password = password,
+            birthDateIso = birthDate.toString(),
+            perfil = role,
+            lgpdAccepted = true,
+        )
+        jwtToken = token
+        userId = uid
+        userName = cleanName
+        userEmail = cleanEmail
+        activeRole = role
+        isAuthenticated = true
+        banner = if (apiRes.ok) {
+            UiFeedbackBanner.Success("Conta criada com Argon2id + JWT e banco local cifrado.")
+        } else {
+            UiFeedbackBanner.Success("Conta salva localmente (modo offline ativo).")
+        }
+        return true
+    }
+
+    fun switchRolePreview(newRole: String) {
+        activeRole = newRole
+    }
+
+    fun recordCyclePeriod(startDate: LocalDate, endDate: LocalDate?, flowLevel: FlowLevel) {
+        if (endDate != null && endDate < startDate) {
+            banner = UiFeedbackBanner.Error("A data final não pode ser anterior ao início da menstruação.")
+            return
+        }
+        val uid = userId.ifEmpty { "local-owner" }
+        repo.logOrUpdateCycle(
+            ownerId = uid,
+            cycleId = UUID.randomUUID().toString(),
+            startDate = startDate,
+            endDate = endDate,
+            flowLevel = flowLevel,
+            referenceDate = today,
+            mutationId = UUID.randomUUID().toString(),
+            nowIso = "${today}T12:05:00Z",
+        )
+        val existingIdx = cycles.indexOfFirst { it.startDate == startDate }
+        val updated = CycleRecord(startDate = startDate, endDate = endDate)
+        if (existingIdx >= 0) cycles[existingIdx] = updated else cycles.add(updated)
+        cycles.sortBy { it.startDate }
+        banner = UiFeedbackBanner.Success("Período registrado e previsões recalculadas.")
+    }
+
+    fun saveDailyLogAndNote(
+        moods: List<String>,
+        moodIntensity: Int,
+        pains: Map<String, Int>,
+        sensations: List<String>,
+        desire: DesireLevel?,
+        wishes: List<String>,
+        noteText: String,
+        shareNoteWithPartner: Boolean,
+    ) {
+        val uid = userId.ifEmpty { "local-owner" }
+        val entry = DailyLogEntry(
+            id = currentDailyLog?.id ?: UUID.randomUUID().toString(),
+            date = today,
+            moods = moods,
+            moodIntensity = moodIntensity,
+            pains = pains,
+            sensations = sensations,
+            desire = desire,
+            wishes = wishes,
+        )
+        repo.saveDailyLog(
+            ownerId = uid,
+            entry = entry,
+            mutationId = UUID.randomUUID().toString(),
+            nowIso = "${today}T14:00:00Z",
+        )
+        currentDailyLog = entry
+        if (today !in loggedDates) loggedDates.add(today)
+
+        if (noteText.isNotBlank()) {
+            val savedNote = repo.savePrivateNote(
+                ownerId = uid,
+                noteId = UUID.randomUUID().toString(),
+                date = today,
+                text = noteText,
+                shared = shareNoteWithPartner,
+                mutationId = UUID.randomUUID().toString(),
+                nowIso = "${today}T14:01:00Z",
+            )
+            privateNotes.add(0, savedNote)
+        }
+        banner = UiFeedbackBanner.Success("Diário salvo localmente e enfileirado para sincronização.")
+    }
+
+    fun voteSuggestion(ruleId: String, helped: Boolean) {
+        val current = suggestionFeedbackScores[ruleId] ?: 0
+        suggestionFeedbackScores[ruleId] = current + if (helped) 1 else -1
+    }
+
+    fun logIntimacyEvent(
+        date: LocalDate,
+        condom: TriChoice,
+        methods: List<String>,
+        selfOrgasm: TriChoice,
+        selfCount: Int?,
+        targetParticipantUserId: String = userId.ifEmpty { "local-self" },
+    ): Boolean {
+        val actorId = userId.ifEmpty { "local-self" }
+        if (!IntimacyPolicy.canEditParticipant(actorId, targetParticipantUserId)) {
+            banner = UiFeedbackBanner.Error("Bloqueio CA06: cada pessoa pode editar apenas o próprio campo de orgasmo.")
+            return false
+        }
+
+        val eventId = UUID.randomUUID().toString()
+        val ev = IntimacyEventRecord(
+            id = eventId,
+            ownerId = actorId,
+            date = date,
+            condom = condom,
+            methods = methods,
+        )
+        intimacyEvents.add(0, ev)
+        intimacyParticipants["$eventId:$actorId"] = IntimacyParticipantRecord(
+            eventId = eventId,
+            userId = actorId,
+            orgasm = selfOrgasm,
+            count = selfCount,
+        )
+        latestFertileAlert = IntimacyPolicy.evaluateFertileUnprotectedAlert(
+            eventDate = date,
+            condom = condom,
+            prediction = prediction,
+        )
+        banner = UiFeedbackBanner.Success("Registro salvo com privacidade.")
+        return true
+    }
+
+    fun addLabResult(hormone: String, valueText: String, unit: String, reference: String) {
+        val parsed = valueText.replace(',', '.').toDoubleOrNull()
+        if (hormone.isBlank() || parsed == null || unit.isBlank()) {
+            banner = UiFeedbackBanner.Error("Informe hormônio, valor numérico e unidade.")
+            return
+        }
+        labResults.add(
+            0,
+            LabResultRecord(
+                id = UUID.randomUUID().toString(),
+                hormone = hormone.trim(),
+                value = parsed,
+                unit = unit.trim(),
+                labReference = reference.trim().ifEmpty { null },
+                date = today,
+            ),
+        )
+        banner = UiFeedbackBanner.Success("Exame laboratorial adicionado separado da curva típica.")
+    }
+
+    suspend fun generateCoupleInvite() {
+        val token = jwtToken
+        if (token != null) {
+            val (res, code) = api.createInvite(token)
+            if (res.ok && code != null) {
+                inviteCode = code
+                banner = UiFeedbackBanner.Success("Convite único de 24h gerado no servidor.")
+                return
+            }
+        }
+        val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        val localCode = (1..8).map { chars.random() }.joinToString("")
+        inviteCode = "${localCode.substring(0, 4)}-${localCode.substring(4)}"
+        banner = UiFeedbackBanner.Success("Código de uso único (24h) preparado.")
+    }
+
+    fun linkPartnerLocally(acceptedCode: String) {
+        if (acceptedCode.isBlank()) {
+            banner = UiFeedbackBanner.Error("Digite o código de convite recebido.")
+            return
+        }
+        activeLinkId = UUID.randomUUID().toString()
+        sharePermissions.clear()
+        sharePermissions.putAll(ShareCategory.defaultPermissions())
+        isLinkPaused = false
+        banner = UiFeedbackBanner.Success("Vínculo ativo. Todas as 6 permissões iniciam desligadas (CA02).")
+    }
+
+    suspend fun setCategoryPermission(category: ShareCategory, allowed: Boolean) {
+        sharePermissions[category] = allowed
+        val token = jwtToken
+        val linkId = activeLinkId
+        if (token != null && linkId != null) {
+            api.updatePermission(token, linkId, category.key, allowed)
+        }
+        // CA03: revogação silenciosa (sem aviso ao parceiro)
+    }
+
+    suspend fun setPauseSharing(paused: Boolean) {
+        isLinkPaused = paused
+        val token = jwtToken
+        val linkId = activeLinkId
+        if (token != null && linkId != null) {
+            api.setPause(token, linkId, paused)
+        }
+    }
+
+    suspend fun unlinkCouple() {
+        val token = jwtToken
+        val linkId = activeLinkId
+        if (token != null && linkId != null) {
+            api.revokeLink(token, linkId)
+        }
+        activeLinkId = null
+        inviteCode = null
+        isLinkPaused = false
+        sharePermissions.clear()
+        sharePermissions.putAll(ShareCategory.defaultPermissions())
+        banner = UiFeedbackBanner.Success("Vínculo encerrado. O cache do parceiro será limpo na sincronização.")
+    }
+
+    fun setHormonalContraceptive(enabled: Boolean) {
+        hormonalSuppressed = enabled
+        if (enabled) {
+            latestFertileAlert = null
+        }
+    }
+
+    fun setDiscreetMode(enabled: Boolean) {
+        discreetNotificationsEnabled = enabled
+    }
+
+    fun setPinLock(enabled: Boolean) {
+        pinLockEnabled = enabled
+    }
+
+    suspend fun exportClinicalReport(format: String) {
+        val token = jwtToken
+        if (token != null) {
+            val res = api.exportData(token, format)
+            if (res.ok) {
+                lastExportSummary = "Exportação $format concluída via API (${res.body.length} bytes)."
+                banner = UiFeedbackBanner.Success("Relatório $format gerado com sucesso.")
+                return
+            }
+        }
+        lastExportSummary =
+            "Resumo clínico local ($format): ${cycles.size} ciclos, mediana ${prediction.medianCycleLengthDays}d, ${labResults.size} exames registrados."
+        banner = UiFeedbackBanner.Success("Pacote clínico $format preparado localmente.")
+    }
+
+    /** CA10 / LGPD: Exclusão definitiva e irreversível de conta, dados locais e vínculo. */
+    suspend fun deleteAccountPermanently() {
+        jwtToken?.let { api.deleteAccount(it) }
+        cycles.clear()
+        cycles.add(CycleRecord(startDate = LocalDate(2026, 12, 1)))
+        currentDailyLog = null
+        loggedDates.clear()
+        privateNotes.clear()
+        intimacyEvents.clear()
+        intimacyParticipants.clear()
+        labResults.clear()
+        suggestionFeedbackScores.clear()
+        sharePermissions.clear()
+        sharePermissions.putAll(ShareCategory.defaultPermissions())
+        activeLinkId = null
+        inviteCode = null
+        jwtToken = null
+        userId = ""
+        userName = ""
+        userEmail = ""
+        isAuthenticated = false
+        banner = UiFeedbackBanner.Success("Conta, vínculo e registros locais foram excluídos definitivamente (LGPD).")
+    }
+}

@@ -249,8 +249,14 @@ curl -sSf http://127.0.0.1:8090/health
 # Testes do backend Rust (domínio + rotas)
 cargo test --manifest-path backend/Cargo.toml
 
-# Testes do core Kotlin Multiplatform + SQLDelight
-./mobile/gradlew -p mobile :shared:jvmTest --no-daemon
+# Testes do core Kotlin Multiplatform + SQLDelight + Compose Multiplatform (8 telas)
+./mobile/gradlew -p mobile :shared:jvmTest :composeApp:desktopTest --no-daemon
+
+# Abrir o app nativo Compose Multiplatform Desktop (WSLg / Linux / macOS / Windows)
+./mobile/gradlew -p mobile :composeApp:run
+
+# Gerar o APK Android nativo (mobile/composeApp/build/outputs/apk/debug/composeApp-debug.apk)
+./mobile/gradlew -p mobile :composeApp:assembleDebug --no-daemon
 
 # Gate determinístico SDD (SPEC.md + dag.json)
 python3 ~/.agents/skills/spec-driven-development/scripts/sdd_gate.py .specs/mvp-ciclo-a-dois

@@ -1,0 +1,63 @@
+{
+  "slug": "t10-mobile-compose-8-screens",
+  "title": "App Nativo Kotlin Compose Multiplatform — 8 Telas Completas (Android + Desktop)",
+  "stack": ["frontend", "docs"],
+  "spec_path": ".specs/t10-mobile-compose-8-screens/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :shared:jvmTest :composeApp:desktopTest :composeApp:assembleDebug --no-daemon"
+  ],
+  "tasks": [
+    {
+      "id": "T10_BUILD_DESIGN_SYSTEM_AND_STATE",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Configurar Gradle KMP (Android + Desktop), BrioTheme WCAG 2.2 AA, gráficos/ícones vetoriais Canvas, BackendApiClient e BrioAppController",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/settings.gradle.kts",
+        "mobile/build.gradle.kts",
+        "mobile/gradle/libs.versions.toml",
+        "mobile/shared/build.gradle.kts",
+        "mobile/composeApp/build.gradle.kts",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/theme/BrioTheme.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/BrioCanvasGraphics.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/network/BackendApiClient.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt"
+      ],
+      "acceptance_refs": ["AC-UI-01", "AC-UI-02"]
+    },
+    {
+      "id": "T10_BUILD_ALL_8_SCREENS",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar as 8 telas Compose Multiplatform (Onboarding, Hoje, Calendário, Diário, Relações, Hormônios/PDF, Casal/Permissões, Avisos/Conta LGPD) + entrypoints Android e Desktop",
+      "depends_on": ["T10_BUILD_DESIGN_SYSTEM_AND_STATE"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/BrioComposeApp.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/OnboardingScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/TodayScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CalendarScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/DailyLogScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/IntimacyScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/HormonesAndReportScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CouplePermissionsScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/PrivacyAccountScreen.kt",
+        "mobile/composeApp/src/androidMain/AndroidManifest.xml",
+        "mobile/composeApp/src/androidMain/kotlin/com/briolove/app/MainActivity.kt",
+        "mobile/composeApp/src/desktopMain/kotlin/com/briolove/app/main.kt"
+      ],
+      "acceptance_refs": ["AC-UI-01", "AC-UI-02"]
+    },
+    {
+      "id": "T10_GREEN_VERIFY_APK_AND_TESTS",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Executar BrioAppControllerTest, :shared:jvmTest e compilar APK Android (:composeApp:assembleDebug) e Desktop",
+      "depends_on": ["T10_BUILD_ALL_8_SCREENS"],
+      "owned_files": [
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/BrioAppControllerTest.kt"
+      ],
+      "acceptance_refs": ["AC-UI-01", "AC-UI-02"]
+    }
+  ]
+}

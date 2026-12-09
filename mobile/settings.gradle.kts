@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "brio-love-mobile"
 include(":shared")
+include(":composeApp")
