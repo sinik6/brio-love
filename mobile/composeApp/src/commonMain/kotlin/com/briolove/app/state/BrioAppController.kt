@@ -448,6 +448,22 @@ class BrioAppController(
         suggestionFeedbackScores[ruleId] = current + if (helped) 1 else -1
     }
 
+    fun hasIntimacyOn(date: LocalDate): Boolean = intimacyEvents.any { it.date == date }
+
+    fun orgasmCountOn(date: LocalDate): Int {
+        val actorId = userId.ifEmpty { "local-self" }
+        return intimacyEvents
+            .filter { it.date == date }
+            .sumOf { ev ->
+                val p = intimacyParticipants["${ev.id}:$actorId"]
+                when {
+                    p?.count != null -> p.count ?: 0
+                    p?.orgasm == TriChoice.SIM -> 1
+                    else -> 0
+                }
+            }
+    }
+
     fun logIntimacyEvent(
         date: LocalDate,
         condom: TriChoice,

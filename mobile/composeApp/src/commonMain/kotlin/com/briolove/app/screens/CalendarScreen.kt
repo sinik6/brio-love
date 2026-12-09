@@ -41,6 +41,7 @@ import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.ui.AuraEditorialCard
 import com.briolove.app.ui.AuraSegmentedPill
 import com.briolove.app.ui.AuraTopBar
+import com.briolove.app.ui.IntimacyHeartIndicator
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
 import com.briolove.shared.cycle.CalendarDayCell
@@ -139,6 +140,8 @@ fun CalendarScreen(controller: BrioAppController) {
                                             cell = cell,
                                             selected = selected?.date == cell.date,
                                             modeLogged = showLogged,
+                                            hasIntimacy = controller.hasIntimacyOn(cell.date) || CalendarDayMarker.INTIMACY_DISCREET in cell.markers,
+                                            orgasmCount = controller.orgasmCountOn(cell.date),
                                             onClick = { controller.selectedCalendarDay = cell },
                                         )
                                     }
@@ -201,6 +204,8 @@ private fun CalendarDay(
     cell: CalendarDayCell,
     selected: Boolean,
     modeLogged: Boolean,
+    hasIntimacy: Boolean = false,
+    orgasmCount: Int = 0,
     onClick: () -> Unit,
 ) {
     val isLogged = CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers
@@ -282,9 +287,15 @@ private fun CalendarDay(
         Row(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.height(6.dp),
+            modifier = Modifier.height(10.dp),
         ) {
-            if (modeLogged && (isLogged || cell.date.dayOfMonth % 3 == 0)) {
+            if (hasIntimacy) {
+                IntimacyHeartIndicator(
+                    hasMultiOrgasm = orgasmCount > 1,
+                    size = 10.dp,
+                    tint = BrioPalette.PhaseMenstrual,
+                )
+            } else if (modeLogged && (isLogged || cell.date.dayOfMonth % 3 == 0)) {
                 Dot(color = BrioPalette.AccentCoral)
             }
             if (modeLogged && cell.date.dayOfMonth % 4 == 0) {

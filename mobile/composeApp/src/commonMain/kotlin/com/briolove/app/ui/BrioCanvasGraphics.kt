@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -980,6 +981,595 @@ fun EditorialAuraWaveHero(
                 color = BrioPalette.InkDark,
             )
         }
+    }
+}
+
+/**
+ * Widget Hero inspirado no design Golden Hour adaptado às cores da fase atual:
+ * - Shell externo profundo derivado da fase com borda luminosa suave
+ * - Card interno em gradiente luminoso da fase com curvas abstratas sutis
+ * - Dia do ciclo em destaque (sem símbolo de grau ou temperatura basal)
+ * - Telemetria 2×2 do ciclo: Estrogênio, Progesterona, Energia e Libido
+ * - Onda S orgânica animada integrada
+ * - Dock semanal de 7 dias dentro do shell para alternar o dia/fase na tela
+ */
+@Composable
+fun GoldenPhaseHeroWidget(
+    phaseTitle: String,
+    cycleDay: Int,
+    totalDays: Int,
+    nextCycleInDays: Int,
+    estrogenPct: Int,
+    progesteronePct: Int,
+    energyPct: Int,
+    libidoLabel: String,
+    weekCells: List<CalendarDayCell>,
+    selectedDate: LocalDate,
+    onSelectCell: (CalendarDayCell) -> Unit,
+    ctaLabel: String,
+    onCtaClick: () -> Unit,
+    intimacyDates: Set<LocalDate> = emptySet(),
+    orgasmCounts: Map<LocalDate, Int> = emptyMap(),
+    modifier: Modifier = Modifier,
+) {
+    val ui = LocalBrioUi.current
+    val phaseColors = LocalBrioPhaseColors.current
+    val baseAccent = phaseColors.primary
+
+    // Paleta suave e integrada ao design claro Aura × Flo (sem contraste pesado)
+    val shellTop = lerp(Color.White, phaseColors.container, 0.45f)
+    val shellBot = phaseColors.container
+    val cardStop1 = Color.White
+    val cardStop2 = lerp(Color.White, phaseColors.container, 0.55f)
+    val cardStop3 = lerp(phaseColors.container, phaseColors.softAccent, 0.16f)
+    val cardStop4 = lerp(phaseColors.container, phaseColors.softAccent, 0.24f)
+
+    val progress = ((cycleDay - 1).toFloat() / (totalDays - 1).coerceAtLeast(1).toFloat()).coerceIn(0.02f, 1f)
+    val heroEnterAnim = remember { Animatable(0f) }
+    val animatedPctAnim = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        heroEnterAnim.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+        )
+    }
+    LaunchedEffect(progress) {
+        animatedPctAnim.animateTo(
+            targetValue = progress,
+            animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+        )
+    }
+    val heroEnter = heroEnterAnim.value
+    val animatedPct = animatedPctAnim.value
+    val infiniteTransition = rememberInfiniteTransition(label = "goldenHeroBreath")
+    val breath by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "breath",
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 4.dp),
+    ) {
+        // Shell externo suave da fase
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = 10.dp,
+                    shape = RoundedCornerShape(26.dp),
+                    clip = false,
+                    ambientColor = BrioPalette.WarmShadow,
+                    spotColor = BrioPalette.WarmShadow,
+                )
+                .clip(RoundedCornerShape(26.dp))
+                .background(Brush.verticalGradient(listOf(shellTop, shellBot)))
+                .border(1.dp, phaseColors.softAccent.copy(alpha = 0.22f), RoundedCornerShape(26.dp))
+                .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 12.dp),
+        ) {
+            // Card interno luminoso suave no estilo Aura × Flo
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(cardStop1, cardStop2, cardStop3, cardStop4),
+                        ),
+                    )
+                    .border(1.dp, phaseColors.softAccent.copy(alpha = 0.26f), RoundedCornerShape(20.dp)),
+            ) {
+                // Curvas abstratas sutis animadas no fundo do card interno (desenrolam na entrada + fluidez contínua)
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val sway = (breath - 0.5f) * h * 0.065f
+
+                    val ribbon1 = Path().apply {
+                        moveTo(-w * 0.06f, h * 0.72f + sway)
+                        cubicTo(w * 0.24f, h * 0.22f - sway, w * 0.62f, h * 0.94f + sway, w * 1.06f, h * 0.36f - sway)
+                    }
+                    val m1 = PathMeasure().apply { setPath(ribbon1, false) }
+                    val d1 = Path()
+                    m1.getSegment(0f, m1.length * heroEnter, d1, true)
+                    drawPath(
+                        path = d1,
+                        color = phaseColors.softAccent.copy(alpha = 0.22f),
+                        style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round),
+                    )
+
+                    val ribbon2 = Path().apply {
+                        moveTo(-w * 0.06f, h * 0.86f - sway)
+                        cubicTo(w * 0.28f, h * 0.40f + sway, w * 0.68f, h * 1.04f - sway, w * 1.06f, h * 0.54f + sway)
+                    }
+                    val m2 = PathMeasure().apply { setPath(ribbon2, false) }
+                    val d2 = Path()
+                    m2.getSegment(0f, m2.length * heroEnter, d2, true)
+                    drawPath(
+                        path = d2,
+                        color = Color.White.copy(alpha = 0.75f),
+                        style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round),
+                    )
+
+                    val ribbon3 = Path().apply {
+                        moveTo(w * 0.12f, -h * 0.05f - sway * 0.6f)
+                        cubicTo(w * 0.42f, h * 0.36f + sway, w * 0.74f, h * 0.08f - sway, w * 1.05f, h * 0.28f + sway)
+                    }
+                    val m3 = PathMeasure().apply { setPath(ribbon3, false) }
+                    val d3 = Path()
+                    m3.getSegment(0f, m3.length * heroEnter, d3, true)
+                    drawPath(
+                        path = d3,
+                        color = phaseColors.softAccent.copy(alpha = 0.14f),
+                        style = Stroke(width = 1.1.dp.toPx(), cap = StrokeCap.Round),
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 15.dp, vertical = 14.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                alpha = heroEnter
+                                translationY = (1f - heroEnter) * 10.dp.toPx()
+                            },
+                    ) {
+                        // Coluna esquerda: Kicker da fase + Dia do ciclo em destaque
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Canvas(modifier = Modifier.size(12.dp)) {
+                                    drawCircle(
+                                        color = baseAccent,
+                                        radius = 3.dp.toPx(),
+                                        center = center,
+                                    )
+                                    drawCircle(
+                                        color = baseAccent.copy(alpha = 0.38f),
+                                        radius = 5.4.dp.toPx(),
+                                        center = center,
+                                        style = Stroke(width = 1.1.dp.toPx()),
+                                    )
+                                }
+                                Text(
+                                    text = phaseTitle,
+                                    fontFamily = ui,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = phaseColors.ink,
+                                    maxLines = 1,
+                                )
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                modifier = Modifier.padding(top = 2.dp, bottom = 2.dp),
+                            ) {
+                                Text(
+                                    text = "$cycleDay",
+                                    fontFamily = ui,
+                                    fontSize = 48.sp,
+                                    lineHeight = 50.sp,
+                                    fontWeight = FontWeight.Light,
+                                    letterSpacing = (-1.8).sp,
+                                    color = baseAccent,
+                                )
+                                Text(
+                                    text = "º dia",
+                                    fontFamily = ui,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = phaseColors.ink.copy(alpha = 0.78f),
+                                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                                )
+                            }
+
+                            Text(
+                                text = "Dia $cycleDay de $totalDays · Próx. em ${nextCycleInDays}d",
+                                fontFamily = ui,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = BrioPalette.InkMuted,
+                                maxLines = 1,
+                            )
+                        }
+
+                        // Coluna direita: Telemetria 2×2 do ciclo
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier
+                                .weight(1.08f)
+                                .padding(start = 8.dp, top = 2.dp),
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                HeroStatCell("Estrogênio", "$estrogenPct%", Modifier.weight(1f))
+                                HeroStatCell("Progesterona", "$progesteronePct%", Modifier.weight(1f))
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                HeroStatCell("Energia", "$energyPct%", Modifier.weight(1f))
+                                HeroStatCell("Libido", libidoLabel, Modifier.weight(1f))
+                            }
+                        }
+                    }
+
+                    // Onda S orgânica abstrata animada integrada dentro do card
+                    Canvas(
+                        modifier = Modifier
+                            .padding(top = 10.dp)
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .semantics { contentDescription = "Onda de progresso da fase" },
+                    ) {
+                        val w = size.width
+                        val h = size.height
+                        val padX = 10.dp.toPx()
+                        val spanX = w - padX * 2f
+                        fun px(t: Float) = padX + spanX * t
+                        fun py(n: Float) = h * n
+                        val waveSway = (breath - 0.5f) * 0.12f
+
+                        // Filamentos harmônicos do S (respiram e se desenrolam na entrada)
+                        val echoUpper = Path().apply {
+                            moveTo(px(0.02f), py(0.38f + waveSway))
+                            cubicTo(px(0.30f), py(0.84f - waveSway), px(0.66f), py(0.14f + waveSway), px(0.98f), py(0.56f - waveSway))
+                        }
+                        val echoMeasure = PathMeasure().apply { setPath(echoUpper, false) }
+                        val drawnEcho = Path()
+                        echoMeasure.getSegment(0f, echoMeasure.length * heroEnter, drawnEcho, true)
+                        drawPath(
+                            path = drawnEcho,
+                            color = baseAccent.copy(alpha = 0.20f),
+                            style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round),
+                        )
+
+                        val echoLower = Path().apply {
+                            moveTo(px(0.04f), py(0.76f - waveSway))
+                            cubicTo(px(0.34f), py(0.32f + waveSway), px(0.70f), py(0.88f - waveSway), px(0.96f), py(0.30f + waveSway))
+                        }
+                        val echoLowerMeasure = PathMeasure().apply { setPath(echoLower, false) }
+                        val drawnEchoLower = Path()
+                        echoLowerMeasure.getSegment(0f, echoLowerMeasure.length * heroEnter, drawnEchoLower, true)
+                        drawPath(
+                            path = drawnEchoLower,
+                            color = Color.White.copy(alpha = 0.65f),
+                            style = Stroke(width = 1.1.dp.toPx(), cap = StrokeCap.Round),
+                        )
+
+                        val wavePath = Path().apply {
+                            moveTo(px(0f), py(0.56f))
+                            cubicTo(px(0.28f), py(0.10f), px(0.64f), py(0.92f), px(1f), py(0.36f))
+                        }
+
+                        val measure = PathMeasure().apply { setPath(wavePath, false) }
+                        val len = measure.length
+                        val drawnTrack = Path()
+                        measure.getSegment(0f, len * heroEnter, drawnTrack, true)
+                        drawPath(
+                            path = drawnTrack,
+                            color = baseAccent.copy(alpha = 0.22f),
+                            style = Stroke(width = 3.8.dp.toPx(), cap = StrokeCap.Round),
+                        )
+
+                        val stop = (len * animatedPct).coerceIn(0f, len)
+                        if (stop > 0.5f) {
+                            val active = Path()
+                            measure.getSegment(0f, stop, active, true)
+                            drawPath(
+                                path = active,
+                                color = baseAccent,
+                                style = Stroke(width = 4.2.dp.toPx(), cap = StrokeCap.Round),
+                            )
+                        }
+
+                        val thumb = measure.getPosition(stop)
+                        val haloR = (11f + breath * 3f).dp.toPx()
+                        drawCircle(
+                            color = baseAccent.copy(alpha = 0.20f),
+                            radius = haloR,
+                            center = thumb,
+                        )
+                        drawCircle(color = Color.White, radius = 6.5.dp.toPx(), center = thumb)
+                        drawCircle(
+                            color = baseAccent,
+                            radius = 6.5.dp.toPx(),
+                            center = thumb,
+                            style = Stroke(width = 2.dp.toPx()),
+                        )
+                    }
+                }
+            }
+
+            // Dock semanal de 7 dias dentro do shell (estilo claro integrado)
+            val dows = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, start = 2.dp, end = 2.dp),
+            ) {
+                dows.forEachIndexed { idx, dow ->
+                    val cell = weekCells.getOrNull(idx)
+                    val isSelected = cell?.date == selectedDate
+                    val isMenstrual = cell != null && (
+                        CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers ||
+                            CalendarDayMarker.PREDICTED_MENSTRUATION in cell.markers
+                        )
+                    val isOvulation = cell != null && CalendarDayMarker.ESTIMATED_OVULATION in cell.markers
+                    val isFertile = cell != null && (CalendarDayMarker.FERTILE_WINDOW in cell.markers || isOvulation)
+                    val interaction = remember { MutableInteractionSource() }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .then(
+                                if (isSelected) {
+                                    Modifier
+                                        .background(Color.White.copy(alpha = 0.90f), RoundedCornerShape(12.dp))
+                                        .border(1.dp, phaseColors.softAccent.copy(alpha = 0.36f), RoundedCornerShape(12.dp))
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .then(
+                                if (cell != null) {
+                                    Modifier
+                                        .iosSpringPress(interaction)
+                                        .clickable(
+                                            interactionSource = interaction,
+                                            indication = null,
+                                            onClick = { onSelectCell(cell) },
+                                        )
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .padding(vertical = 6.dp, horizontal = 2.dp),
+                    ) {
+                        Text(
+                            text = cell?.date?.dayOfMonth?.toString().orEmpty(),
+                            fontFamily = ui,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                            color = if (isSelected) phaseColors.ink else BrioPalette.InkDark,
+                        )
+
+                        // Indicador sutil da fase do dia (ou coração quando houve sexo)
+                        val hasSex = cell != null && (
+                            cell.date in intimacyDates || CalendarDayMarker.INTIMACY_DISCREET in cell.markers
+                            )
+                        val orgasmCount = cell?.let { orgasmCounts[it.date] ?: 0 } ?: 0
+                        if (hasSex) {
+                            IntimacyHeartIndicator(
+                                hasMultiOrgasm = orgasmCount > 1,
+                                size = 14.dp,
+                                tint = BrioPalette.PhaseMenstrual,
+                            )
+                        } else {
+                            Canvas(modifier = Modifier.size(12.dp)) {
+                                when {
+                                    isOvulation -> {
+                                        drawCircle(
+                                            color = BrioPalette.PhaseOvulatory,
+                                            radius = 4.2.dp.toPx(),
+                                            style = Stroke(width = 1.6.dp.toPx()),
+                                        )
+                                        drawCircle(color = BrioPalette.PhaseOvulatory, radius = 1.8.dp.toPx())
+                                    }
+                                    isFertile -> {
+                                        drawCircle(
+                                            color = BrioPalette.PhaseFertile,
+                                            radius = 4.2.dp.toPx(),
+                                            style = Stroke(
+                                                width = 1.5.dp.toPx(),
+                                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 2.5f), 0f),
+                                            ),
+                                        )
+                                    }
+                                    isMenstrual -> {
+                                        drawCircle(color = BrioPalette.PhaseMenstrual, radius = 3.2.dp.toPx())
+                                    }
+                                    else -> {
+                                        drawCircle(
+                                            color = if (isSelected) baseAccent else BrioPalette.InkMuted.copy(alpha = 0.32f),
+                                            radius = if (isSelected) 3.dp.toPx() else 2.2.dp.toPx(),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = dow,
+                            fontFamily = ui,
+                            fontSize = 9.5.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) phaseColors.ink else BrioPalette.InkMuted,
+                        )
+                    }
+                }
+            }
+        }
+
+        // CTA Pill compacto abaixo do widget
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .padding(top = 10.dp)
+                .height(34.dp)
+                .shadow(
+                    elevation = 4.dp,
+                    shape = RoundedCornerShape(999.dp),
+                    clip = false,
+                    ambientColor = BrioPalette.WarmShadow,
+                    spotColor = BrioPalette.WarmShadow,
+                )
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color.White)
+                .border(1.dp, phaseColors.softAccent.copy(alpha = 0.28f), RoundedCornerShape(999.dp))
+                .iosSpringPress()
+                .clickable(onClick = onCtaClick)
+                .padding(horizontal = 16.dp),
+        ) {
+            Text(
+                text = ctaLabel,
+                fontFamily = ui,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = BrioPalette.InkDark,
+            )
+        }
+    }
+}
+
+/**
+ * Indicador de coração para dias com relação sexual registrada.
+ * Quando `hasMultiOrgasm` é true (> 1 orgasmo), o coração pulsa suavemente e
+ * deixa escorrer gotículas peroladas brancas bem sutis pela ponta inferior.
+ */
+@Composable
+fun IntimacyHeartIndicator(
+    hasMultiOrgasm: Boolean,
+    size: Dp = 14.dp,
+    tint: Color = BrioPalette.PhaseMenstrual,
+    modifier: Modifier = Modifier,
+) {
+    val infinite = rememberInfiniteTransition(label = "intimacyHeart")
+    val pulse by infinite.animateFloat(
+        initialValue = 0.92f,
+        targetValue = 1.15f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 950, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "heartPulse",
+    )
+    val drip by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "whiteDrip",
+    )
+
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val scale = if (hasMultiOrgasm) pulse else 1f
+        val cx = w * 0.5f
+        val cy = h * 0.44f
+        val hs = (w * 0.34f) * scale
+
+        if (hasMultiOrgasm) {
+            drawCircle(
+                color = tint.copy(alpha = 0.18f),
+                radius = w * 0.44f * scale,
+                center = Offset(cx, cy),
+            )
+        }
+
+        val heart = Path().apply {
+            moveTo(cx, cy + hs * 0.85f)
+            cubicTo(cx - hs * 1.25f, cy + hs * 0.05f, cx - hs * 0.95f, cy - hs * 1.0f, cx, cy - hs * 0.32f)
+            cubicTo(cx + hs * 0.95f, cy - hs * 1.0f, cx + hs * 1.25f, cy + hs * 0.05f, cx, cy + hs * 0.85f)
+            close()
+        }
+        drawPath(heart, color = tint)
+
+        // Gotículas brancas peroladas bem sutis escorrendo quando > 1 orgasmo
+        if (hasMultiOrgasm) {
+            val tipY = cy + hs * 0.80f
+            val drop1Y = tipY + drip * (h * 0.34f)
+            val drop1Alpha = (1f - drip).coerceIn(0f, 1f) * 0.78f
+            drawCircle(
+                color = Color.White.copy(alpha = drop1Alpha),
+                radius = (w * 0.085f) * (0.65f + (1f - drip) * 0.35f),
+                center = Offset(cx, drop1Y),
+            )
+
+            val drip2 = (drip + 0.48f) % 1f
+            val drop2Y = tipY + drip2 * (h * 0.30f)
+            val drop2Alpha = (1f - drip2).coerceIn(0f, 1f) * 0.58f
+            drawCircle(
+                color = Color.White.copy(alpha = drop2Alpha),
+                radius = (w * 0.065f) * (0.65f + (1f - drip2) * 0.35f),
+                center = Offset(cx + w * 0.04f, drop2Y),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeroStatCell(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    val ui = LocalBrioUi.current
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            fontFamily = ui,
+            fontSize = 9.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = BrioPalette.InkMuted,
+            maxLines = 1,
+        )
+        Text(
+            text = value,
+            fontFamily = ui,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = BrioPalette.InkDark,
+            maxLines = 1,
+        )
     }
 }
 

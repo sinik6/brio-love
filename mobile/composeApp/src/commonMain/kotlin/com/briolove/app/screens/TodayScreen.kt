@@ -70,11 +70,15 @@ import com.briolove.app.ui.AuraStoryCard
 import com.briolove.app.ui.BotanicalTips4x3Grid
 import com.briolove.app.ui.EditorialAuraWaveHero
 import com.briolove.app.ui.FloWeekStrip
+import com.briolove.app.ui.GoldenPhaseHeroWidget
 import com.briolove.app.ui.MoodEmoji4ColumnGrid
 import com.briolove.app.ui.SymptomEmoji4ColumnGrid
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
 import kotlinx.coroutines.delay
+import kotlin.math.exp
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import com.briolove.shared.cycle.BrioGlyphKey
 import com.briolove.shared.cycle.CalendarDayMarker
 import com.briolove.shared.cycle.ClinicalCycleTaxonomy
@@ -210,25 +214,51 @@ fun TodayScreen(controller: BrioAppController) {
             if (!canShowCyclePhase) {
                 PartnerPrivacyCard(controller)
             } else {
-                FloWeekStrip(
+                val d = ring.cycleDay.toDouble()
+                val estPct = (0.12 + 0.86 * exp(-((d - 13.2) / 3.0).pow(2)) + 0.48 * exp(-((d - 20.5) / 4.2).pow(2)))
+                    .coerceAtMost(0.95).times(100).roundToInt()
+                val progPct = (0.08 + if (d > 12.0) 0.78 * exp(-((d - 20.5) / 4.6).pow(2)) else 0.02)
+                    .coerceAtMost(0.92).times(100).roundToInt()
+                val energyPct = when (ring.phase) {
+                    CyclePhase.MENSTRUAL -> 54
+                    CyclePhase.FOLLICULAR -> 84
+                    CyclePhase.OVULATORY -> 92
+                    CyclePhase.LUTEAL -> 74
+                }
+                val libidoLabel = when {
+                    ring.phase == CyclePhase.OVULATORY || isFertileDay -> "Alta"
+                    ring.phase == CyclePhase.FOLLICULAR -> "Crescente"
+                    ring.phase == CyclePhase.LUTEAL -> "Responsiva"
+                    else -> "Suave"
+                }
+
+                val intimacyDatesSet = controller.intimacyEvents.map { it.date }.toSet()
+                val orgasmCountsMap = controller.currentWeekCells.associate { cell ->
+                    cell.date to controller.orgasmCountOn(cell.date)
+                }
+
+                GoldenPhaseHeroWidget(
+                    phaseTitle = heroTitle,
+                    cycleDay = ring.cycleDay,
+                    totalDays = prediction.medianCycleLengthDays,
+                    nextCycleInDays = nextCycleInDays,
+                    estrogenPct = estPct,
+                    progesteronePct = progPct,
+                    energyPct = energyPct,
+                    libidoLabel = libidoLabel,
                     weekCells = controller.currentWeekCells,
                     selectedDate = controller.activeTodayDate,
                     onSelectCell = { cell ->
                         controller.activeTodayDate = cell.date
                     },
-                )
-
-                EditorialAuraWaveHero(
-                    title = heroTitle,
-                    subtitle = subtitle,
-                    accent = phaseTitleColor,
-                    progress = ((ring.cycleDay - 1).toFloat() / 27f),
                     ctaLabel = if (ring.cycleDay <= 5) {
                         "Editar datas da menstruação"
                     } else {
                         "Registrar humor, sintomas e libido"
                     },
                     onCtaClick = { showQuickLogSheet = true },
+                    intimacyDates = intimacyDatesSet,
+                    orgasmCounts = orgasmCountsMap,
                 )
 
                 BotanicalTips4x3Grid(
