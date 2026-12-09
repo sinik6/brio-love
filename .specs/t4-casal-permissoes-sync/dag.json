@@ -1,0 +1,53 @@
+{
+  "slug": "t4-casal-permissoes-sync",
+  "title": "Fase T4 — Casal, Permissões Opt-in, Modo Pausa, Sync Delta e LGPD",
+  "stack": ["backend", "docs"],
+  "spec_path": ".specs/t4-casal-permissoes-sync/SPEC.md",
+  "test_commands": [
+    "cargo test --manifest-path backend/Cargo.toml"
+  ],
+  "tasks": [
+    {
+      "id": "T4_RED_INTEGRATION_TESTS",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever testes de integração Rust contra PostgreSQL RLS cobrindo CA02, CA03, CA04, CA06 e CA10",
+      "depends_on": [],
+      "owned_files": [
+        "backend/tests/t4_couple_sync_rls_test.rs"
+      ],
+      "acceptance_refs": ["AC-T4-01", "AC-T4-02", "AC-T4-03", "AC-T4-04"]
+    },
+    {
+      "id": "T4_BUILD_RUST_ROUTES",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Implementar auth Bearer HMAC, AppState com PgPool e rotas de invites, links/permissions/pause, sync push/pull, partner/summary e DELETE /me",
+      "depends_on": ["T4_RED_INTEGRATION_TESTS"],
+      "owned_files": [
+        "backend/Cargo.toml",
+        "backend/src/config.rs",
+        "backend/src/auth.rs",
+        "backend/src/state.rs",
+        "backend/src/lib.rs",
+        "backend/src/main.rs",
+        "backend/src/routes/mod.rs",
+        "backend/src/routes/invites.rs",
+        "backend/src/routes/links.rs",
+        "backend/src/routes/sync.rs",
+        "backend/src/routes/partner.rs",
+        "backend/src/routes/account.rs"
+      ],
+      "acceptance_refs": ["AC-T4-01", "AC-T4-02", "AC-T4-03", "AC-T4-04"]
+    },
+    {
+      "id": "T4_GREEN_VERIFY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Executar cargo test completo contra PostgreSQL 17 RLS e validar rotas ao vivo",
+      "depends_on": ["T4_BUILD_RUST_ROUTES"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-T4-01", "AC-T4-02", "AC-T4-03", "AC-T4-04"]
+    }
+  ]
+}

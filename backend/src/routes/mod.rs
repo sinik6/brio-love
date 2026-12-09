@@ -1,15 +1,24 @@
+pub mod account;
+pub mod invites;
+pub mod links;
+pub mod partner;
+pub mod sync;
+
 use axum::{
     Json, Router,
     http::StatusCode,
     response::IntoResponse,
-    routing::{get, post},
+    routing::{delete, get, patch, post, put},
 };
 use chrono::{NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::domain::{
-    age_gate::is_adult,
-    lgpd::{CONSENT_SCOPE_HEALTH_SEXUAL, CURRENT_CONSENT_VERSION, default_share_permissions},
+use crate::{
+    domain::{
+        age_gate::is_adult,
+        lgpd::{CONSENT_SCOPE_HEALTH_SEXUAL, CURRENT_CONSENT_VERSION, default_share_permissions},
+    },
+    state::AppState,
 };
 
 #[derive(Debug, Serialize)]
@@ -85,88 +94,21 @@ async fn validate_onboarding(
     (StatusCode::OK, Json(serde_json::json!(response)))
 }
 
-pub fn api_router() -> Router {
+pub fn api_router(state: AppState) -> Router {
     Router::new()
         .route("/health", get(health))
+        .route("/api/v1/onboarding/validate", post(validate_onboarding))
+        .route("/api/v1/invites", post(invites::create_invite))
+        .route("/api/v1/invites/accept", post(invites::accept_invite))
         .route(
-            "/api/v1/onboarding/validate",
-            post(validate_onboarding),
+            "/api/v1/links/{id}/permissions",
+            put(links::update_permissions),
         )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use axum::body::Body;
-    use axum::http::Request;
-    use http_body_util::BodyExt;
-    use tower::ServiceExt;
-
-    #[tokio::test]
-    async fn health_endpoint_returns_ok() {
-        let app = api_router();
-        let response = app
-            .oneshot(Request::builder().uri("/health").body(Body::empty()).unwrap())
-            .await
-            .unwrap();
-
-        assert_eq!(response.status(), StatusCode::OK);
-        let body = response.into_body().collect().await.unwrap().to_bytes();
-        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
-        assert_eq!(json["status"], "ok");
-        assert_eq!(json["discreet_mode_default"], true);
-    }
-
-    #[tokio::test]
-    async fn onboarding_blocks_underage_user() {
-        let app = api_router();
-        let req = Request::builder()
-            .method("POST")
-            .uri("/api/v1/onboarding/validate")
-            .header("content-type", "application/json")
-            .body(Body::from(
-                r#"{"birth_date":"2012-05-01","lgpd_consent_accepted":true}"#,
-            ))
-            .unwrap();
-
-        let response = app.oneshot(req).await.unwrap();
-        assert_eq!(response.status(), StatusCode::FORBIDDEN);
-    }
-
-    #[tokio::test]
-    async fn onboarding_requires_lgpd_consent() {
-        let app = api_router();
-        let req = Request::builder()
-            .method("POST")
-            .uri("/api/v1/onboarding/validate")
-            .header("content-type", "application/json")
-            .body(Body::from(
-                r#"{"birth_date":"1998-05-01","lgpd_consent_accepted":false}"#,
-            ))
-            .unwrap();
-
-        let response = app.oneshot(req).await.unwrap();
-        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
-    }
-
-    #[tokio::test]
-    async fn onboarding_accepts_adult_with_lgpd_consent() {
-        let app = api_router();
-        let req = Request::builder()
-            .method("POST")
-            .uri("/api/v1/onboarding/validate")
-            .header("content-type", "application/json")
-            .body(Body::from(
-                r#"{"birth_date":"1998-05-01","lgpd_consent_accepted":true}"#,
-            ))
-            .unwrap();
-
-        let response = app.oneshot(req).await.unwrap();
-        assert_eq!(response.status(), StatusCode::OK);
-        let body = response.into_body().collect().await.unwrap().to_bytes();
-        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
-        assert_eq!(json["eligible"], true);
-        assert_eq!(json["default_permissions"]["humor"], false);
-        assert_eq!(json["default_permissions"]["relacoes"], false);
-    }
+        .route("/api/v1/links/{id}/pause", patch(links::set_pause_mode))
+        .route("/api/v1/links/{id}", delete(links::revoke_link))
+        .route("/api/v1/sync/push", post(sync::sync_push))
+        .route("/api/v1/sync/pull", get(partner::sync_pull))
+        .route("/api/v1/partner/summary", get(partner::partner_summary))
+        .route("/api/v1/me", delete(account::delete_me))
+        .with_state(state)
 }

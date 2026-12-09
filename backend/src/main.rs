@@ -1,4 +1,4 @@
-use brio_backend::{build_router, config::AppConfig};
+use brio_backend::{build_router, config::AppConfig, state::AppState};
 use sqlx::postgres::PgPoolOptions;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
@@ -16,7 +16,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let cfg = AppConfig::from_env()?;
 
-    // Conecta ao Postgres e aplica migrations determinísticas (incluindo RLS)
     let pool = PgPoolOptions::new()
         .max_connections(10)
         .connect(&cfg.database_url)
@@ -25,7 +24,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     sqlx::migrate!("./migrations").run(&pool).await?;
     tracing::info!("PostgreSQL conectado e migrations aplicadas com sucesso.");
 
-    let app = build_router();
+    let state = AppState::new(pool, cfg.jwt_secret);
+    let app = build_router(state);
     let listener = tokio::net::TcpListener::bind(&cfg.bind_addr).await?;
     tracing::info!("brio-backend escutando em http://{}", cfg.bind_addr);
 
