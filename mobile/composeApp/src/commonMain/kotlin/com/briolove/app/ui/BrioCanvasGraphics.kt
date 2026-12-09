@@ -1,16 +1,28 @@
 package com.briolove.app.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -21,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.LocalBrioColors
 import com.briolove.shared.cycle.CalendarDayMarker
 import com.briolove.shared.hormones.TypicalHormonePoint
@@ -34,9 +47,6 @@ enum class BrioNavIcon {
     MORE_SECTIONS,
 }
 
-/**
- * Ícones de navegação 100% vetoriais desenhados em Canvas (zero emojis como ícone).
- */
 @Composable
 fun BrioNavGlyph(
     icon: BrioNavIcon,
@@ -55,11 +65,11 @@ fun BrioNavGlyph(
 
         when (icon) {
             BrioNavIcon.TODAY_RING -> {
-                drawCircle(color = tint.copy(alpha = 0.28f), radius = w * 0.40f, style = stroke)
+                drawCircle(color = tint.copy(alpha = 0.25f), radius = w * 0.40f, style = stroke)
                 drawArc(
                     color = tint,
                     startAngle = -90f,
-                    sweepAngle = 235f,
+                    sweepAngle = 240f,
                     useCenter = false,
                     topLeft = Offset(w * 0.10f, h * 0.10f),
                     size = Size(w * 0.80f, h * 0.80f),
@@ -100,10 +110,6 @@ fun BrioNavGlyph(
     }
 }
 
-/**
- * RF06 / WCAG 2.2 AA: glifos geométricos distintos para cada marcador do calendário.
- * Combina forma + cor + contentDescription para nunca depender só de cor.
- */
 @Composable
 fun CalendarMarkerGlyph(
     marker: CalendarDayMarker,
@@ -168,7 +174,7 @@ fun CalendarMarkerGlyph(
 }
 
 /**
- * RF08.1: Anel vetorial do ciclo na tela Hoje.
+ * RF08.1: Orb / Anel estilo Aura × Flo com brilho editorial respirando suavemente e física spring iOS.
  */
 @Composable
 fun CycleRingCanvas(
@@ -179,25 +185,55 @@ fun CycleRingCanvas(
     modifier: Modifier = Modifier,
 ) {
     val semantic = LocalBrioColors.current
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
     val activeColor = when (phase) {
         CyclePhase.MENSTRUAL -> semantic.menstrualAccent
-        CyclePhase.FOLLICULAR -> semantic.fertileAccent
-        CyclePhase.OVULATORY -> semantic.ovulationAccent
-        CyclePhase.LUTEAL -> semantic.pmsAccent
+        CyclePhase.FOLLICULAR -> semantic.pmsAccent
+        CyclePhase.OVULATORY -> semantic.fertileAccent
+        CyclePhase.LUTEAL -> semantic.ovulationAccent
     }
-    val progress = (cycleDay.toFloat() / medianLength.coerceAtLeast(1).toFloat()).coerceIn(0.04f, 1f)
+    val targetProgress = (cycleDay.toFloat() / medianLength.coerceAtLeast(1).toFloat()).coerceIn(0.05f, 1f)
+
+    // Animação spring estilo iOS quando muda o dia ou fase
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow,
+        ),
+        label = "cycleRingProgress",
+    )
+
+    // Respiração suave no brilho ambiente Aura
+    val infiniteTransition = rememberInfiniteTransition(label = "orbGlow")
+    val glowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.28f,
+        targetValue = 0.56f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "glowPulse",
+    )
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(210.dp)
+            .size(230.dp)
+            .background(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        semantic.ambientGlowCenter.copy(alpha = glowAlpha),
+                        Color.Transparent,
+                    ),
+                ),
+            )
             .semantics {
                 contentDescription = "Anel do ciclo: dia $cycleDay de $medianLength, $phaseLabel"
             },
     ) {
-        Canvas(modifier = Modifier.size(200.dp)) {
-            val strokeWidth = 15.dp.toPx()
+        Canvas(modifier = Modifier.size(196.dp)) {
+            val strokeWidth = 14.dp.toPx()
             val inset = strokeWidth / 2f
             val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
 
@@ -213,7 +249,7 @@ fun CycleRingCanvas(
             drawArc(
                 color = activeColor,
                 startAngle = -90f,
-                sweepAngle = 360f * progress,
+                sweepAngle = 360f * animatedProgress,
                 useCenter = false,
                 topLeft = Offset(inset, inset),
                 size = arcSize,
@@ -243,7 +279,7 @@ fun CycleRingCanvas(
 }
 
 /**
- * RF21: Gráfico vetorial da curva hormonal típica educativa (usa cor + tracejado distinto por hormônio).
+ * RF21: Curva hormonal típica Aura × Flo (Estrogênio #EE5A28, Progesterona #D8902E, LH/FSH).
  */
 @Composable
 fun HormoneCurveCanvas(
@@ -284,16 +320,16 @@ fun HormoneCurveCanvas(
                 path = path,
                 color = color,
                 style = Stroke(
-                    width = 2.4.dp.toPx(),
+                    width = 2.6.dp.toPx(),
                     cap = StrokeCap.Round,
                     pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f) else null,
                 ),
             )
         }
 
-        drawSeries({ it.estrogen }, semantic.menstrualAccent, dashed = false)
-        drawSeries({ it.progesterone }, semantic.pmsAccent, dashed = true)
-        drawSeries({ it.lh }, semantic.ovulationAccent, dashed = false)
-        drawSeries({ it.fsh }, semantic.fertileAccent, dashed = true)
+        drawSeries({ it.estrogen }, BrioPalette.HormoneEstrogen, dashed = false)
+        drawSeries({ it.progesterone }, BrioPalette.HormoneProgesterone, dashed = true)
+        drawSeries({ it.lh }, BrioPalette.HormoneTestosterone, dashed = false)
+        drawSeries({ it.fsh }, BrioPalette.AccentTealInk, dashed = true)
     }
 }

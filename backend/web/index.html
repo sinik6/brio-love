@@ -3,535 +3,599 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ciclo a Dois — Preview Interativo MVP (T1–T5)</title>
+  <title>Ciclo a Dois — Aura × Flo Design System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f6f2ef;
-      --surface: #ffffff;
-      --surface-soft: #f2ebe7;
-      --ink: #241920;
-      --muted: #66565f;
-      --border: #e5d8d1;
-      --plum: #732f53;
-      --plum-soft: #f6e7ef;
-      --crimson: #b4334b;
-      --crimson-soft: #fbe8ec;
-      --teal: #1d6b64;
-      --teal-soft: #e3f3f1;
-      --emerald: #1f7a4c;
-      --amber: #a86416;
-      --amber-soft: #fdf2e2;
-      --rose: #9f3d68;
-      --danger: #b42318;
-      --radius: 16px;
-      --shadow: 0 12px 32px rgba(36, 25, 32, 0.08);
+      --bg-ivory: #FDF8F1;
+      --bg-apricot: #F9E8D2;
+      --accent-amber: #D88B30;
+      --accent-amber-ink: #915711;
+      --accent-coral: #E86480;
+      --accent-coral-ink: #B32F4D;
+      --accent-coral-soft: #FDECEF;
+      --accent-teal: #22B5C4;
+      --accent-teal-ink: #0E7682;
+      --accent-teal-soft: #E4F6F8;
+      --bg-moss: #3B3F2D;
+      --bg-moss-deep: #26291C;
+      --ink-dark: #25221E;
+      --ink-muted: #6B6359;
+      --border-warm: #EBDCCB;
+      --card-radius: 22px;
+      --warm-shadow: 0 10px 30px rgba(138, 102, 58, 0.08);
+      --studio-bg: #121211;
+      --studio-panel: #191817;
+      --studio-surface: #201F1D;
+      --studio-border: #2A2825;
+      --studio-text: #F2EFE9;
+      --studio-muted: #98938A;
+      --ios-spring: cubic-bezier(0.22, 1, 0.36, 1);
     }
-    * { box-sizing: border-box; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0;
-      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.45;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--studio-bg);
+      background-image: radial-gradient(#242320 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      color: var(--studio-text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
-    .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
+
+    .font-serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Top Studio Bar */
+    .studio-bar {
+      height: 54px;
+      background: var(--studio-panel);
+      border-bottom: 1px solid var(--studio-border);
+      padding: 0 18px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 40;
     }
-    .brand {
+    .studio-brand {
       display: flex;
       align-items: center;
       gap: 10px;
+      font-size: 13.5px;
       font-weight: 700;
-      font-size: 16px;
-      color: var(--plum);
     }
-    .pill {
-      font-size: 12px;
+    .studio-pill {
+      font-size: 11px;
       padding: 4px 10px;
       border-radius: 999px;
-      background: var(--teal-soft);
-      color: var(--teal);
+      background: rgba(34, 181, 196, 0.14);
+      color: #6CE0EC;
       font-weight: 600;
     }
-    .pill.warn { background: var(--amber-soft); color: var(--amber); }
+    .studio-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--studio-border);
+      background: var(--studio-surface);
+      color: var(--studio-text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s var(--ios-spring), background 0.2s ease;
+    }
+    .studio-btn:hover { background: #292724; }
+    .studio-btn:active { transform: scale(0.96); }
+    .studio-btn.amber { background: var(--accent-amber); border-color: var(--accent-amber); color: #191817; font-weight: 700; }
+
+    /* Layout */
     .workspace {
-      max-width: 1120px;
+      max-width: 1160px;
       margin: 24px auto;
-      padding: 0 16px 40px;
+      padding: 0 18px 40px;
       display: grid;
-      grid-template-columns: 400px 1fr;
-      gap: 24px;
+      grid-template-columns: 404px 1fr;
+      gap: 28px;
       align-items: start;
     }
-    @media (max-width: 920px) {
-      .workspace { grid-template-columns: 1fr; }
+    @media (max-width: 940px) { .workspace { grid-template-columns: 1fr; justify-items: center; } }
+
+    /* Realistic iOS Shell */
+    .iphone-frame {
+      width: 397px;
+      height: 824px;
+      background: #1B1A19;
+      border-radius: 52px;
+      padding: 11px;
+      box-shadow: 0 32px 64px -16px rgba(0,0,0,0.75), inset 0 0 0 1.5px #4A4741, inset 0 0 0 4px #111110;
+      position: relative;
     }
-    .phone {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 28px;
-      box-shadow: var(--shadow);
+    .iphone-screen {
+      width: 375px;
+      height: 802px;
+      border-radius: 42px;
       overflow: hidden;
+      background: var(--bg-ivory);
+      color: var(--ink-dark);
       display: flex;
       flex-direction: column;
-      min-height: 680px;
+      position: relative;
     }
-    .phone-header {
-      padding: 16px 20px 12px;
-      border-bottom: 1px solid var(--border);
+    .ios-island {
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 108px;
+      height: 26px;
+      border-radius: 99px;
+      background: #0D0D0C;
+      z-index: 30;
+    }
+    .ios-statusbar {
+      height: 44px;
+      padding: 13px 24px 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: var(--surface);
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 20;
     }
-    .role-switch {
+
+    /* Ambient Glow + iOS Animations */
+    @keyframes orbBreathe {
+      0%, 100% { opacity: 0.58; transform: translateX(-50%) scale(1); }
+      50% { opacity: 0.85; transform: translateX(-50%) scale(1.06); }
+    }
+    @keyframes iosTabEnter {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .ambient-glow {
+      position: absolute;
+      top: -40px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 380px;
+      height: 330px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(242, 198, 146, 0.72) 0%, rgba(253, 248, 241, 0) 70%);
+      pointer-events: none;
+      animation: orbBreathe 4.2s var(--ios-spring) infinite;
+      z-index: 0;
+    }
+    .tab-view { animation: iosTabEnter 0.36s var(--ios-spring); }
+    .hidden { display: none !important; }
+
+    /* App Header & Week Strip */
+    .app-header {
+      padding: 4px 18px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 5;
+    }
+    .role-pill {
       display: inline-flex;
-      background: var(--surface-soft);
+      background: var(--bg-apricot);
       padding: 3px;
       border-radius: 999px;
       gap: 2px;
     }
-    .role-switch button {
+    .role-pill button {
       border: none;
       background: transparent;
-      padding: 6px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .role-switch button.active {
-      background: var(--plum);
-      color: #fff;
-    }
-    .phone-body {
-      padding: 18px 20px;
-      flex: 1;
-      overflow-y: auto;
-    }
-    .nav-tabs {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .nav-tabs button {
-      border: none;
-      background: transparent;
-      padding: 10px 4px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-    .nav-tabs button.active {
-      color: var(--plum);
-      background: var(--plum-soft);
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .card.soft { background: var(--surface-soft); border-color: transparent; }
-    h2 { margin: 0 0 8px; font-size: 18px; }
-    h3 { margin: 0 0 8px; font-size: 14px; color: var(--plum); }
-    p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
-    .ring-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 10px 0 6px;
-    }
-    .ring-svg { width: 190px; height: 190px; }
-    .disclaimer {
-      font-size: 11px;
-      background: var(--amber-soft);
-      color: var(--amber);
-      padding: 8px 10px;
-      border-radius: 10px;
-      margin-top: 8px;
-      font-weight: 500;
-    }
-    .btn {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      background: var(--plum);
-      color: #fff;
-      width: 100%;
-    }
-    .btn:hover { opacity: 0.92; }
-    .btn.secondary {
-      background: var(--surface-soft);
-      color: var(--ink);
-      border: 1px solid var(--border);
-    }
-    .btn.danger { background: var(--danger); }
-    .btn.small { width: auto; padding: 7px 12px; font-size: 12px; }
-    .field { margin-bottom: 12px; }
-    .field label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 4px;
-      color: var(--ink);
-    }
-    .field input[type="date"],
-    .field input[type="text"],
-    .field textarea,
-    .field select {
-      width: 100%;
-      padding: 9px 10px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 13px;
-      font-family: inherit;
-      background: #fff;
-    }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .chip {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--ink);
-      border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 12px;
-      cursor: pointer;
-      font-weight: 500;
-    }
-    .chip.selected {
-      background: var(--plum);
-      border-color: var(--plum);
-      color: #fff;
-    }
-    .cal-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
-      margin-top: 8px;
-    }
-    .cal-head {
-      text-align: center;
       font-size: 11px;
       font-weight: 700;
-      color: var(--muted);
-      padding: 4px 0;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.25s var(--ios-spring);
     }
+    .role-pill button.active { background: var(--ink-dark); color: var(--bg-ivory); }
+
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      padding: 2px 14px 10px;
+      text-align: center;
+      position: relative;
+      z-index: 5;
+    }
+    .w-day {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+    .w-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+    .w-day.today .w-num { background: var(--accent-coral); color: #fff; box-shadow: 0 4px 12px rgba(232,100,128,0.35); }
+    .w-day.fertile .w-num { border: 1.5px dashed var(--accent-teal); color: var(--accent-teal-ink); }
+
+    .app-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 16px 20px;
+      position: relative;
+      z-index: 5;
+      scrollbar-width: none;
+    }
+    .app-scroll::-webkit-scrollbar { display: none; }
+
+    /* Cards & Components */
+    .card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-warm);
+      border-radius: var(--card-radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--warm-shadow);
+      transition: transform 0.25s var(--ios-spring);
+    }
+    .card.apricot { background: var(--bg-apricot); border-color: transparent; }
+    .card.moss { background: var(--bg-moss); color: var(--bg-ivory); border-color: transparent; }
+    .card.moss p { color: rgba(253, 248, 241, 0.85); }
+
+    h2 { font-family: 'Cormorant Garamond', serif; font-size: 23px; font-weight: 600; margin-bottom: 6px; }
+    h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 6px; }
+    p { font-size: 12.5px; color: var(--ink-muted); line-height: 1.45; margin-bottom: 8px; }
+
+    .ios-btn {
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      border-radius: 16px;
+      background: var(--ink-dark);
+      color: var(--bg-ivory);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 10px 14px;
+      transition: transform 0.22s var(--ios-spring), opacity 0.2s ease;
+    }
+    .ios-btn:active { transform: scale(0.96); }
+    .ios-btn.secondary { background: var(--bg-apricot); color: var(--ink-dark); }
+    .ios-btn.small { width: auto; min-height: 36px; padding: 7px 12px; font-size: 12px; border-radius: 12px; }
+
+    .ring-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 0; }
+    .ring-arc { transition: stroke-dashoffset 0.7s var(--ios-spring); }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      border: 1px solid var(--border-warm);
+      background: #fff;
+      color: var(--ink-dark);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s var(--ios-spring), background 0.2s ease;
+    }
+    .chip:active { transform: scale(0.94); }
+    .chip.selected { background: var(--accent-amber); border-color: var(--accent-amber); color: #fff; }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
     .cal-day {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      min-height: 46px;
-      padding: 4px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border-warm);
+      background: #fff;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
+      padding: 5px 2px;
+      font-size: 11.5px;
+      font-weight: 700;
       cursor: pointer;
-      background: #fff;
-      font-size: 12px;
-      font-weight: 600;
+      transition: transform 0.18s var(--ios-spring);
     }
-    .cal-day.today { outline: 2px solid var(--plum); }
-    .cal-day.menstrual { background: var(--crimson-soft); border-color: var(--crimson); color: var(--crimson); }
-    .cal-day.predicted { background: #fdf4f6; border-style: dashed; border-color: var(--crimson); }
-    .cal-day.fertile { background: var(--teal-soft); border-color: var(--teal); color: var(--teal); }
-    .cal-day.ovulation { background: #d6f1e4; border-color: var(--emerald); color: var(--emerald); }
-    .cal-day.pms { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
-    .markers { display: flex; gap: 2px; align-items: center; height: 12px; }
-    .legend {
+    .cal-day:active { transform: scale(0.92); }
+    .cal-day.today { outline: 2px solid var(--accent-coral); }
+    .cal-day.menstrual { background: var(--accent-coral-soft); border-color: var(--accent-coral); color: var(--accent-coral-ink); }
+    .cal-day.predicted { background: #FFF5F7; border-style: dashed; border-color: var(--accent-coral); }
+    .cal-day.fertile { background: var(--accent-teal-soft); border-color: var(--accent-teal); color: var(--accent-teal-ink); }
+    .cal-day.ovulation { background: var(--bg-moss); border-color: var(--bg-moss); color: #FDF8F1; }
+    .cal-day.pms { background: var(--bg-apricot); border-color: var(--accent-amber); color: var(--accent-amber-ink); }
+
+    /* iOS Floating Bottom Tabbar */
+    .ios-tabbar {
+      height: 68px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border-warm);
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-top: 10px;
-      font-size: 11px;
-      color: var(--muted);
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 8px 14px;
+      z-index: 20;
     }
-    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.2s var(--ios-spring), color 0.2s ease;
+    }
+    .tab-btn:active { transform: scale(0.9); }
+    .tab-btn.active { color: var(--accent-coral-ink); }
+
+    /* Right Audit Panel */
+    .inspector-panel {
+      background: var(--studio-panel);
+      border: 1px solid var(--studio-border);
+      border-radius: 22px;
+      padding: 20px;
+    }
+    .inspector-panel h2 { color: var(--studio-text); font-size: 22px; }
+    .inspector-panel p { color: var(--studio-muted); }
+    pre {
+      background: #111110;
+      border: 1px solid var(--studio-border);
+      color: #EAE4DA;
+      padding: 14px;
+      border-radius: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      overflow-x: auto;
+      max-height: 330px;
+      margin-top: 10px;
+    }
     .toggle-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 8px 0;
-      border-bottom: 1px solid var(--border);
-      font-size: 13px;
+      border-bottom: 1px solid var(--border-warm);
+      font-size: 12.5px;
+      font-weight: 600;
     }
     .toggle-row:last-child { border-bottom: none; }
-    .notif-card {
-      background: #1d1a1f;
-      color: #f6f2ef;
-      border-radius: 14px;
-      padding: 12px 14px;
+    .notif-ios {
+      background: rgba(37, 34, 30, 0.94);
+      color: var(--bg-ivory);
+      border-radius: 16px;
+      padding: 11px 13px;
       margin-bottom: 8px;
       font-size: 12px;
     }
-    .notif-card .meta {
-      display: flex;
-      justify-content: space-between;
-      color: #b7abb2;
-      font-size: 11px;
-      margin-bottom: 4px;
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 4px; }
+    .field input { width: 100%; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--border-warm); font-size: 12.5px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
-    .console-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      box-shadow: var(--shadow);
-    }
-    pre {
-      background: #1c181d;
-      color: #e9e2e6;
-      padding: 12px;
-      border-radius: 12px;
-      font-size: 12px;
-      overflow-x: auto;
-      max-height: 290px;
-      margin: 8px 0 0;
-    }
-    .status-msg {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .status-msg.ok { background: var(--teal-soft); color: var(--teal); }
-    .status-msg.err { background: var(--crimson-soft); color: var(--danger); }
-    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="12" cy="12" r="9"></circle>
-        <path d="M12 3a9 9 0 0 1 9 9"></path>
-      </svg>
-      Ciclo a Dois — Preview Interativo MVP (T1–T5)
+  <header class="studio-bar">
+    <div class="studio-brand">
+      <span>Ciclo a Dois — Aura × Flo Hybrid</span>
+      <span id="api-badge" class="studio-pill">Conectando...</span>
     </div>
     <div style="display:flex;gap:8px;align-items:center;">
-      <span id="api-badge" class="pill">Conectando ao Rust Axum...</span>
-      <button class="btn small secondary" onclick="bootstrapDemoCouple()">Iniciar Sessão Casal (Postgres RLS)</button>
+      <button class="studio-btn amber" onclick="bootstrapDemoCouple()">Iniciar Sessão Casal (Postgres RLS)</button>
     </div>
   </header>
 
   <main class="workspace">
-    <!-- Simulador Mobile -->
-    <section class="phone" aria-label="Prévia Mobile Ciclo a Dois">
-      <div class="phone-header">
-        <div>
-          <div style="font-weight:700;font-size:14px;" id="active-user-label">Titular (Ana)</div>
-          <div style="font-size:11px;color:var(--muted);" id="active-sub-label">Modo Discreto Ativo · SQLCipher</div>
-        </div>
-        <div class="role-switch" role="tablist">
-          <button id="role-titular" class="active" onclick="setViewRole('titular')">Titular</button>
-          <button id="role-parceiro" onclick="setViewRole('parceiro')">Parceiro</button>
-        </div>
-      </div>
+    <!-- iPhone Frame -->
+    <section class="iphone-frame" aria-label="Simulador iOS Ciclo a Dois">
+      <div class="iphone-screen">
+        <div class="ios-island"></div>
+        <div class="ambient-glow"></div>
 
-      <div class="phone-body">
-        <!-- TAB 1: HOJE -->
-        <div id="tab-hoje">
-          <div id="partner-locked-banner" class="card soft hidden">
-            <h3>Visão do Parceiro (Filtrada no Servidor via RLS)</h3>
-            <p id="partner-status-text">Nenhuma categoria liberada pela titular ainda (CA02).</p>
-            <button class="btn small secondary" onclick="refreshPartnerSummary()">Sincronizar GET /partner/summary</button>
+        <div class="ios-statusbar">
+          <span>09:41</span>
+          <span class="font-mono" style="font-size:10px;opacity:0.7;">SQLCipher · 18+</span>
+        </div>
+
+        <div class="app-header">
+          <div>
+            <div class="font-serif" style="font-size:21px;font-weight:600;" id="active-user-label">Ana</div>
+            <div style="font-size:11px;color:var(--ink-muted);" id="active-sub-label">Fase Folicular · Dia 8</div>
           </div>
+          <div class="role-pill">
+            <button id="role-titular" class="active" onclick="setViewRole('titular')">Titular</button>
+            <button id="role-parceiro" onclick="setViewRole('parceiro')">Parceiro</button>
+          </div>
+        </div>
 
-          <div class="card">
-            <div class="ring-wrap">
-              <svg class="ring-svg" viewBox="0 0 200 200">
-                <circle cx="100" cy="100" r="82" fill="none" stroke="#efe6e1" stroke-width="14"></circle>
-                <circle id="ring-progress" cx="100" cy="100" r="82" fill="none" stroke="#732f53" stroke-width="14"
-                  stroke-dasharray="515" stroke-dashoffset="360" stroke-linecap="round"
-                  transform="rotate(-90 100 100)"></circle>
-                <text x="100" y="88" text-anchor="middle" font-size="13" fill="#66565f">Dia do ciclo</text>
-                <text id="ring-day" x="100" y="116" text-anchor="middle" font-size="30" font-weight="700" fill="#241920">Dia 8</text>
-                <text id="ring-phase" x="100" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#732f53">Fase Folicular</text>
-              </svg>
-              <div style="font-size:13px;font-weight:600;margin-top:4px;" id="ring-countdown">
-                Próxima menstruação prevista em 21 dias (29/12)
+        <div class="week-strip">
+          <div class="w-day"><span>S</span><span class="w-num">7</span></div>
+          <div class="w-day today"><span>T</span><span class="w-num">8</span></div>
+          <div class="w-day"><span>Q</span><span class="w-num">9</span></div>
+          <div class="w-day fertile"><span>Q</span><span class="w-num">10</span></div>
+          <div class="w-day fertile"><span>S</span><span class="w-num">11</span></div>
+          <div class="w-day fertile"><span>S</span><span class="w-num">12</span></div>
+          <div class="w-day fertile"><span>D</span><span class="w-num">13</span></div>
+        </div>
+
+        <div class="app-scroll">
+          <!-- TAB HOJE -->
+          <div id="tab-hoje" class="tab-view">
+            <div id="partner-locked-banner" class="card apricot hidden">
+              <h3>Visão do Parceiro (Filtrada no Servidor)</h3>
+              <p id="partner-status-text">Nenhuma categoria liberada pela titular ainda (CA02).</p>
+              <button class="ios-btn secondary small" onclick="refreshPartnerSummary()">Sincronizar /partner/summary</button>
+            </div>
+
+            <div class="card">
+              <div class="ring-wrap">
+                <svg width="184" height="184" viewBox="0 0 200 200">
+                  <circle cx="100" cy="100" r="82" fill="none" stroke="#F9E8D2" stroke-width="14"></circle>
+                  <circle class="ring-arc" cx="100" cy="100" r="82" fill="none" stroke="#D88B30" stroke-width="14"
+                    stroke-dasharray="515" stroke-dashoffset="368" stroke-linecap="round"
+                    transform="rotate(-90 100 100)"></circle>
+                  <text x="100" y="86" text-anchor="middle" font-size="12" fill="#6B6359">Dia do ciclo</text>
+                  <text x="100" y="116" text-anchor="middle" font-size="32" font-family="Cormorant Garamond, serif" font-weight="600" fill="#25221E">Dia 8</text>
+                  <text x="100" y="138" text-anchor="middle" font-size="12" font-weight="700" fill="#915711">Fase Folicular</text>
+                </svg>
+                <div style="font-size:13px;font-weight:700;">Próximo ciclo previsto em 21 dias (29/12)</div>
+                <p style="margin-top:6px;font-size:11px;">Estimativa estatística (mediana 28d). Não serve como método contraceptivo.</p>
               </div>
-              <div class="disclaimer">
-                Previsão estatística estimada (mediana 28d). Este aplicativo não serve como método contraceptivo.
+            </div>
+
+            <div class="card moss">
+              <h3 style="color:#FDF8F1;">Sugestão de Hoje (RF25 Precedência)</h3>
+              <p id="daily-suggestion-text">Fase folicular: estrogênio em ascensão, boa janela de clareza e energia.</p>
+            </div>
+
+            <div class="card">
+              <div class="toggle-row">
+                <span>Contraceptivo hormonal supressor (CA05)</span>
+                <input type="checkbox" id="toggle-hormonal" onchange="renderAll()" />
               </div>
             </div>
           </div>
 
-          <div class="card">
-            <h3 id="phase-edu-title">Fase Folicular — Curva típica (não medida)</h3>
-            <p id="phase-edu-body">Estrogênio em ascensão: tendência a mais energia, clareza mental e disposição.</p>
-            <div class="toggle-row">
-              <span>Contraceptivo hormonal supressor (CA05)</span>
-              <input type="checkbox" id="toggle-hormonal" onchange="renderAll()" />
+          <!-- TAB CALENDÁRIO -->
+          <div id="tab-calendario" class="tab-view hidden">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h2 style="margin:0;">Dezembro 2026</h2>
+                <span id="cal-fertility-badge" class="chip selected" style="margin:0;background:var(--accent-teal-ink);border-color:var(--accent-teal-ink);">Fértil visível</span>
+              </div>
+              <p>Cada dia combina cor e glifo geométrico acessível (RF06).</p>
+              <div class="cal-grid" id="cal-grid"></div>
+            </div>
+            <div class="card apricot" id="cal-day-detail">
+              <h3>Detalhe do dia</h3>
+              <p style="margin:0;">Toque em qualquer dia para inspecionar as marcações.</p>
             </div>
           </div>
 
-          <div class="card soft">
-            <h3>Sugestão do Dia (RF25 — Precedência)</h3>
-            <p id="daily-suggestion-text">Sem registros conflitantes hoje: tendência base da fase ativa.</p>
+          <!-- TAB DIÁRIO -->
+          <div id="tab-diario" class="tab-view hidden">
+            <div class="card">
+              <h2>Diário Rápido</h2>
+              <p>Salva no PostgreSQL via <code>POST /api/v1/sync/push</code> com UUID idempotente.</p>
+              <div class="field"><label>Humor</label><div class="chip-row" id="mood-chips"></div></div>
+              <div class="field">
+                <label>Intensidade: <span id="mood-val">4</span>/5</label>
+                <input type="range" id="mood-intensity" min="1" max="5" value="4" oninput="document.getElementById('mood-val').textContent=this.value" style="width:100%;accent-color:var(--accent-amber);" />
+              </div>
+              <div class="field">
+                <label>Cólica: <span id="pain-val">6</span>/10</label>
+                <input type="range" id="pain-colica" min="0" max="10" value="6" oninput="document.getElementById('pain-val').textContent=this.value" style="width:100%;accent-color:var(--accent-coral);" />
+              </div>
+              <div class="field"><label>Vontades de hoje</label><div class="chip-row" id="wish-chips"></div></div>
+              <button class="ios-btn" onclick="syncDailyLog()">Salvar e Sincronizar</button>
+              <p id="diary-status" style="margin-top:8px;margin-bottom:0;"></p>
+            </div>
+          </div>
+
+          <!-- TAB CASAL & AVISOS -->
+          <div id="tab-casal" class="tab-view hidden">
+            <div class="card">
+              <h2>Casal e Permissões</h2>
+              <p>Padrão opt-in: tudo desligado (CA02). Revogação silenciosa (CA03).</p>
+              <div style="display:flex;gap:8px;margin-bottom:8px;">
+                <button class="ios-btn small" onclick="createInvite()">Gerar Convite 24h</button>
+                <button class="ios-btn secondary small" onclick="acceptInviteAsPartner()">Aceitar Parceiro</button>
+              </div>
+              <div id="invite-info" style="font-size:12px;font-weight:700;color:var(--accent-coral-ink);margin-bottom:8px;"></div>
+              <div id="permissions-list"></div>
+              <div class="toggle-row">
+                <span>Modo Pausa temporário (RF04.1)</span>
+                <input type="checkbox" id="toggle-pause" onchange="togglePauseMode()" />
+              </div>
+            </div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h3 style="margin:0;">Avisos Tela Bloqueada</h3>
+                <label style="font-size:11.5px;display:flex;gap:5px;align-items:center;">
+                  <input type="checkbox" id="toggle-discreet" checked onchange="renderNotifications()" />
+                  Discreto (CA09)
+                </label>
+              </div>
+              <div id="notifications-preview"></div>
+            </div>
+          </div>
+
+          <!-- TAB 18+ / LGPD -->
+          <div id="tab-onboarding" class="tab-view hidden">
+            <div class="card">
+              <h2>Onboarding 18+ & LGPD</h2>
+              <p>Validação em tempo real via <code>POST /api/v1/onboarding/validate</code>.</p>
+              <div class="field"><label for="ob-birth">Nascimento (18+)</label><input type="date" id="ob-birth" value="1996-05-10" /></div>
+              <div class="field">
+                <label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;">
+                  <input type="checkbox" id="ob-consent" checked />
+                  <span>Aceito o tratamento destacado LGPD Art. 11 para saúde e vida sexual.</span>
+                </label>
+              </div>
+              <button class="ios-btn" onclick="validateOnboarding()">Validar no Rust</button>
+              <p id="ob-status" style="margin-top:8px;margin-bottom:0;"></p>
+            </div>
           </div>
         </div>
 
-        <!-- TAB 2: CALENDÁRIO -->
-        <div id="tab-calendario" class="hidden">
-          <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <h2>Dezembro 2026</h2>
-              <span class="pill" id="cal-fertility-badge">Janela Fértil Visível</span>
-            </div>
-            <p>Cada marcação usa cor e ícone acessível (RF06 / WCAG AA).</p>
-            <div class="cal-grid" id="cal-grid"></div>
-            <div class="legend">
-              <div class="legend-item"><span>●</span> Menstruação registrada</div>
-              <div class="legend-item"><span>○</span> Menstruação prevista</div>
-              <div class="legend-item"><span>◆</span> Janela fértil</div>
-              <div class="legend-item"><span>★</span> Ovulação estimada</div>
-              <div class="legend-item"><span>▲</span> Fase TPM</div>
-              <div class="legend-item"><span>♥</span> Relação (discreto)</div>
-            </div>
-          </div>
-          <div class="card soft" id="cal-day-detail">
-            <h3>Detalhe do dia selecionado</h3>
-            <p>Toque em qualquer dia do calendário para ver as marcações acessíveis.</p>
-          </div>
-        </div>
-
-        <!-- TAB 3: DIÁRIO -->
-        <div id="tab-diario" class="hidden">
-          <div class="card">
-            <h2>Diário Rápido (08/12/2026)</h2>
-            <p>Nenhum campo é obrigatório. Salva no PostgreSQL via <code>POST /api/v1/sync/push</code> com UUID idempotente (CA04).</p>
-
-            <div class="field">
-              <label>Humor (múltipla escolha)</label>
-              <div class="chips" id="mood-chips"></div>
-            </div>
-            <div class="field">
-              <label>Intensidade do humor (1 a 5): <span id="mood-val">4</span></label>
-              <input type="range" id="mood-intensity" min="1" max="5" value="4" oninput="document.getElementById('mood-val').textContent=this.value" style="width:100%;" />
-            </div>
-            <div class="field">
-              <label>Dor — Cólica (0 a 10): <span id="pain-val">6</span></label>
-              <input type="range" id="pain-colica" min="0" max="10" value="6" oninput="document.getElementById('pain-val').textContent=this.value" style="width:100%;" />
-            </div>
-            <div class="field">
-              <label>Vontades do dia (RF13 — vale mais que a fase)</label>
-              <div class="chips" id="wish-chips"></div>
-            </div>
-            <button class="btn" onclick="syncDailyLog()">Salvar e Sincronizar (POST /sync/push)</button>
-            <div id="diary-status"></div>
-          </div>
-        </div>
-
-        <!-- TAB 4: CASAL & AVISOS -->
-        <div id="tab-casal" class="hidden">
-          <div class="card">
-            <h2>Casal & Permissões Opt-in</h2>
-            <p>Padrão: tudo desligado (CA02). Revogação silenciosa sem avisar o parceiro (CA03).</p>
-            <div style="display:flex;gap:8px;margin-bottom:10px;">
-              <button class="btn small" onclick="createInvite()">Gerar Convite 24h</button>
-              <button class="btn small secondary" onclick="acceptInviteAsPartner()">Aceitar como Parceiro</button>
-            </div>
-            <div id="invite-info" style="font-size:12px;color:var(--plum);font-weight:600;margin-bottom:8px;"></div>
-            <div id="permissions-list"></div>
-            <div class="toggle-row" style="margin-top:8px;">
-              <strong>Modo Pausa temporário (RF04.1)</strong>
-              <input type="checkbox" id="toggle-pause" onchange="togglePauseMode()" />
-            </div>
-          </div>
-
-          <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <h3 style="margin:0;">Avisos na Tela Bloqueada (T5)</h3>
-              <label style="font-size:12px;display:flex;align-items:center;gap:6px;">
-                <input type="checkbox" id="toggle-discreet" checked onchange="renderNotifications()" />
-                Modo Discreto (CA09)
-              </label>
-            </div>
-            <div id="notifications-preview"></div>
-          </div>
-        </div>
-
-        <!-- TAB 5: ONBOARDING 18+ & LGPD -->
-        <div id="tab-onboarding" class="hidden">
-          <div class="card">
-            <h2>Onboarding 18+ e LGPD Art. 11</h2>
-            <p>Valida em tempo real via <code>POST /api/v1/onboarding/validate</code> no backend Rust.</p>
-            <div class="field">
-              <label for="ob-birth">Data de nascimento (teste &lt; 18 anos para ver 403)</label>
-              <input type="date" id="ob-birth" value="1996-05-10" />
-            </div>
-            <div class="field">
-              <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;">
-                <input type="checkbox" id="ob-consent" checked />
-                <span>Autorizo o tratamento destacado de dados sensíveis de saúde e vida sexual (LGPD Art. 11), ciente de que o app não é método contraceptivo.</span>
-              </label>
-            </div>
-            <button class="btn" onclick="validateOnboarding()">Validar no Backend Rust</button>
-            <div id="ob-status"></div>
-          </div>
-        </div>
+        <nav class="ios-tabbar" aria-label="Navegação principal">
+          <button class="tab-btn active" data-tab="hoje" onclick="openTab('hoje')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>
+            Hoje
+          </button>
+          <button class="tab-btn" data-tab="calendario" onclick="openTab('calendario')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Calendário
+          </button>
+          <button class="tab-btn" data-tab="diario" onclick="openTab('diario')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Diário
+          </button>
+          <button class="tab-btn" data-tab="casal" onclick="openTab('casal')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg>
+            Casal
+          </button>
+          <button class="tab-btn" data-tab="onboarding" onclick="openTab('onboarding')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            LGPD
+          </button>
+        </nav>
       </div>
-
-      <nav class="nav-tabs" aria-label="Navegação principal">
-        <button class="active" data-tab="hoje" onclick="openTab('hoje')">Hoje</button>
-        <button data-tab="calendario" onclick="openTab('calendario')">Calendário</button>
-        <button data-tab="diario" onclick="openTab('diario')">Diário</button>
-        <button data-tab="casal" onclick="openTab('casal')">Casal</button>
-        <button data-tab="onboarding" onclick="openTab('onboarding')">18+/LGPD</button>
-      </nav>
     </section>
 
-    <!-- Painel Técnico em Tempo Real (API Rust + PostgreSQL 17 RLS) -->
-    <aside class="console-panel">
+    <!-- Studio Inspector -->
+    <aside class="inspector-panel">
       <h2>Auditoria em Tempo Real — Rust Axum + PostgreSQL 17 RLS</h2>
-      <p>Cada ação no simulador mobile dispara chamadas reais para <code>http://127.0.0.1:8090</code> com tokens HMAC-SHA256 e políticas Row-Level Security no PostgreSQL.</p>
-
-      <div class="card soft">
-        <h3>1. Teste rápido sugerido</h3>
-        <p style="margin-bottom:4px;">1. Clique em <strong>Iniciar Sessão Casal</strong> no topo (cria Titular + Parceiro no Postgres).</p>
-        <p style="margin-bottom:4px;">2. Na aba <strong>Diário</strong>, marque <em>Espaço</em> ou <em>Cólica 6+</em> e clique em <strong>Salvar e Sincronizar</strong>.</p>
-        <p style="margin-bottom:4px;">3. Na aba <strong>Casal</strong>, gere e aceite o convite; alterne para <strong>Parceiro</strong> no topo do celular e veja que nada vaza (CA02).</p>
-        <p style="margin-bottom:0;">4. Libere <strong>Humor</strong>, confira o parceiro vendo o humor, e depois desligue ou ative o <strong>Modo Pausa</strong> (CA03 / RF04.1).</p>
+      <p>Interface híbrida <strong>Aura × Flo</strong> com física spring iOS conectada ao backend Rust real em <code>127.0.0.1:8090</code>.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <button class="studio-btn" onclick="refreshPartnerSummary()">GET /partner/summary</button>
+        <button class="studio-btn" onclick="exportLgpdData()">GET /me/export (JSON)</button>
+        <button class="studio-btn amber" onclick="downloadClinicalPdf()">Baixar PDF Clínico</button>
       </div>
-
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <h3 style="margin:0;">Última resposta da API (<code>GET /partner/summary</code> / mutações)</h3>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn small secondary" onclick="refreshPartnerSummary()">Resumo Parceiro</button>
-            <button class="btn small secondary" onclick="exportLgpdData()">Exportar JSON</button>
-            <button class="btn small" onclick="downloadClinicalPdf()">Baixar PDF Clínico</button>
-          </div>
-        </div>
-        <pre id="api-log">{ "status": "Clique em 'Iniciar Sessão Casal' para autenticar contra o PostgreSQL 17." }</pre>
-      </div>
+      <pre id="api-log">{ "status": "Pronto. Clique em 'Iniciar Sessão Casal' no topo." }</pre>
     </aside>
   </main>
 
@@ -546,28 +610,22 @@
       permissions: { fases: false, sintomas: false, humor: false, desejo: false, relacoes: false, exames: false },
       paused: false,
       moods: new Set(['sensivel']),
-      wishes: new Set(['espaco']),
-      partnerSummary: null
+      wishes: new Set(['espaco'])
     };
-
     const MOOD_OPTIONS = ['calma', 'feliz', 'sensivel', 'irritada', 'ansiosa', 'sobrecarregada'];
     const WISH_OPTIONS = ['espaco', 'carinho', 'conversa', 'descanso', 'doce', 'sexo'];
 
     function logApi(label, status, data) {
-      document.getElementById('api-log').textContent =
-        `// ${label} (HTTP ${status})\n` + JSON.stringify(data, null, 2);
+      document.getElementById('api-log').textContent = `// ${label} (HTTP ${status})\n` + JSON.stringify(data, null, 2);
     }
 
     async function checkHealth() {
       try {
         const res = await fetch('/health');
         const json = await res.json();
-        const badge = document.getElementById('api-badge');
-        badge.textContent = `Rust Axum Online · LGPD v${json.lgpd_consent_version}`;
+        document.getElementById('api-badge').textContent = `Rust Axum Online · LGPD v${json.lgpd_consent_version}`;
       } catch {
-        const badge = document.getElementById('api-badge');
-        badge.textContent = 'Backend offline';
-        badge.classList.add('warn');
+        document.getElementById('api-badge').textContent = 'Backend offline';
       }
     }
 
@@ -581,7 +639,7 @@
       state.permissions = { fases: false, sintomas: false, humor: false, desejo: false, relacoes: false, exames: false };
       state.paused = false;
       document.getElementById('toggle-pause').checked = false;
-      document.getElementById('invite-info').textContent = 'Sessão criada no PostgreSQL 17! Gere um convite 24h abaixo.';
+      document.getElementById('invite-info').textContent = 'Sessão criada no Postgres 17! Gere um convite 24h.';
       logApi('POST /api/v1/dev/bootstrap-couple', res.status, json);
       renderPermissions();
     }
@@ -589,11 +647,10 @@
     function openTab(tabName) {
       state.tab = tabName;
       ['hoje', 'calendario', 'diario', 'casal', 'onboarding'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const el = document.getElementById(`tab-${t}`);
+        el.classList.toggle('hidden', t !== tabName);
       });
-      document.querySelectorAll('.nav-tabs button').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabName);
-      });
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
       renderAll();
     }
 
@@ -601,30 +658,22 @@
       state.role = role;
       document.getElementById('role-titular').classList.toggle('active', role === 'titular');
       document.getElementById('role-parceiro').classList.toggle('active', role === 'parceiro');
-      document.getElementById('active-user-label').textContent = role === 'titular' ? 'Titular (Ana)' : 'Parceiro (Lucas)';
-      document.getElementById('active-sub-label').textContent = role === 'titular'
-        ? 'Soberania total · SQLCipher AES-256'
-        : 'Leitura opt-in via PostgreSQL RLS';
-      if (role === 'parceiro' && state.partnerToken) {
-        refreshPartnerSummary();
-      }
+      document.getElementById('active-user-label').textContent = role === 'titular' ? 'Ana' : 'Lucas (Parceiro)';
+      if (role === 'parceiro' && state.partnerToken) refreshPartnerSummary();
       renderAll();
     }
 
     function renderChips() {
-      const mEl = document.getElementById('mood-chips');
-      mEl.innerHTML = MOOD_OPTIONS.map(m =>
+      document.getElementById('mood-chips').innerHTML = MOOD_OPTIONS.map(m =>
         `<button type="button" class="chip ${state.moods.has(m) ? 'selected' : ''}" onclick="toggleSet('moods','${m}')">${m}</button>`
       ).join('');
-      const wEl = document.getElementById('wish-chips');
-      wEl.innerHTML = WISH_OPTIONS.map(w =>
+      document.getElementById('wish-chips').innerHTML = WISH_OPTIONS.map(w =>
         `<button type="button" class="chip ${state.wishes.has(w) ? 'selected' : ''}" onclick="toggleSet('wishes','${w}')">${w}</button>`
       ).join('');
     }
 
     function toggleSet(key, val) {
-      if (state[key].has(val)) state[key].delete(val);
-      else state[key].add(val);
+      if (state[key].has(val)) state[key].delete(val); else state[key].add(val);
       renderChips();
       renderSuggestion();
     }
@@ -632,73 +681,49 @@
     function renderSuggestion() {
       const pain = Number(document.getElementById('pain-colica').value);
       const isPartner = state.role === 'parceiro';
-      let msg = isPartner
-        ? 'Fase Folicular: tendência de energia mais estável hoje.'
-        : 'Fase Folicular: estrogênio em ascensão, boa janela para projetos e movimento.';
-
+      let msg = isPartner ? 'Fase folicular: tendência de energia mais estável hoje.' : 'Fase folicular: estrogênio em ascensão, boa janela de clareza.';
       if (state.wishes.has('espaco')) {
-        msg = isPartner
-          ? '[Prioridade 1] Hoje ela sinalizou que precisa de espaço. Dê tranquilidade e evite insistir.'
-          : '[Prioridade 1] Respeite seu ritmo hoje. Tudo bem diminuir o contato.';
+        msg = isPartner ? '[P1] Ela sinalizou que precisa de espaço hoje. Evite insistir.' : '[P1] Respeite seu ritmo hoje. Tudo bem diminuir o contato.';
       } else if (state.wishes.has('carinho')) {
-        msg = isPartner
-          ? '[Prioridade 1] Ela sinalizou vontade de carinho hoje. Um abraço ou escuta ativa faz diferença.'
-          : '[Prioridade 1] Que tal reservar um momento leve a dois?';
+        msg = isPartner ? '[P1] Ela sinalizou vontade de carinho hoje. Escuta ativa faz diferença.' : '[P1] Que tal reservar um momento leve a dois?';
       } else if (pain >= 6) {
-        msg = isPartner
-          ? `[Prioridade 2] Ela está com cólica forte (${pain}/10). Ofereça bolsa térmica, chá ou assuma tarefas da casa.`
-          : `[Prioridade 2] Priorize conforto (cólica ${pain}/10): bolsa térmica, água e pausa nas tarefas pesadas.`;
+        msg = isPartner ? `[P2] Cólica forte (${pain}/10). Ofereça bolsa térmica ou assuma tarefas.` : `[P2] Priorize conforto (${pain}/10): bolsa térmica e pausa nas tarefas.`;
       }
       document.getElementById('daily-suggestion-text').textContent = msg;
     }
 
     function renderCalendar() {
       const suppressed = document.getElementById('toggle-hormonal').checked;
-      document.getElementById('cal-fertility-badge').textContent = suppressed
-        ? 'Fertilidade Oculta (CA05)'
-        : 'Janela Fértil Visível';
-      document.getElementById('cal-fertility-badge').className = suppressed ? 'pill warn' : 'pill';
-
+      document.getElementById('cal-fertility-badge').textContent = suppressed ? 'Oculta (CA05)' : 'Fértil visível';
       const grid = document.getElementById('cal-grid');
-      const heads = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(h => `<div class="cal-head">${h}</div>`).join('');
-      let cells = '<div class="cal-head"></div><div class="cal-head"></div>'; // 01/12/2026 = Terça
-
+      let cells = '<div></div><div></div>';
       for (let d = 1; d <= 31; d++) {
         let cls = 'cal-day';
         const icons = [];
         const labels = [];
         if (d === 8) cls += ' today';
         if (d >= 1 && d <= 5) { cls += ' menstrual'; icons.push('●'); labels.push('Menstruação registrada'); }
-        if (d >= 29 && d <= 31) { cls += ' predicted'; icons.push('○'); labels.push('Menstruação prevista (CA01)'); }
+        if (d >= 29 && d <= 31) { cls += ' predicted'; icons.push('○'); labels.push('Menstruação prevista'); }
         if (!suppressed && d >= 10 && d <= 16) {
           cls += d === 15 ? ' ovulation' : ' fertile';
           icons.push(d === 15 ? '★' : '◆');
-          labels.push(d === 15 ? 'Ovulação estimada (15/12)' : 'Janela fértil (10–16/12)');
+          labels.push(d === 15 ? 'Ovulação estimada' : 'Janela fértil');
         }
-        if (d >= 24 && d <= 28) { cls += ' pms'; icons.push('▲'); labels.push('Fase pré-menstrual (TPM)'); }
-        if (d === 14) { icons.push('♥'); labels.push('Registro íntimo (ícone discreto RF20.1)'); }
-
-        const desc = labels.length ? labels.join(' · ') : 'Sem marcações especiais neste dia.';
-        cells += `<button type="button" class="${cls}" onclick="showDayDetail(${d}, '${desc.replace(/'/g, '')}')">
-          <span>${d}</span>
-          <span class="markers">${icons.join('')}</span>
-        </button>`;
+        if (d >= 24 && d <= 28) { cls += ' pms'; icons.push('▲'); labels.push('Fase TPM'); }
+        if (d === 14) { icons.push('+'); labels.push('Registro íntimo discreto'); }
+        const desc = labels.length ? labels.join(' · ') : 'Sem marcações.';
+        cells += `<button type="button" class="${cls}" onclick="showDayDetail(${d}, '${desc}')"><span>${d}</span><span style="font-size:9px;">${icons.join('')}</span></button>`;
       }
-      grid.innerHTML = heads + cells;
+      grid.innerHTML = cells;
     }
 
     function showDayDetail(day, desc) {
-      document.getElementById('cal-day-detail').innerHTML =
-        `<h3>${String(day).padStart(2, '0')}/12/2026</h3><p style="margin:0;">${desc}</p>`;
+      document.getElementById('cal-day-detail').innerHTML = `<h3>${String(day).padStart(2,'0')}/12/2026</h3><p style="margin:0;">${desc}</p>`;
     }
 
     function renderPermissions() {
-      const el = document.getElementById('permissions-list');
-      el.innerHTML = Object.entries(state.permissions).map(([cat, val]) => `
-        <div class="toggle-row">
-          <span>Categoria: <strong>${cat}</strong></span>
-          <input type="checkbox" ${val ? 'checked' : ''} onchange="updatePermission('${cat}', this.checked)" />
-        </div>
+      document.getElementById('permissions-list').innerHTML = Object.entries(state.permissions).map(([cat, val]) => `
+        <div class="toggle-row"><span>${cat}</span><input type="checkbox" ${val ? 'checked' : ''} onchange="updatePermission('${cat}', this.checked)" /></div>
       `).join('');
     }
 
@@ -706,26 +731,18 @@
       const discreet = document.getElementById('toggle-discreet').checked;
       const suppressed = document.getElementById('toggle-hormonal').checked;
       const list = [
-        { date: '10/12 · 09:00', show: !suppressed, d: 'Nova fase do ciclo iniciada hoje.', o: 'Primeiro dia da janela fértil estimada.' },
-        { date: '14/12 · 09:00', show: !suppressed, d: 'Marco importante do ciclo previsto para amanhã.', o: 'Ovulação estimada para amanhã.' },
-        { date: '24/12 · 09:00', show: true, d: 'Fase de maior sensibilidade chegando.', o: 'Início previsto da fase pré-menstrual (TPM).' },
-        { date: '26/12 · 09:00', show: true, d: 'Novo ciclo previsto em breve. Confira o app.', o: 'Sua menstruação está prevista em 3 dias.' }
+        { date: '10/12 · 09:00', show: !suppressed, d: 'Nova fase do ciclo iniciada hoje.', o: 'Primeiro dia da janela fértil.' },
+        { date: '14/12 · 09:00', show: !suppressed, d: 'Marco importante previsto para amanhã.', o: 'Ovulação estimada para amanhã.' },
+        { date: '24/12 · 09:00', show: true, d: 'Fase de maior sensibilidade chegando.', o: 'Início previsto da TPM.' },
+        { date: '26/12 · 09:00', show: true, d: 'Novo ciclo previsto em breve. Confira o app.', o: 'Menstruação prevista em 3 dias.' }
       ].filter(i => i.show);
-
       document.getElementById('notifications-preview').innerHTML = list.map(n => `
-        <div class="notif-card">
-          <div class="meta"><span>Ciclo a Dois</span><span>${n.date}</span></div>
-          <div>${discreet ? n.d : n.o}</div>
-        </div>
+        <div class="notif-ios"><div style="font-size:10px;opacity:0.7;margin-bottom:2px;">Ciclo a Dois · ${n.date}</div><div>${discreet ? n.d : n.o}</div></div>
       `).join('');
     }
 
     function renderAll() {
-      renderChips();
-      renderSuggestion();
-      renderCalendar();
-      renderPermissions();
-      renderNotifications();
+      renderChips(); renderSuggestion(); renderCalendar(); renderPermissions(); renderNotifications();
       document.getElementById('partner-locked-banner').classList.toggle('hidden', state.role !== 'parceiro');
     }
 
@@ -733,191 +750,104 @@
       const birth_date = document.getElementById('ob-birth').value;
       const lgpd_consent_accepted = document.getElementById('ob-consent').checked;
       const res = await fetch('/api/v1/onboarding/validate', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ birth_date, lgpd_consent_accepted })
       });
       const json = await res.json();
       logApi('POST /api/v1/onboarding/validate', res.status, json);
-      const box = document.getElementById('ob-status');
-      box.className = res.ok ? 'status-msg ok' : 'status-msg err';
-      box.textContent = res.ok
-        ? 'Aprovado (18+ e LGPD Art. 11). Permissões padrão: todas desligadas.'
-        : `Bloqueado (HTTP ${res.status}): ${json.detail || json.code}`;
+      document.getElementById('ob-status').textContent = res.ok ? 'Aprovado (18+ e LGPD Art. 11).' : `Bloqueado (${res.status}): ${json.detail || json.code}`;
     }
 
     async function syncDailyLog() {
-      if (!state.titularToken) {
-        await bootstrapDemoCouple();
-      }
-      const payload = {
-        mutations: [{
-          mutation_id: crypto.randomUUID(),
-          entity: 'daily_logs',
-          entity_id: crypto.randomUUID(),
-          operation: 'upsert',
-          client_updated_at: new Date().toISOString(),
-          payload: {
-            data: '2026-12-08',
-            humor: Array.from(state.moods),
-            humor_intensidade: Number(document.getElementById('mood-intensity').value),
-            dores: { colica: Number(document.getElementById('pain-colica').value) },
-            vontades: Array.from(state.wishes)
-          }
-        }]
-      };
+      if (!state.titularToken) await bootstrapDemoCouple();
       const res = await fetch('/api/v1/sync/push', {
         method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'authorization': `Bearer ${state.titularToken}`
-        },
-        body: JSON.stringify(payload)
+        headers: { 'content-type': 'application/json', 'authorization': `Bearer ${state.titularToken}` },
+        body: JSON.stringify({
+          mutations: [{
+            mutation_id: crypto.randomUUID(), entity: 'daily_logs', entity_id: crypto.randomUUID(),
+            operation: 'upsert', client_updated_at: new Date().toISOString(),
+            payload: {
+              data: '2026-12-08', humor: Array.from(state.moods),
+              humor_intensidade: Number(document.getElementById('mood-intensity').value),
+              dores: { colica: Number(document.getElementById('pain-colica').value) },
+              vontades: Array.from(state.wishes)
+            }
+          }]
+        })
       });
       const json = await res.json();
       logApi('POST /api/v1/sync/push', res.status, json);
-      const box = document.getElementById('diary-status');
-      box.className = res.ok ? 'status-msg ok' : 'status-msg err';
-      box.textContent = res.ok
-        ? `Sincronizado no PostgreSQL 17! (applied: ${json.applied}, duplicates: ${json.duplicates_ignored})`
-        : `Erro HTTP ${res.status}`;
+      document.getElementById('diary-status').textContent = res.ok ? `Sincronizado (applied: ${json.applied})` : `Erro ${res.status}`;
     }
 
     async function createInvite() {
       if (!state.titularToken) await bootstrapDemoCouple();
-      const res = await fetch('/api/v1/invites', {
-        method: 'POST',
-        headers: { 'authorization': `Bearer ${state.titularToken}` }
-      });
+      const res = await fetch('/api/v1/invites', { method: 'POST', headers: { 'authorization': `Bearer ${state.titularToken}` } });
       const json = await res.json();
       logApi('POST /api/v1/invites', res.status, json);
-      if (res.ok) {
-        state.inviteCode = json.code;
-        document.getElementById('invite-info').textContent = `Código 24h gerado: ${json.code}`;
-      }
+      if (res.ok) { state.inviteCode = json.code; document.getElementById('invite-info').textContent = `Código 24h: ${json.code}`; }
     }
 
     async function acceptInviteAsPartner() {
-      if (!state.inviteCode) {
-        document.getElementById('invite-info').textContent = 'Gere um convite primeiro.';
-        return;
-      }
+      if (!state.inviteCode) return;
       const res = await fetch('/api/v1/invites/accept', {
         method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'authorization': `Bearer ${state.partnerToken}`
-        },
+        headers: { 'content-type': 'application/json', 'authorization': `Bearer ${state.partnerToken}` },
         body: JSON.stringify({ code: state.inviteCode })
       });
       const json = await res.json();
       logApi('POST /api/v1/invites/accept', res.status, json);
-      if (res.ok) {
-        state.linkId = json.link_id;
-        state.permissions = json.permissions;
-        document.getElementById('invite-info').textContent = `Vínculo ativo (${json.link_id.slice(0, 8)}...) — tudo desligado por padrão!`;
-        renderPermissions();
-      }
+      if (res.ok) { state.linkId = json.link_id; state.permissions = json.permissions; renderPermissions(); }
     }
 
-    async function updatePermission(category, allowed) {
-      if (!state.linkId) {
-        document.getElementById('invite-info').textContent = 'Gere e aceite o convite antes de alterar permissões.';
-        renderPermissions();
-        return;
-      }
+    async function updatePermission(cat, allowed) {
+      if (!state.linkId) { renderPermissions(); return; }
       const res = await fetch(`/api/v1/links/${state.linkId}/permissions`, {
         method: 'PUT',
-        headers: {
-          'content-type': 'application/json',
-          'authorization': `Bearer ${state.titularToken}`
-        },
-        body: JSON.stringify({ [category]: allowed })
+        headers: { 'content-type': 'application/json', 'authorization': `Bearer ${state.titularToken}` },
+        body: JSON.stringify({ [cat]: allowed })
       });
       const json = await res.json();
       logApi(`PUT /api/v1/links/${state.linkId}/permissions`, res.status, json);
-      if (res.ok) {
-        state.permissions = json.permissions;
-        renderPermissions();
-      }
+      if (res.ok) { state.permissions = json.permissions; renderPermissions(); }
     }
 
     async function togglePauseMode() {
-      if (!state.linkId) {
-        document.getElementById('toggle-pause').checked = false;
-        return;
-      }
+      if (!state.linkId) { document.getElementById('toggle-pause').checked = false; return; }
       const paused = document.getElementById('toggle-pause').checked;
       const res = await fetch(`/api/v1/links/${state.linkId}/pause`, {
         method: 'PATCH',
-        headers: {
-          'content-type': 'application/json',
-          'authorization': `Bearer ${state.titularToken}`
-        },
+        headers: { 'content-type': 'application/json', 'authorization': `Bearer ${state.titularToken}` },
         body: JSON.stringify({ paused })
       });
-      const json = await res.json();
-      logApi(`PATCH /api/v1/links/${state.linkId}/pause`, res.status, json);
-      state.paused = paused;
+      logApi(`PATCH /api/v1/links/${state.linkId}/pause`, res.status, await res.json());
     }
 
     async function refreshPartnerSummary() {
-      if (!state.partnerToken) {
-        logApi('GET /api/v1/partner/summary', 401, { detail: 'Inicie a sessão casal primeiro.' });
-        return;
-      }
-      const res = await fetch('/api/v1/partner/summary', {
-        headers: { 'authorization': `Bearer ${state.partnerToken}` }
-      });
+      if (!state.partnerToken) return;
+      const res = await fetch('/api/v1/partner/summary', { headers: { 'authorization': `Bearer ${state.partnerToken}` } });
       const json = await res.json();
-      state.partnerSummary = json;
       logApi('GET /api/v1/partner/summary', res.status, json);
-      const text = document.getElementById('partner-status-text');
-      if (json.paused) {
-        text.textContent = 'Modo Pausa ativo pela titular (RF04.1) — nenhum dado exibido.';
-      } else if (!json.linked) {
-        text.textContent = 'Sem vínculo ativo ainda. Gere e aceite o convite na aba Casal.';
-      } else if (Object.keys(json.data || {}).length === 0) {
-        text.textContent = 'Vínculo ativo, mas todas as categorias estão desligadas (CA02) — zero vazamento.';
-      } else {
-        text.textContent = `Categorias recebidas do servidor: ${Object.keys(json.data).join(', ')} (revogadas: ${(json.revoked_categories || []).join(', ')}).`;
-      }
-    }
-
-    async function downloadClinicalPdf() {
-      if (!state.titularToken) {
-        await bootstrapDemoCouple();
-      }
-      const res = await fetch('/api/v1/me/export?format=pdf', {
-        headers: { 'authorization': `Bearer ${state.titularToken}` }
-      });
-      if (!res.ok) {
-        logApi('GET /api/v1/me/export?format=pdf', res.status, { error: 'Falha ao gerar PDF' });
-        return;
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'relatorio-clinico-ciclo-a-dois.pdf';
-      a.click();
-      URL.revokeObjectURL(url);
-      logApi('GET /api/v1/me/export?format=pdf', res.status, {
-        content_type: res.headers.get('content-type'),
-        bytes: blob.size,
-        downloaded: 'relatorio-clinico-ciclo-a-dois.pdf'
-      });
+      document.getElementById('partner-status-text').textContent = json.paused
+        ? 'Modo Pausa ativo pela titular.'
+        : (Object.keys(json.data || {}).length === 0 ? 'Tudo desligado por padrão (CA02).' : `Visível: ${Object.keys(json.data).join(', ')}`);
     }
 
     async function exportLgpdData() {
-      if (!state.titularToken) {
-        await bootstrapDemoCouple();
-      }
-      const res = await fetch('/api/v1/me/export', {
-        headers: { 'authorization': `Bearer ${state.titularToken}` }
-      });
-      const json = await res.json();
-      logApi('GET /api/v1/me/export (Portabilidade LGPD Art. 18)', res.status, json);
+      if (!state.titularToken) await bootstrapDemoCouple();
+      const res = await fetch('/api/v1/me/export', { headers: { 'authorization': `Bearer ${state.titularToken}` } });
+      logApi('GET /api/v1/me/export', res.status, await res.json());
+    }
+
+    async function downloadClinicalPdf() {
+      if (!state.titularToken) await bootstrapDemoCouple();
+      const res = await fetch('/api/v1/me/export?format=pdf', { headers: { 'authorization': `Bearer ${state.titularToken}` } });
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'relatorio-clinico-ciclo-a-dois.pdf'; a.click();
+      URL.revokeObjectURL(url);
+      logApi('GET /api/v1/me/export?format=pdf', res.status, { bytes: blob.size, downloaded: true });
     }
 
     checkHealth();

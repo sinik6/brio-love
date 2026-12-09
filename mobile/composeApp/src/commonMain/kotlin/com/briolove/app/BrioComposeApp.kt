@@ -1,5 +1,15 @@
 package com.briolove.app
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.briolove.app.screens.CalendarScreen
 import com.briolove.app.screens.CouplePermissionsScreen
@@ -36,6 +47,21 @@ import com.briolove.app.theme.BrioTheme
 import com.briolove.app.ui.BrioNavGlyph
 import com.briolove.app.ui.BrioNavIcon
 
+/** Curva spring estilo iOS (sem overshooting exagerado, resposta tátil fluida). */
+private fun iosSlideTransition(forward: Boolean): ContentTransform {
+    val springSpec = spring<IntOffset>(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessMediumLow,
+    )
+    return if (forward) {
+        (slideInHorizontally(animationSpec = springSpec) { it / 4 } + fadeIn(tween(220))) togetherWith
+            (slideOutHorizontally(animationSpec = springSpec) { -it / 6 } + fadeOut(tween(180)))
+    } else {
+        (slideInHorizontally(animationSpec = springSpec) { -it / 4 } + fadeIn(tween(220))) togetherWith
+            (slideOutHorizontally(animationSpec = springSpec) { it / 6 } + fadeOut(tween(180)))
+    }
+}
+
 @Composable
 fun BrioComposeApp(controller: BrioAppController) {
     BrioTheme(darkTheme = controller.darkThemeEnabled) {
@@ -43,10 +69,16 @@ fun BrioComposeApp(controller: BrioAppController) {
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (!controller.isAuthenticated) {
-                OnboardingScreen(controller)
-            } else {
-                AuthenticatedAppShell(controller)
+            AnimatedContent(
+                targetState = controller.isAuthenticated,
+                transitionSpec = { iosSlideTransition(forward = targetState) },
+                label = "authTransition",
+            ) { authenticated ->
+                if (!authenticated) {
+                    OnboardingScreen(controller)
+                } else {
+                    AuthenticatedAppShell(controller)
+                }
             }
         }
     }
@@ -55,10 +87,11 @@ fun BrioComposeApp(controller: BrioAppController) {
 @Composable
 private fun AuthenticatedAppShell(controller: BrioAppController) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp,
+                color = MaterialTheme.colorScheme.background,
+                tonalElevation = 0.dp,
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                     Row(
@@ -67,7 +100,7 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column {
-                            Text("Ciclo a Dois", style = MaterialTheme.typography.titleMedium)
+                            Text("Ciclo a Dois", style = MaterialTheme.typography.headlineSmall)
                             Text(
                                 text = "${controller.userName.ifEmpty { "Usuária" }} · Fila offline: ${controller.pendingOutboxCount}",
                                 style = MaterialTheme.typography.bodySmall,
@@ -111,7 +144,9 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
             }
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ) {
                 val items = listOf(
                     AppPrimaryTab.TODAY to BrioNavIcon.TODAY_RING,
                     AppPrimaryTab.CALENDAR to BrioNavIcon.CALENDAR_GRID,
@@ -142,12 +177,20 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
         },
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            when (controller.activeTab) {
-                AppPrimaryTab.TODAY -> TodayScreen(controller)
-                AppPrimaryTab.CALENDAR -> CalendarScreen(controller)
-                AppPrimaryTab.DIARY -> DailyLogScreen(controller)
-                AppPrimaryTab.COUPLE -> CouplePermissionsScreen(controller)
-                AppPrimaryTab.MORE -> MoreSectionHost(controller)
+            AnimatedContent(
+                targetState = controller.activeTab,
+                transitionSpec = {
+                    iosSlideTransition(forward = targetState.ordinal >= initialState.ordinal)
+                },
+                label = "tabTransition",
+            ) { tab ->
+                when (tab) {
+                    AppPrimaryTab.TODAY -> TodayScreen(controller)
+                    AppPrimaryTab.CALENDAR -> CalendarScreen(controller)
+                    AppPrimaryTab.DIARY -> DailyLogScreen(controller)
+                    AppPrimaryTab.COUPLE -> CouplePermissionsScreen(controller)
+                    AppPrimaryTab.MORE -> MoreSectionHost(controller)
+                }
             }
         }
     }
@@ -172,10 +215,18 @@ private fun MoreSectionHost(controller: BrioAppController) {
             }
         }
         Box(modifier = Modifier.weight(1f)) {
-            when (controller.activeMoreDestination) {
-                MoreDestination.INTIMACY -> IntimacyScreen(controller)
-                MoreDestination.HORMONES_REPORT -> HormonesAndReportScreen(controller)
-                MoreDestination.PRIVACY_ACCOUNT -> PrivacyAccountScreen(controller)
+            AnimatedContent(
+                targetState = controller.activeMoreDestination,
+                transitionSpec = {
+                    iosSlideTransition(forward = targetState.ordinal >= initialState.ordinal)
+                },
+                label = "moreTransition",
+            ) { dest ->
+                when (dest) {
+                    MoreDestination.INTIMACY -> IntimacyScreen(controller)
+                    MoreDestination.HORMONES_REPORT -> HormonesAndReportScreen(controller)
+                    MoreDestination.PRIVACY_ACCOUNT -> PrivacyAccountScreen(controller)
+                }
             }
         }
     }

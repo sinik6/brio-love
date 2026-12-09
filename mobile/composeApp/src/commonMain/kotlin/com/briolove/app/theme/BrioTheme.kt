@@ -18,37 +18,45 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Paleta autoral mineral/botânica do Ciclo a Dois (WCAG 2.2 AA >= 4.5:1).
- * Evita deliberadamente roxo/lavanda genérico e cremes clichês de template.
+ * Design System Híbrido Aura × Flo (Warm Ivory, Apricot, Amber, Coral, Teal & Editorial Moss).
+ * Mantém contraste WCAG 2.2 AA (>= 4.5:1) para textos e elementos interativos.
  */
 object BrioPalette {
-    val AlabasterPaper = Color(0xFFFAF7F5)
-    val WarmCardSurface = Color(0xFFFFFFFF)
-    val SoftMineralSurface = Color(0xFFF1EAE6)
-    val SubtleBorder = Color(0xFFDFD2CB)
-    val ObsidianPlumInk = Color(0xFF21171D)
-    val MutedWarmInk = Color(0xFF5D4C55)
+    // Light Mode (Aura × Flo Ivory & Apricot)
+    val BgIvory = Color(0xFFFDF8F1)
+    val BgApricot = Color(0xFFF9E8D2)
+    val WarmCard = Color(0xFFFFFFFF)
+    val InkDark = Color(0xFF25221E)
+    val InkMuted = Color(0xFF6B6359) // Escurecido levemente para >= 4.5:1 sobre #FDF8F1
+    val SubtleBorder = Color(0xFFEBDCCB)
 
-    val BotanicalRose = Color(0xFF8E244D)
-    val BotanicalRoseContainer = Color(0xFFFCE8EF)
-    val EstuaryTeal = Color(0xFF17635B)
-    val EstuaryTealContainer = Color(0xFFE0F2EF)
-    val OvulationEmerald = Color(0xFF1A6B41)
-    val OvulationEmeraldContainer = Color(0xFFD9EFE3)
-    val OchreAmber = Color(0xFF94560E)
-    val OchreAmberContainer = Color(0xFFFCF1E1)
+    val AccentAmber = Color(0xFFD88B30)
+    val AccentAmberInk = Color(0xFF915711) // Contraste AA sobre Ivory
+    val AccentCoral = Color(0xFFE86480)
+    val AccentCoralInk = Color(0xFFB32F4D)
+    val AccentCoralSoft = Color(0xFFFDECEF)
+    val AccentTeal = Color(0xFF22B5C4)
+    val AccentTealInk = Color(0xFF0E7682)
+    val AccentTealSoft = Color(0xFFE4F6F8)
+    val BgMoss = Color(0xFF3B3F2D)
+    val BgMossDeep = Color(0xFF26291C)
+
+    // Hormônios
+    val HormoneEstrogen = Color(0xFFEE5A28)
+    val HormoneProgesterone = Color(0xFFD8902E)
+    val HormoneTestosterone = Color(0xFF2B55D4)
     val AlertBrick = Color(0xFFB42318)
 
-    // Dark Mode
-    val NightGround = Color(0xFF161114)
-    val NightCard = Color(0xFF211A1E)
-    val NightSoft = Color(0xFF2C2328)
-    val NightBorder = Color(0xFF3E3138)
-    val NightInk = Color(0xFFF5EDF1)
-    val NightMuted = Color(0xFFC6B5BE)
-    val NightRose = Color(0xFFF28FB3)
-    val NightTeal = Color(0xFF6AD0C5)
-    val NightAmber = Color(0xFFF0B873)
+    // Dark Mode (Editorial Moss & Studio Dark)
+    val StudioBg = Color(0xFF121211)
+    val StudioPanel = Color(0xFF191817)
+    val StudioSurface = Color(0xFF201F1D)
+    val StudioBorder = Color(0xFF2E2B27)
+    val StudioText = Color(0xFFF2EFE9)
+    val StudioTextMuted = Color(0xFFA8A298)
+    val NightAmber = Color(0xFFF0AD59)
+    val NightCoral = Color(0xFFF5829A)
+    val NightTeal = Color(0xFF56D4E0)
 }
 
 @Immutable
@@ -62,81 +70,87 @@ data class BrioSemanticColors(
     val pmsAccent: Color,
     val pmsContainer: Color,
     val subtleBorder: Color,
+    val ambientGlowCenter: Color,
+    val mossCard: Color,
+    val mossCardText: Color,
 )
 
 val LocalBrioColors = staticCompositionLocalOf {
     BrioSemanticColors(
-        menstrualAccent = BrioPalette.BotanicalRose,
-        menstrualContainer = BrioPalette.BotanicalRoseContainer,
-        fertileAccent = BrioPalette.EstuaryTeal,
-        fertileContainer = BrioPalette.EstuaryTealContainer,
-        ovulationAccent = BrioPalette.OvulationEmerald,
-        ovulationContainer = BrioPalette.OvulationEmeraldContainer,
-        pmsAccent = BrioPalette.OchreAmber,
-        pmsContainer = BrioPalette.OchreAmberContainer,
+        menstrualAccent = BrioPalette.AccentCoralInk,
+        menstrualContainer = BrioPalette.AccentCoralSoft,
+        fertileAccent = BrioPalette.AccentTealInk,
+        fertileContainer = BrioPalette.AccentTealSoft,
+        ovulationAccent = BrioPalette.BgMoss,
+        ovulationContainer = BrioPalette.BgApricot,
+        pmsAccent = BrioPalette.AccentAmberInk,
+        pmsContainer = BrioPalette.BgApricot,
         subtleBorder = BrioPalette.SubtleBorder,
+        ambientGlowCenter = Color(0xFFF2C692),
+        mossCard = BrioPalette.BgMoss,
+        mossCardText = BrioPalette.BgIvory,
     )
 }
 
 private val LightScheme = lightColorScheme(
-    primary = BrioPalette.BotanicalRose,
+    primary = BrioPalette.AccentAmberInk,
     onPrimary = Color.White,
-    primaryContainer = BrioPalette.BotanicalRoseContainer,
-    onPrimaryContainer = BrioPalette.ObsidianPlumInk,
-    secondary = BrioPalette.EstuaryTeal,
+    primaryContainer = BrioPalette.BgApricot,
+    onPrimaryContainer = BrioPalette.InkDark,
+    secondary = BrioPalette.AccentTealInk,
     onSecondary = Color.White,
-    secondaryContainer = BrioPalette.EstuaryTealContainer,
-    onSecondaryContainer = BrioPalette.ObsidianPlumInk,
-    tertiary = BrioPalette.OchreAmber,
+    secondaryContainer = BrioPalette.AccentTealSoft,
+    onSecondaryContainer = BrioPalette.InkDark,
+    tertiary = BrioPalette.AccentCoralInk,
     onTertiary = Color.White,
-    tertiaryContainer = BrioPalette.OchreAmberContainer,
-    onTertiaryContainer = BrioPalette.ObsidianPlumInk,
-    background = BrioPalette.AlabasterPaper,
-    onBackground = BrioPalette.ObsidianPlumInk,
-    surface = BrioPalette.WarmCardSurface,
-    onSurface = BrioPalette.ObsidianPlumInk,
-    surfaceVariant = BrioPalette.SoftMineralSurface,
-    onSurfaceVariant = BrioPalette.MutedWarmInk,
+    tertiaryContainer = BrioPalette.AccentCoralSoft,
+    onTertiaryContainer = BrioPalette.InkDark,
+    background = BrioPalette.BgIvory,
+    onBackground = BrioPalette.InkDark,
+    surface = BrioPalette.WarmCard,
+    onSurface = BrioPalette.InkDark,
+    surfaceVariant = BrioPalette.BgApricot,
+    onSurfaceVariant = BrioPalette.InkMuted,
     outline = BrioPalette.SubtleBorder,
     error = BrioPalette.AlertBrick,
     onError = Color.White,
 )
 
 private val DarkScheme = darkColorScheme(
-    primary = BrioPalette.NightRose,
-    onPrimary = BrioPalette.NightGround,
-    primaryContainer = Color(0xFF4C192E),
-    onPrimaryContainer = BrioPalette.NightInk,
+    primary = BrioPalette.NightAmber,
+    onPrimary = BrioPalette.StudioBg,
+    primaryContainer = BrioPalette.BgMoss,
+    onPrimaryContainer = BrioPalette.StudioText,
     secondary = BrioPalette.NightTeal,
-    onSecondary = BrioPalette.NightGround,
-    secondaryContainer = Color(0xFF123F3A),
-    onSecondaryContainer = BrioPalette.NightInk,
-    tertiary = BrioPalette.NightAmber,
-    onTertiary = BrioPalette.NightGround,
-    tertiaryContainer = Color(0xFF4A2E0B),
-    onTertiaryContainer = BrioPalette.NightInk,
-    background = BrioPalette.NightGround,
-    onBackground = BrioPalette.NightInk,
-    surface = BrioPalette.NightCard,
-    onSurface = BrioPalette.NightInk,
-    surfaceVariant = BrioPalette.NightSoft,
-    onSurfaceVariant = BrioPalette.NightMuted,
-    outline = BrioPalette.NightBorder,
+    onSecondary = BrioPalette.StudioBg,
+    secondaryContainer = Color(0xFF14383D),
+    onSecondaryContainer = BrioPalette.StudioText,
+    tertiary = BrioPalette.NightCoral,
+    onTertiary = BrioPalette.StudioBg,
+    tertiaryContainer = Color(0xFF471E28),
+    onTertiaryContainer = BrioPalette.StudioText,
+    background = BrioPalette.StudioBg,
+    onBackground = BrioPalette.StudioText,
+    surface = BrioPalette.StudioPanel,
+    onSurface = BrioPalette.StudioText,
+    surfaceVariant = BrioPalette.StudioSurface,
+    onSurfaceVariant = BrioPalette.StudioTextMuted,
+    outline = BrioPalette.StudioBorder,
     error = Color(0xFFF97066),
-    onError = BrioPalette.NightGround,
+    onError = BrioPalette.StudioBg,
 )
 
 private val BrioTypography = Typography(
     headlineMedium = TextStyle(
         fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp,
-        lineHeight = 33.sp,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
     ),
     headlineSmall = TextStyle(
         fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 21.sp,
+        fontSize = 22.sp,
         lineHeight = 28.sp,
     ),
     titleMedium = TextStyle(
@@ -154,20 +168,20 @@ private val BrioTypography = Typography(
     bodyLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
+        fontSize = 15.5.sp,
+        lineHeight = 23.sp,
     ),
     bodyMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
-        lineHeight = 21.sp,
+        lineHeight = 20.sp,
     ),
     bodySmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        lineHeight = 18.sp,
+        lineHeight = 17.sp,
     ),
     labelLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -178,9 +192,9 @@ private val BrioTypography = Typography(
 )
 
 private val BrioShapes = Shapes(
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(28.dp),
 )
 
 @Composable
@@ -190,27 +204,33 @@ fun BrioTheme(
 ) {
     val semantic = if (darkTheme) {
         BrioSemanticColors(
-            menstrualAccent = BrioPalette.NightRose,
-            menstrualContainer = Color(0xFF3E1828),
+            menstrualAccent = BrioPalette.NightCoral,
+            menstrualContainer = Color(0xFF3E1C24),
             fertileAccent = BrioPalette.NightTeal,
-            fertileContainer = Color(0xFF143834),
-            ovulationAccent = Color(0xFF7BE0A8),
-            ovulationContainer = Color(0xFF143B26),
+            fertileContainer = Color(0xFF14353A),
+            ovulationAccent = BrioPalette.NightAmber,
+            ovulationContainer = BrioPalette.BgMoss,
             pmsAccent = BrioPalette.NightAmber,
-            pmsContainer = Color(0xFF3E2910),
-            subtleBorder = BrioPalette.NightBorder,
+            pmsContainer = Color(0xFF362815),
+            subtleBorder = BrioPalette.StudioBorder,
+            ambientGlowCenter = Color(0xFF4A3620),
+            mossCard = BrioPalette.BgMossDeep,
+            mossCardText = BrioPalette.StudioText,
         )
     } else {
         BrioSemanticColors(
-            menstrualAccent = BrioPalette.BotanicalRose,
-            menstrualContainer = BrioPalette.BotanicalRoseContainer,
-            fertileAccent = BrioPalette.EstuaryTeal,
-            fertileContainer = BrioPalette.EstuaryTealContainer,
-            ovulationAccent = BrioPalette.OvulationEmerald,
-            ovulationContainer = BrioPalette.OvulationEmeraldContainer,
-            pmsAccent = BrioPalette.OchreAmber,
-            pmsContainer = BrioPalette.OchreAmberContainer,
+            menstrualAccent = BrioPalette.AccentCoralInk,
+            menstrualContainer = BrioPalette.AccentCoralSoft,
+            fertileAccent = BrioPalette.AccentTealInk,
+            fertileContainer = BrioPalette.AccentTealSoft,
+            ovulationAccent = BrioPalette.BgMoss,
+            ovulationContainer = BrioPalette.BgApricot,
+            pmsAccent = BrioPalette.AccentAmberInk,
+            pmsContainer = BrioPalette.BgApricot,
             subtleBorder = BrioPalette.SubtleBorder,
+            ambientGlowCenter = Color(0xFFF2C692),
+            mossCard = BrioPalette.BgMoss,
+            mossCardText = BrioPalette.BgIvory,
         )
     }
 
