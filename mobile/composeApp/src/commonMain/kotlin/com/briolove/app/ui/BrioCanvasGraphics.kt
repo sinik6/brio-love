@@ -1,9 +1,16 @@
 package com.briolove.app.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,14 +69,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.LocalBrioColors
+import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.shared.cycle.BrioGlyphKey
 import com.briolove.shared.cycle.CalendarDayCell
 import com.briolove.shared.cycle.CalendarDayMarker
 import com.briolove.shared.cycle.ClinicalCycleTaxonomy
+import com.briolove.shared.cycle.MoodOptionSpec
+import com.briolove.shared.cycle.SymptomOptionSpec
 import com.briolove.shared.hormones.TypicalHormonePoint
 import com.briolove.shared.prediction.CyclePhase
+import kotlinx.datetime.LocalDate
 import kotlin.math.PI
 
 enum class BrioNavIcon {
@@ -572,6 +584,7 @@ fun CalendarMarkerGlyph(
 fun FloWeekStrip(
     weekCells: List<CalendarDayCell>,
     onSelectCell: (CalendarDayCell) -> Unit,
+    selectedDate: LocalDate? = null,
     modifier: Modifier = Modifier,
 ) {
     val dayLetters = listOf("S", "T", "Q", "Q", "S", "S", "D")
@@ -588,11 +601,12 @@ fun FloWeekStrip(
                 CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers ||
                     CalendarDayMarker.PREDICTED_MENSTRUATION in cell.markers
                 )
+            val isOvulation = cell != null && CalendarDayMarker.ESTIMATED_OVULATION in cell.markers
             val isFertile = cell != null && (
-                CalendarDayMarker.FERTILE_WINDOW in cell.markers ||
-                    CalendarDayMarker.ESTIMATED_OVULATION in cell.markers
+                CalendarDayMarker.FERTILE_WINDOW in cell.markers || isOvulation
                 )
-            val isToday = cell?.isToday == true
+            val fertileRingColor = if (isOvulation) BrioPalette.PhaseOvulatory else BrioPalette.PhaseFertile
+            val isToday = if (selectedDate != null) cell?.date == selectedDate else cell?.isToday == true
             val interaction = remember { MutableInteractionSource() }
 
             Column(
@@ -643,7 +657,7 @@ fun FloWeekStrip(
                     if (isFertile) {
                         Canvas(modifier = Modifier.size(30.dp)) {
                             drawCircle(
-                                color = BrioPalette.AccentTeal,
+                                color = fertileRingColor,
                                 style = Stroke(
                                     width = 1.6.dp.toPx(),
                                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.4f, 3.4f), 0f),
@@ -658,9 +672,10 @@ fun FloWeekStrip(
                         lineHeight = 16.sp,
                         fontWeight = if (isToday || isFertile || isMenstrual) FontWeight.Bold else FontWeight.SemiBold,
                         color = when {
-                            isToday -> BrioPalette.AccentAmber
-                            isFertile -> BrioPalette.AccentTeal
-                            isMenstrual -> BrioPalette.AccentCoral
+                            isToday -> BrioPalette.PhaseFollicular
+                            isOvulation -> BrioPalette.PhaseOvulatory
+                            isFertile -> BrioPalette.PhaseFertile
+                            isMenstrual -> BrioPalette.PhaseMenstrual
                             else -> BrioPalette.InkDark
                         },
                     )
@@ -700,10 +715,32 @@ fun EditorialAuraWaveHero(
     modifier: Modifier = Modifier,
 ) {
     val serif = LocalBrioSerif.current
-    val animatedPct by animateFloatAsState(
-        targetValue = progress.coerceIn(0.02f, 1f),
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-        label = "auraWavePct",
+    val targetPct = progress.coerceIn(0.02f, 1f)
+    val heroEnterAnim = remember { Animatable(0f) }
+    val animatedPctAnim = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        heroEnterAnim.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+        )
+    }
+    LaunchedEffect(targetPct) {
+        animatedPctAnim.animateTo(
+            targetValue = targetPct,
+            animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+        )
+    }
+    val heroEnter = heroEnterAnim.value
+    val animatedPct = animatedPctAnim.value
+    val infiniteTransition = rememberInfiniteTransition(label = "auraWaveBreath")
+    val breath by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "breath",
     )
 
     Column(
@@ -712,83 +749,206 @@ fun EditorialAuraWaveHero(
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp),
     ) {
-        Text(
-            text = title,
-            fontFamily = serif,
-            fontSize = 36.sp,
-            lineHeight = 38.sp,
-            letterSpacing = (-0.36).sp,
-            fontWeight = FontWeight.SemiBold,
-            color = accent,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
-        Text(
-            text = subtitle,
-            fontFamily = LocalBrioUi.current,
-            fontSize = 11.5.sp,
-            lineHeight = 15.sp,
-            fontWeight = FontWeight.Medium,
-            color = BrioPalette.InkMuted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 3.dp),
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.graphicsLayer {
+                alpha = heroEnter
+                translationY = (1f - heroEnter) * 10.dp.toPx()
+            },
+        ) {
+            Text(
+                text = title,
+                fontFamily = serif,
+                fontSize = 36.sp,
+                lineHeight = 38.sp,
+                letterSpacing = (-0.36).sp,
+                fontWeight = FontWeight.SemiBold,
+                color = accent,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+            Text(
+                text = subtitle,
+                fontFamily = LocalBrioUi.current,
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.Medium,
+                color = BrioPalette.InkMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 3.dp),
+            )
+        }
 
-        // SVG 264x36: M18 22 Q 82 6, 138 18 T 246 14
+        // Curva orgânica abstrata e autêntica (ribbons harmônicos + nodos de fase + pérola solar)
         Canvas(
             modifier = Modifier
                 .padding(top = 10.dp, bottom = 8.dp)
-                .width(264.dp)
-                .height(36.dp)
-                .semantics { contentDescription = "Onda de progresso do ciclo" },
+                .width(288.dp)
+                .height(58.dp)
+                .semantics { contentDescription = "Curva abstrata de progresso da fase do ciclo" },
         ) {
-            val u = size.width / 264f
-            val v = size.height / 36f
-            val path = Path().apply {
-                moveTo(18f * u, 22f * v)
-                quadraticTo(82f * u, 6f * v, 138f * u, 18f * v)
-                quadraticTo(194f * u, 30f * v, 246f * u, 14f * v)
+            val w = size.width
+            val h = size.height
+            val padX = 16.dp.toPx()
+            val spanX = w - padX * 2f
+
+            fun px(t: Float) = padX + spanX * t
+            fun py(n: Float) = h * n
+
+            // Trajetória principal assimétrica (fluxo orgânico de maré hormonal)
+            val mainPath = Path().apply {
+                moveTo(px(0f), py(0.64f))
+                cubicTo(
+                    px(0.16f), py(0.18f),
+                    px(0.32f), py(0.24f),
+                    px(0.46f), py(0.52f),
+                )
+                cubicTo(
+                    px(0.62f), py(0.84f),
+                    px(0.80f), py(0.66f),
+                    px(1f), py(0.26f),
+                )
             }
 
-            // Trilha inativa #EFE1CE, 5dp
-            drawPath(
-                path = path,
-                color = BrioPalette.WaveTrack,
-                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round),
-            )
+            // Filamento harmônico superior (eco etéreo com respiração contínua)
+            val sway = (breath - 0.5f) * 0.06f
+            val upperEcho = Path().apply {
+                moveTo(px(0.02f), py(0.42f + sway))
+                cubicTo(
+                    px(0.22f), py(0.76f - sway),
+                    px(0.44f), py(0.14f + sway),
+                    px(0.68f), py(0.40f - sway),
+                )
+                cubicTo(
+                    px(0.84f), py(0.58f + sway),
+                    px(0.92f), py(0.20f - sway),
+                    px(0.98f), py(0.36f + sway),
+                )
+            }
+
+            // Filamento harmônico inferior (contraponto orgânico)
+            val lowerEcho = Path().apply {
+                moveTo(px(0.04f), py(0.76f - sway))
+                cubicTo(
+                    px(0.26f), py(0.42f + sway),
+                    px(0.52f), py(0.88f - sway),
+                    px(0.74f), py(0.50f + sway),
+                )
+                cubicTo(
+                    px(0.86f), py(0.30f - sway),
+                    px(0.94f), py(0.54f + sway),
+                    px(0.99f), py(0.46f - sway),
+                )
+            }
 
             val measure = PathMeasure()
-            measure.setPath(path, false)
+            measure.setPath(mainPath, false)
             val length = measure.length
             val stop = (length * animatedPct).coerceIn(0f, length)
+            val thumb = measure.getPosition(stop)
+
+            // Aura difusa atrás do ponto atual (pulsa suavemente)
+            val auraRadius = (24f + breath * 8f).dp.toPx()
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(accent.copy(alpha = 0.18f + breath * 0.08f), Color(0x14E08C79), Color.Transparent),
+                    center = thumb,
+                    radius = auraRadius,
+                ),
+                radius = auraRadius,
+                center = thumb,
+            )
+
+            // Filamentos harmônicos translúcidos (desenrolam suavemente na entrada)
+            val upperMeasure = PathMeasure().apply { setPath(upperEcho, false) }
+            val drawnUpper = Path()
+            upperMeasure.getSegment(0f, upperMeasure.length * heroEnter, drawnUpper, true)
+            drawPath(
+                path = drawnUpper,
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        BrioPalette.WaveTrack.copy(alpha = 0.45f),
+                        accent.copy(alpha = 0.24f),
+                        BrioPalette.WaveTrack.copy(alpha = 0.35f),
+                    ),
+                ),
+                style = Stroke(width = 1.15.dp.toPx(), cap = StrokeCap.Round),
+            )
+            val lowerMeasure = PathMeasure().apply { setPath(lowerEcho, false) }
+            val drawnLower = Path()
+            lowerMeasure.getSegment(0f, lowerMeasure.length * heroEnter, drawnLower, true)
+            drawPath(
+                path = drawnLower,
+                color = BrioPalette.WaveTrack.copy(alpha = 0.72f),
+                style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round),
+            )
+
+            // Trilha base refinada (desenrola suavemente na entrada)
+            val drawnTrack = Path()
+            measure.getSegment(0f, length * heroEnter, drawnTrack, true)
+            drawPath(
+                path = drawnTrack,
+                color = BrioPalette.WaveTrack,
+                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
+            )
+
+            // 4 marcos sutis de fase ao longo da curva
+            listOf(0.0f, 0.28f, 0.54f, 0.80f).forEach { frac ->
+                val anchor = measure.getPosition(length * frac)
+                val passed = length * frac <= stop
+                drawCircle(
+                    color = if (passed) accent.copy(alpha = 0.55f) else BrioPalette.WaveTrack,
+                    radius = 2.2.dp.toPx(),
+                    center = anchor,
+                )
+            }
+
+            // Segmento ativo com gradiente orgânico e filamento de brilho interno
             if (stop > 0.5f) {
                 val active = Path()
                 measure.getSegment(0f, stop, active, true)
                 drawPath(
                     path = active,
-                    color = accent,
-                    style = Stroke(width = 5.2.dp.toPx(), cap = StrokeCap.Round),
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            accent.copy(alpha = 0.58f),
+                            accent,
+                            Color(0xFFE5A44E),
+                        ),
+                    ),
+                    style = Stroke(width = 4.6.dp.toPx(), cap = StrokeCap.Round),
+                )
+                drawPath(
+                    path = active,
+                    color = Color.White.copy(alpha = 0.40f),
+                    style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
 
-            val thumb = measure.getPosition(stop)
-            // drop-shadow(0 3px 8px rgba(138,102,58,0.22))
+            // Pérola celestial (thumb)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x388A663A), Color.Transparent),
+                    colors = listOf(Color(0x3D8A663A), Color.Transparent),
                     center = Offset(thumb.x, thumb.y + 2.5.dp.toPx()),
-                    radius = 16.dp.toPx(),
+                    radius = 17.dp.toPx(),
                 ),
-                radius = 16.dp.toPx(),
+                radius = 17.dp.toPx(),
                 center = Offset(thumb.x, thumb.y + 2.5.dp.toPx()),
             )
-            drawCircle(color = Color.White, radius = 10.dp.toPx(), center = thumb)
+            drawCircle(
+                color = accent.copy(alpha = 0.36f),
+                radius = 12.dp.toPx(),
+                center = thumb,
+                style = Stroke(width = 1.1.dp.toPx()),
+            )
+            drawCircle(color = Color.White, radius = 8.dp.toPx(), center = thumb)
             drawCircle(
                 color = accent,
-                radius = 10.dp.toPx(),
+                radius = 8.dp.toPx(),
                 center = thumb,
                 style = Stroke(width = 2.dp.toPx()),
             )
+            drawCircle(color = accent, radius = 2.4.dp.toPx(), center = thumb)
         }
 
         // CTA pill — CSS .hero-cta-pill
@@ -1000,6 +1160,7 @@ fun BotanicalTips4x3Grid(
     modifier: Modifier = Modifier,
 ) {
     val ui = LocalBrioUi.current
+    val phaseColors = LocalBrioPhaseColors.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.fillMaxWidth(),
@@ -1056,21 +1217,18 @@ fun BotanicalTips4x3Grid(
                                 .then(
                                     when {
                                         isAmber -> Modifier
-                                            .shadow(
-                                                elevation = 6.dp,
-                                                shape = CircleShape,
-                                                ambientColor = BrioPalette.TipAmberShadow,
-                                                spotColor = BrioPalette.TipAmberShadow,
-                                            )
-                                            .background(BrioPalette.AccentAmber, CircleShape)
-                                        isHalo -> Modifier.background(BrioPalette.TipHaloBg, CircleShape)
+                                            .background(phaseColors.softAccent.copy(alpha = 0.14f), CircleShape)
+                                            .border(1.dp, phaseColors.softAccent.copy(alpha = 0.34f), CircleShape)
+                                        isHalo -> Modifier
+                                            .background(phaseColors.container.copy(alpha = 0.72f), CircleShape)
+                                            .border(1.dp, phaseColors.softAccent.copy(alpha = 0.20f), CircleShape)
                                         else -> Modifier
                                     },
                                 ),
                         ) {
                             AuraTipGlyph(
                                 id = item.id,
-                                tint = if (isAmber) Color.White else BrioPalette.InkDark,
+                                tint = if (isAmber) phaseColors.ink else BrioPalette.InkDark,
                                 size = 20.dp,
                             )
                         }
@@ -1079,12 +1237,641 @@ fun BotanicalTips4x3Grid(
                             fontFamily = ui,
                             fontSize = 10.sp,
                             lineHeight = 11.5.sp,
-                            fontWeight = if (isAmber) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isAmber) BrioPalette.AccentAmber else BrioPalette.InkMuted,
+                            fontWeight = if (isAmber) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (isAmber) phaseColors.ink else BrioPalette.InkMuted,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Ícone de emoji/expressão de humor em traço fino editorial (1.4dp, 24×24 normalizado),
+ * no mesmo estilo visual dos ícones de dicas (`AuraTipGlyph`).
+ */
+@Composable
+fun AuraMoodEmojiGlyph(
+    moodKey: String,
+    tint: Color,
+    size: Dp = 20.dp,
+) {
+    Canvas(modifier = Modifier.size(size)) {
+        val w = size.toPx()
+        val h = size.toPx()
+        val stroke = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        fun x(v: Float) = w * (v / 24f)
+        fun y(v: Float) = h * (v / 24f)
+
+        // Contorno circular suave do rosto
+        drawCircle(
+            color = tint,
+            radius = x(9.2f),
+            center = Offset(x(12f), y(12f)),
+            style = stroke,
+        )
+
+        when (moodKey) {
+            "calma" -> {
+                // Olhos fechados serenos + sorriso leve
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.4f), y(10.5f)); quadraticTo(x(9f), y(12f), x(10.5f), y(10.5f))
+                        moveTo(x(13.5f), y(10.5f)); quadraticTo(x(15f), y(12f), x(16.6f), y(10.5f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+                drawPath(
+                    Path().apply { moveTo(x(9.2f), y(15.2f)); quadraticTo(x(12f), y(17.2f), x(14.8f), y(15.2f)) },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "feliz" -> {
+                // Olhos alegres em arco + sorriso amplo
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.5f), y(10.8f)); quadraticTo(x(9f), y(8.8f), x(10.5f), y(10.8f))
+                        moveTo(x(13.5f), y(10.8f)); quadraticTo(x(15f), y(8.8f), x(16.5f), y(10.8f))
+                        moveTo(x(8f), y(14.5f)); quadraticTo(x(12f), y(18.2f), x(16f), y(14.5f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "sociavel" -> {
+                // Olhos abertos alegres + sorriso aberto em D
+                drawCircle(tint, radius = x(0.95f), center = Offset(x(9f), y(10.2f)))
+                drawCircle(tint, radius = x(0.95f), center = Offset(x(15f), y(10.2f)))
+                drawPath(
+                    Path().apply {
+                        moveTo(x(8.2f), y(14.2f))
+                        lineTo(x(15.8f), y(14.2f))
+                        quadraticTo(x(12f), y(19f), x(8.2f), y(14.2f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "grata" -> {
+                // Coraçõezinhos nos olhos + sorriso sereno
+                drawPath(
+                    Path().apply {
+                        moveTo(x(9f), y(11.4f))
+                        cubicTo(x(7.5f), y(10.2f), x(7.7f), y(8.6f), x(9f), y(9.6f))
+                        cubicTo(x(10.3f), y(8.6f), x(10.5f), y(10.2f), x(9f), y(11.4f))
+                        moveTo(x(15f), y(11.4f))
+                        cubicTo(x(13.5f), y(10.2f), x(13.7f), y(8.6f), x(15f), y(9.6f))
+                        cubicTo(x(16.3f), y(8.6f), x(16.5f), y(10.2f), x(15f), y(11.4f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+                drawPath(
+                    Path().apply { moveTo(x(8.8f), y(15f)); quadraticTo(x(12f), y(17.6f), x(15.2f), y(15f)) },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "carente" -> {
+                // Olhos ternos + coraçãozinho flutuante na bochecha + sorriso suave
+                drawCircle(tint, radius = x(0.95f), center = Offset(x(8.8f), y(10.2f)))
+                drawCircle(tint, radius = x(0.95f), center = Offset(x(15.2f), y(10.2f)))
+                drawPath(
+                    Path().apply {
+                        moveTo(x(9.2f), y(14.8f)); quadraticTo(x(12f), y(16.8f), x(14.8f), y(14.8f))
+                        moveTo(x(17.2f), y(14.6f))
+                        cubicTo(x(16.3f), y(13.8f), x(16.4f), y(12.8f), x(17.2f), y(13.4f))
+                        cubicTo(x(18f), y(12.8f), x(18.1f), y(13.8f), x(17.2f), y(14.6f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "confiante" -> {
+                // Óculos escuros estilosos + meio sorriso
+                drawPath(
+                    Path().apply {
+                        moveTo(x(6.8f), y(9.5f)); lineTo(x(10.8f), y(9.5f)); lineTo(x(10.4f), y(12f)); lineTo(x(7.2f), y(12f)); close()
+                        moveTo(x(13.2f), y(9.5f)); lineTo(x(17.2f), y(9.5f)); lineTo(x(16.8f), y(12f)); lineTo(x(13.6f), y(12f)); close()
+                        moveTo(x(10.8f), y(10.1f)); lineTo(x(13.2f), y(10.1f))
+                        moveTo(x(9f), y(15.4f)); quadraticTo(x(12.5f), y(17f), x(15.2f), y(14.3f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "focada" -> {
+                // Sobrancelhas retas concentradas + boca reta firme
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.2f), y(9.2f)); lineTo(x(10.8f), y(9.6f))
+                        moveTo(x(16.8f), y(9.2f)); lineTo(x(13.2f), y(9.6f))
+                        moveTo(x(9.4f), y(15.4f)); lineTo(x(14.6f), y(15.4f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+                drawCircle(tint, radius = x(0.9f), center = Offset(x(9f), y(11.3f)))
+                drawCircle(tint, radius = x(0.9f), center = Offset(x(15f), y(11.3f)))
+            }
+            "energizada" -> {
+                // Estrelinhas nos olhos + sorriso radiante
+                drawPath(
+                    Path().apply {
+                        moveTo(x(9f), y(8.4f)); lineTo(x(9f), y(11.6f))
+                        moveTo(x(7.4f), y(10f)); lineTo(x(10.6f), y(10f))
+                        moveTo(x(15f), y(8.4f)); lineTo(x(15f), y(11.6f))
+                        moveTo(x(13.4f), y(10f)); lineTo(x(16.6f), y(10f))
+                        moveTo(x(8.2f), y(14.4f)); quadraticTo(x(12f), y(18f), x(15.8f), y(14.4f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "criativa" -> {
+                // Piscadinha inspirada + brilho na lateral + sorriso leve
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.4f), y(10.2f)); quadraticTo(x(9f), y(8.6f), x(10.6f), y(10.2f))
+                        moveTo(x(9f), y(14.8f)); quadraticTo(x(12f), y(17.2f), x(15f), y(14.8f))
+                        moveTo(x(17.5f), y(6.2f)); lineTo(x(17.5f), y(8.4f))
+                        moveTo(x(16.4f), y(7.3f)); lineTo(x(18.6f), y(7.3f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+                drawCircle(tint, radius = x(0.95f), center = Offset(x(15f), y(10.3f)))
+            }
+            "empolgada" -> {
+                // Olhos em arco para cima + boca aberta animada
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.4f), y(10.6f)); quadraticTo(x(9f), y(8.2f), x(10.6f), y(10.6f))
+                        moveTo(x(13.4f), y(10.6f)); quadraticTo(x(15f), y(8.2f), x(16.6f), y(10.6f))
+                        moveTo(x(8.6f), y(14f)); lineTo(x(15.4f), y(14f))
+                        quadraticTo(x(12f), y(18.8f), x(8.6f), y(14f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "sensivel" -> {
+                // Olhos grandes suaves + gotinha de emoção + boca delicada
+                drawCircle(tint, radius = x(1f), center = Offset(x(9f), y(10.4f)))
+                drawCircle(tint, radius = x(1f), center = Offset(x(15f), y(10.4f)))
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.4f), y(8.4f)); quadraticTo(x(8.8f), y(7.6f), x(10.2f), y(8.2f))
+                        moveTo(x(16.6f), y(8.4f)); quadraticTo(x(15.2f), y(7.6f), x(13.8f), y(8.2f))
+                        moveTo(x(9.4f), y(16f)); quadraticTo(x(12f), y(14.6f), x(14.6f), y(16f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "emotiva" -> {
+                // Olhos marejados (círculo com brilho) + lágrimazinha + sorriso emocionado
+                drawCircle(tint, radius = x(1.2f), center = Offset(x(9f), y(10.2f)), style = stroke)
+                drawCircle(tint, radius = x(1.2f), center = Offset(x(15f), y(10.2f)), style = stroke)
+                drawPath(
+                    Path().apply {
+                        moveTo(x(15.8f), y(12.2f)); lineTo(x(16.2f), y(13.8f))
+                        moveTo(x(9.2f), y(15f)); quadraticTo(x(12f), y(16.8f), x(14.8f), y(15f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "vulneravel" -> {
+                // Olhos baixos + sobrancelhas caídas + boca pequena curvada
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.4f), y(10.4f)); quadraticTo(x(9f), y(11.6f), x(10.4f), y(10.4f))
+                        moveTo(x(13.6f), y(10.4f)); quadraticTo(x(15f), y(11.6f), x(16.6f), y(10.4f))
+                        moveTo(x(9.8f), y(15.8f)); quadraticTo(x(12f), y(14.4f), x(14.2f), y(15.8f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "introspectiva" -> {
+                // Olhar para cima pensativo + mãozinha/traço no queixo
+                drawCircle(tint, radius = x(0.95f), center = Offset(x(9.4f), y(9.6f)))
+                drawCircle(tint, radius = x(0.95f), center = Offset(x(15.2f), y(9.6f)))
+                drawPath(
+                    Path().apply {
+                        moveTo(x(9.4f), y(15.2f)); quadraticTo(x(12f), y(15.6f), x(14.4f), y(14.8f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "nostalgica" -> {
+                // Olhos suaves inclinados + meio sorriso melancólico
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.5f), y(10.2f)); quadraticTo(x(9f), y(9.4f), x(10.4f), y(10.2f))
+                        moveTo(x(13.6f), y(10.2f)); quadraticTo(x(15f), y(9.4f), x(16.5f), y(10.2f))
+                        moveTo(x(9.2f), y(15.4f)); quadraticTo(x(12f), y(16.4f), x(14.6f), y(14.8f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "irritada" -> {
+                // Sobrancelhas franzidas + boca tensa invertida
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.4f), y(8.4f)); lineTo(x(10.6f), y(9.8f))
+                        moveTo(x(16.6f), y(8.4f)); lineTo(x(13.4f), y(9.8f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+                drawCircle(tint, radius = x(0.85f), center = Offset(x(9f), y(11.3f)))
+                drawCircle(tint, radius = x(0.85f), center = Offset(x(15f), y(11.3f)))
+                drawPath(
+                    Path().apply { moveTo(x(9f), y(16.2f)); quadraticTo(x(12f), y(14.5f), x(15f), y(16.2f)) },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "impaciente" -> {
+                // Sobrancelhas inclinadas + sopro de ar lateral
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.4f), y(8.8f)); lineTo(x(10.6f), y(9.8f))
+                        moveTo(x(16.6f), y(8.8f)); lineTo(x(13.4f), y(9.8f))
+                        moveTo(x(10f), y(15.4f)); lineTo(x(14.6f), y(15.4f))
+                        moveTo(x(15.2f), y(15.4f)); quadraticTo(x(17f), y(15.2f), x(17.8f), y(14.2f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+                drawCircle(tint, radius = x(0.85f), center = Offset(x(9f), y(11.2f)))
+                drawCircle(tint, radius = x(0.85f), center = Offset(x(15f), y(11.2f)))
+            }
+            "ansiosa" -> {
+                // Olhos arregalados + boca ondulada + gotinha de suor
+                drawCircle(tint, radius = x(1.2f), center = Offset(x(8.8f), y(10.2f)), style = stroke)
+                drawCircle(tint, radius = x(1.2f), center = Offset(x(15.2f), y(10.2f)), style = stroke)
+                drawPath(
+                    Path().apply {
+                        moveTo(x(8f), y(15.6f))
+                        quadraticTo(x(9.5f), y(14.4f), x(11f), y(15.6f))
+                        quadraticTo(x(12.5f), y(16.8f), x(14f), y(15.6f))
+                        quadraticTo(x(15f), y(14.8f), x(16f), y(15.6f))
+                        moveTo(x(17.6f), y(7.6f)); lineTo(x(18.2f), y(9.4f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "sobrecarregada" -> {
+                // Olhos em X / tontura + boca em O
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.8f), y(9.2f)); lineTo(x(10.2f), y(11.6f))
+                        moveTo(x(10.2f), y(9.2f)); lineTo(x(7.8f), y(11.6f))
+                        moveTo(x(13.8f), y(9.2f)); lineTo(x(16.2f), y(11.6f))
+                        moveTo(x(16.2f), y(9.2f)); lineTo(x(13.8f), y(11.6f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+                drawCircle(tint, radius = x(1.5f), center = Offset(x(12f), y(15.6f)), style = stroke)
+            }
+            "triste" -> {
+                // Olhos caídos + lágrima + arco invertido
+                drawCircle(tint, radius = x(0.9f), center = Offset(x(9f), y(10.8f)))
+                drawCircle(tint, radius = x(0.9f), center = Offset(x(15f), y(10.8f)))
+                drawPath(
+                    Path().apply {
+                        moveTo(x(8.6f), y(12.2f)); lineTo(x(8.4f), y(13.9f))
+                        moveTo(x(8.8f), y(16.4f)); quadraticTo(x(12f), y(13.8f), x(15.2f), y(16.4f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            else -> {
+                // Desmotivada: olhos semicerrados retos + boca reta caída
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.5f), y(10.5f)); lineTo(x(10.5f), y(10.5f))
+                        moveTo(x(13.5f), y(10.5f)); lineTo(x(16.5f), y(10.5f))
+                        moveTo(x(9.2f), y(15.6f)); quadraticTo(x(12f), y(14.8f), x(14.8f), y(15.8f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Grade de 4 colunas para seleção de humor com ícones de emoji em traço fino (mesmo estilo
+ * de `BotanicalTips4x3Grid`, sem o card redondo branco).
+ */
+@Composable
+fun MoodEmoji4ColumnGrid(
+    options: List<MoodOptionSpec>,
+    selectedKeys: Collection<String>,
+    onToggle: (String) -> Unit,
+    accent: Color = BrioPalette.AccentAmber,
+    modifier: Modifier = Modifier,
+) {
+    val ui = LocalBrioUi.current
+    val phaseColors = LocalBrioPhaseColors.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        val rows = options.chunked(4)
+        rows.forEachIndexed { rowIndex, rowItems ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = if (rowIndex < rows.lastIndex) 8.dp else 0.dp),
+            ) {
+                rowItems.forEach { opt ->
+                    val isSelected = opt.key in selectedKeys
+                    val interaction = remember { MutableInteractionSource() }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .iosSpringPress(interaction)
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                role = Role.Checkbox,
+                                onClick = { onToggle(opt.key) },
+                            )
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier
+                                            .background(accent.copy(alpha = 0.14f), CircleShape)
+                                            .border(1.dp, accent.copy(alpha = 0.34f), CircleShape)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        ) {
+                            AuraMoodEmojiGlyph(
+                                moodKey = opt.key,
+                                tint = if (isSelected) accent else BrioPalette.InkDark,
+                                size = 21.dp,
+                            )
+                        }
+                        Text(
+                            text = opt.labelPtBr,
+                            fontFamily = ui,
+                            fontSize = 10.sp,
+                            lineHeight = 11.5.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) accent else BrioPalette.InkMuted,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                        )
+                    }
+                }
+                repeat(4 - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Ícone de emoji/expressão para sintomas em traço fino editorial (1.4dp, 24×24),
+ * incluindo o sintoma "safada" com chifrinhos travessos, piscadinha e sorriso malicioso.
+ */
+@Composable
+fun AuraSymptomEmojiGlyph(
+    symptomKey: String,
+    tint: Color,
+    size: Dp = 20.dp,
+) {
+    Canvas(modifier = Modifier.size(size)) {
+        val w = size.toPx()
+        val h = size.toPx()
+        val stroke = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        fun x(v: Float) = w * (v / 24f)
+        fun y(v: Float) = h * (v / 24f)
+
+        // Contorno do rosto
+        drawCircle(
+            color = tint,
+            radius = x(8.6f),
+            center = Offset(x(12f), y(12.6f)),
+            style = stroke,
+        )
+
+        when (symptomKey) {
+            "safada" -> {
+                // Chifrinhos travessos no topo + piscadinha + sobrancelha erguida + sorriso malicioso
+                drawPath(
+                    Path().apply {
+                        // Chifrinhos
+                        moveTo(x(6.8f), y(6.4f)); quadraticTo(x(5.6f), y(3.2f), x(8.4f), y(4.6f))
+                        moveTo(x(17.2f), y(6.4f)); quadraticTo(x(18.4f), y(3.2f), x(15.6f), y(4.6f))
+                        // Olho esquerdo piscando em arco + sobrancelha maliciosa
+                        moveTo(x(7.4f), y(11.4f)); quadraticTo(x(9f), y(9.8f), x(10.6f), y(11.4f))
+                        // Sobrancelha direita erguida
+                        moveTo(x(13.4f), y(9.4f)); quadraticTo(x(15f), y(8.2f), x(16.6f), y(9.2f))
+                        // Sorriso ladino / malicioso assimétrico
+                        moveTo(x(8.6f), y(15.6f)); quadraticTo(x(12.8f), y(17.8f), x(16f), y(14.2f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+                drawCircle(tint, radius = x(0.95f), center = Offset(x(15f), y(11.4f)))
+            }
+            "energia_alta" -> {
+                // Estrelinhas nos olhos + sorriso vibrante
+                drawPath(
+                    Path().apply {
+                        moveTo(x(9f), y(9.2f)); lineTo(x(9f), y(12.2f))
+                        moveTo(x(7.5f), y(10.7f)); lineTo(x(10.5f), y(10.7f))
+                        moveTo(x(15f), y(9.2f)); lineTo(x(15f), y(12.2f))
+                        moveTo(x(13.5f), y(10.7f)); lineTo(x(16.5f), y(10.7f))
+                        moveTo(x(8.6f), y(15.2f)); quadraticTo(x(12f), y(18.2f), x(15.4f), y(15.2f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "cansaco", "sonolencia" -> {
+                // Olhos fechados caídos + "z" sutil + boca bocejo
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.4f), y(11.2f)); quadraticTo(x(9f), y(12.4f), x(10.6f), y(11.2f))
+                        moveTo(x(13.4f), y(11.2f)); quadraticTo(x(15f), y(12.4f), x(16.6f), y(11.2f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+                drawCircle(tint, radius = x(1.3f), center = Offset(x(12f), y(16f)), style = stroke)
+            }
+            "inchaco" -> {
+                // Bochechas cheias + boca pequena soprada
+                drawCircle(tint, radius = x(0.9f), center = Offset(x(9f), y(11.2f)))
+                drawCircle(tint, radius = x(0.9f), center = Offset(x(15f), y(11.2f)))
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7f), y(14.4f)); quadraticTo(x(5.8f), y(15.4f), x(7.4f), y(16.2f))
+                        moveTo(x(17f), y(14.4f)); quadraticTo(x(18.2f), y(15.4f), x(16.6f), y(16.2f))
+                        moveTo(x(10.4f), y(15.6f)); lineTo(x(13.6f), y(15.6f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "dor_ovulatoria", "tensao_muscular" -> {
+                // Olhos apertados (><) + boca serrada
+                drawPath(
+                    Path().apply {
+                        moveTo(x(7.6f), y(9.8f)); lineTo(x(10.2f), y(11.2f)); lineTo(x(7.6f), y(12.6f))
+                        moveTo(x(16.4f), y(9.8f)); lineTo(x(13.8f), y(11.2f)); lineTo(x(16.4f), y(12.6f))
+                        moveTo(x(9f), y(16f)); quadraticTo(x(12f), y(14.6f), x(15f), y(16f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "ondas_calor" -> {
+                // Rosto corado com gotinha + boca aberta aliviada
+                drawCircle(tint, radius = x(0.9f), center = Offset(x(9f), y(11f)))
+                drawCircle(tint, radius = x(0.9f), center = Offset(x(15f), y(11f)))
+                drawPath(
+                    Path().apply {
+                        moveTo(x(17.8f), y(7.8f)); lineTo(x(18.4f), y(9.8f))
+                        moveTo(x(9.4f), y(15.8f)); quadraticTo(x(12f), y(14.2f), x(14.6f), y(15.8f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            "tontura", "nevoa_mental" -> {
+                // Olhos em espiral / tontura + boca ondulada
+                drawCircle(tint, radius = x(1.4f), center = Offset(x(8.8f), y(11f)), style = stroke)
+                drawCircle(tint, radius = x(1.4f), center = Offset(x(15.2f), y(11f)), style = stroke)
+                drawPath(
+                    Path().apply {
+                        moveTo(x(8.8f), y(15.8f)); quadraticTo(x(10.4f), y(14.8f), x(12f), y(15.8f))
+                        quadraticTo(x(13.6f), y(16.8f), x(15.2f), y(15.8f))
+                    },
+                    tint,
+                    style = stroke,
+                )
+            }
+            else -> {
+                // Pele glow / muco / outros: sorriso sereno suave
+                drawCircle(tint, radius = x(0.9f), center = Offset(x(9f), y(11f)))
+                drawCircle(tint, radius = x(0.9f), center = Offset(x(15f), y(11f)))
+                drawPath(
+                    Path().apply { moveTo(x(9.2f), y(15.2f)); quadraticTo(x(12f), y(17f), x(14.8f), y(15.2f)) },
+                    tint,
+                    style = stroke,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Grade de 4 colunas para seleção de sintomas com ícones de emoji em traço fino (mesmo estilo
+ * das dicas e humores, sem pílulas brancas).
+ */
+@Composable
+fun SymptomEmoji4ColumnGrid(
+    options: List<SymptomOptionSpec>,
+    selectedKeys: Collection<String>,
+    onToggle: (String) -> Unit,
+    accent: Color = BrioPalette.AccentCoral,
+    modifier: Modifier = Modifier,
+) {
+    val ui = LocalBrioUi.current
+    val phaseColors = LocalBrioPhaseColors.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        val rows = options.chunked(4)
+        rows.forEachIndexed { rowIndex, rowItems ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = if (rowIndex < rows.lastIndex) 8.dp else 0.dp),
+            ) {
+                rowItems.forEach { opt ->
+                    val isSelected = opt.key in selectedKeys
+                    val interaction = remember { MutableInteractionSource() }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .iosSpringPress(interaction)
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                role = Role.Checkbox,
+                                onClick = { onToggle(opt.key) },
+                            )
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier
+                                            .background(accent.copy(alpha = 0.14f), CircleShape)
+                                            .border(1.dp, accent.copy(alpha = 0.34f), CircleShape)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        ) {
+                            AuraSymptomEmojiGlyph(
+                                symptomKey = opt.key,
+                                tint = if (isSelected) accent else BrioPalette.InkDark,
+                                size = 21.dp,
+                            )
+                        }
+                        Text(
+                            text = opt.labelPtBr,
+                            fontFamily = ui,
+                            fontSize = 10.sp,
+                            lineHeight = 11.5.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) accent else BrioPalette.InkMuted,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                        )
+                    }
+                }
+                repeat(4 - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -1106,6 +1893,15 @@ fun HormoneCurveCanvas(
 ) {
     val semantic = LocalBrioColors.current
     val baselineColor = semantic.subtleBorder
+    val reveal = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        reveal.animateTo(1f, tween(durationMillis = 900, easing = FastOutSlowInEasing))
+    }
+    val animDay by animateFloatAsState(
+        targetValue = activeDay.coerceIn(1, 28).toFloat(),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
+        label = "hormoneCanvasDay",
+    )
 
     Canvas(
         modifier = modifier.semantics {
@@ -1120,7 +1916,8 @@ fun HormoneCurveCanvas(
         val padY = 14.dp.toPx()
         val usableW = (w - 2 * padX).coerceAtLeast(1f)
         val usableH = (h - 2 * padY).coerceAtLeast(1f)
-        val clampedDay = activeDay.coerceIn(1, 28)
+        val clampedDay = 1f + (animDay - 1f) * reveal.value
+        val maxDrawDay = 1f + 27f * reveal.value
 
         drawLine(
             color = baselineColor,
@@ -1129,7 +1926,7 @@ fun HormoneCurveCanvas(
             strokeWidth = 1.dp.toPx(),
         )
 
-        val markerX = padX + ((clampedDay - 1) / 27f) * usableW
+        val markerX = padX + ((clampedDay - 1f) / 27f) * usableW
         drawLine(
             color = baselineColor,
             start = Offset(markerX, padY * 0.5f),
@@ -1164,8 +1961,10 @@ fun HormoneCurveCanvas(
                 val d = 1f + (step / totalSamples.toFloat()) * 27f
                 val x = padX + ((d - 1f) / 27f) * usableW
                 val y = (h - padY) - (interpValue(d, selector).coerceIn(0f, 100f) / 100f) * usableH
-                if (step == 0) fullPath.moveTo(x, y) else fullPath.lineTo(x, y)
-                if (d <= clampedDay + 0.01f) {
+                if (d <= maxDrawDay + 0.05f) {
+                    if (step == 0) fullPath.moveTo(x, y) else fullPath.lineTo(x, y)
+                }
+                if (d <= clampedDay + 0.05f) {
                     if (step == 0) activePath.moveTo(x, y) else activePath.lineTo(x, y)
                 }
             }
@@ -1181,7 +1980,7 @@ fun HormoneCurveCanvas(
                 style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round, pathEffect = dashEffect),
             )
 
-            val dotY = (h - padY) - (interpValue(clampedDay.toFloat(), selector).coerceIn(0f, 100f) / 100f) * usableH
+            val dotY = (h - padY) - (interpValue(clampedDay, selector).coerceIn(0f, 100f) / 100f) * usableH
             drawCircle(
                 color = Color.White.copy(alpha = activeAlpha),
                 radius = 5.6.dp.toPx(),
@@ -1199,5 +1998,212 @@ fun HormoneCurveCanvas(
         drawDualTrajectory(HormoneSeriesFilter.TESTOSTERONE, { it.testosterone }, BrioPalette.HormoneTestosterone, dashed = false)
         drawDualTrajectory(HormoneSeriesFilter.LH, { it.lh }, BrioPalette.AccentCoralInk, dashed = true)
         drawDualTrajectory(HormoneSeriesFilter.FSH, { it.fsh }, BrioPalette.AccentTealInk, dashed = true)
+    }
+}
+
+/**
+ * Ilustração editorial em traço fino (1.6dp) no estilo Aura × Flo:
+ * mulher serena e feliz em perfil com coque, mão repousando com carinho sobre o ventre
+ * e coração rosado pulsando suavemente ao abrir na janela menstrual.
+ */
+@Composable
+fun AuraSereneWomanHeartIllustration(
+    accent: Color = BrioPalette.PhaseMenstrual,
+    size: Dp = 116.dp,
+) {
+    val infinite = rememberInfiniteTransition(label = "womanHeartBeat")
+    val heartScale by infinite.animateFloat(
+        initialValue = 0.90f,
+        targetValue = 1.14f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "heartScale",
+    )
+    val floatY by infinite.animateFloat(
+        initialValue = -2f,
+        targetValue = 2f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "womanFloat",
+    )
+
+    Canvas(
+        modifier = Modifier
+            .size(size)
+            .graphicsLayer { translationY = floatY.dp.toPx() },
+    ) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = Stroke(width = 1.7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val ink = BrioPalette.InkDark
+        fun x(v: Float) = w * (v / 100f)
+        fun y(v: Float) = h * (v / 100f)
+
+        // Aura rosada suave atrás da silhueta
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(accent.copy(alpha = 0.22f), Color.Transparent),
+                center = Offset(x(52f), y(54f)),
+                radius = x(46f),
+            ),
+            radius = x(46f),
+            center = Offset(x(52f), y(54f)),
+        )
+
+        // Coque e cabelo suave
+        drawCircle(
+            color = ink,
+            radius = x(7.5f),
+            center = Offset(x(40f), y(15f)),
+            style = stroke,
+        )
+        drawPath(
+            Path().apply {
+                moveTo(x(37f), y(22f))
+                cubicTo(x(31f), y(26f), x(32f), y(37f), x(40f), y(40f))
+                moveTo(x(41f), y(21f))
+                cubicTo(x(53f), y(20f), x(58f), y(29f), x(55f), y(38f))
+            },
+            color = ink,
+            style = stroke,
+        )
+
+        // Rosto sereno em perfil + olhinho fechado sorrindo + sorriso leve
+        drawPath(
+            Path().apply {
+                moveTo(x(55f), y(28f))
+                lineTo(x(57.5f), y(32.5f))
+                quadraticTo(x(56f), y(35.5f), x(54.5f), y(39.5f))
+                quadraticTo(x(51f), y(42.5f), x(45f), y(41.5f))
+                // Olho feliz fechado
+                moveTo(x(50f), y(31.5f))
+                quadraticTo(x(52.2f), y(33f), x(54f), y(31.5f))
+                // Sorriso sereno
+                moveTo(x(51.5f), y(36.8f))
+                quadraticTo(x(53.8f), y(37.6f), x(55.2f), y(36.4f))
+            },
+            color = ink,
+            style = stroke,
+        )
+
+        // Ombro, braço carinhoso e curva suave do ventre
+        drawPath(
+            Path().apply {
+                // Pescoço e costas
+                moveTo(x(42f), y(41.5f))
+                cubicTo(x(31f), y(48f), x(28f), y(68f), x(33f), y(88f))
+                // Peito e curva do ventre
+                moveTo(x(50f), y(42f))
+                cubicTo(x(56f), y(47f), x(59f), y(53f), x(64f), y(57f))
+                cubicTo(x(73f), y(64f), x(71f), y(80f), x(60f), y(88f))
+                // Braço e mão repousando com carinho sobre a barriga
+                moveTo(x(37f), y(52f))
+                cubicTo(x(35f), y(64f), x(39f), y(75f), x(51f), y(77f))
+                quadraticTo(x(55f), y(77.5f), x(57f), y(75.5f))
+            },
+            color = ink,
+            style = stroke,
+        )
+
+        // Coração pulsante dentro do ventre
+        val hx = x(58f)
+        val hy = y(68f)
+        val hs = x(6.8f) * heartScale
+        val heartPath = Path().apply {
+            moveTo(hx, hy + hs * 0.72f)
+            cubicTo(hx - hs * 1.25f, hy - hs * 0.05f, hx - hs * 0.85f, hy - hs * 1.05f, hx, hy - hs * 0.35f)
+            cubicTo(hx + hs * 0.85f, hy - hs * 1.05f, hx + hs * 1.25f, hy - hs * 0.05f, hx, hy + hs * 0.72f)
+            close()
+        }
+        drawPath(heartPath, color = accent.copy(alpha = 0.24f))
+        drawPath(heartPath, color = accent, style = stroke)
+    }
+}
+
+/**
+ * Emoji animado em traço fino para o check-in rápido de período menstrual (3 opções).
+ */
+@Composable
+fun AuraAnimatedCheckInEmoji(
+    key: String,
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    phaseOffsetMs: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val ui = LocalBrioUi.current
+    val infinite = rememberInfiniteTransition(label = "checkInEmoji_$key")
+    val animPhase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1600 + phaseOffsetMs, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "animPhase",
+    )
+    val interaction = remember { MutableInteractionSource() }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = modifier
+            .iosSpringPress(interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(vertical = 4.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(46.dp)
+                .graphicsLayer {
+                    translationY = (-2.5f + animPhase * 5f).dp.toPx()
+                    rotationZ = if (key == "sensivel") -4f + animPhase * 8f else 0f
+                    val s = if (selected) 1.08f else 0.96f + animPhase * 0.06f
+                    scaleX = s
+                    scaleY = s
+                }
+                .background(
+                    color = if (selected) accent.copy(alpha = 0.16f) else BrioPalette.TipHaloBg.copy(alpha = 0.55f),
+                    shape = CircleShape,
+                )
+                .border(
+                    width = if (selected) 1.4.dp else 1.dp,
+                    color = if (selected) accent.copy(alpha = 0.55f) else accent.copy(alpha = 0.18f),
+                    shape = CircleShape,
+                ),
+        ) {
+            if (key == "cansaco") {
+                AuraSymptomEmojiGlyph(
+                    symptomKey = "cansaco",
+                    tint = if (selected) accent else BrioPalette.InkDark,
+                    size = 23.dp,
+                )
+            } else {
+                AuraMoodEmojiGlyph(
+                    moodKey = key,
+                    tint = if (selected) accent else BrioPalette.InkDark,
+                    size = 23.dp,
+                )
+            }
+        }
+        Text(
+            text = label,
+            fontFamily = ui,
+            fontSize = 10.5.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) accent else BrioPalette.InkMuted,
+            textAlign = TextAlign.Center,
+        )
     }
 }

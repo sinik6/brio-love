@@ -1,5 +1,8 @@
 package com.briolove.app.ui
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +40,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
 import com.briolove.app.theme.LocalBrioUi
 
@@ -55,22 +62,26 @@ import com.briolove.app.theme.LocalBrioUi
    ========================================================================== */
 enum class AuraWash { APRICOT, CORAL, TEAL }
 
-fun Modifier.auraAmbientBackground(wash: AuraWash = AuraWash.APRICOT): Modifier = this.drawBehind {
-    drawRect(color = BrioPalette.BgIvory)
+fun Modifier.auraAmbientBackground(
+    wash: AuraWash = AuraWash.APRICOT,
+    customBase: Color? = null,
+    customCore: Color? = null,
+): Modifier = this.drawBehind {
+    drawRect(color = customBase ?: BrioPalette.BgIvory)
 
     val glowCenter = Offset(size.width * 0.5f, 120.dp.toPx())
-    val glowRadius = 195.dp.toPx()
-    val core = when (wash) {
+    val glowRadius = 215.dp.toPx()
+    val core = customCore ?: when (wash) {
         AuraWash.APRICOT -> BrioPalette.AmbientGlow
-        AuraWash.CORAL -> Color(0x41E86480)   // 0.72 * 0.35
-        AuraWash.TEAL -> Color(0x3B22B5C4)    // 0.72 * 0.32
+        AuraWash.CORAL -> BrioPalette.PhaseMenstrualGlow
+        AuraWash.TEAL -> BrioPalette.PhaseOvulatoryGlow
     }
     drawCircle(
         brush = Brush.radialGradient(
             colorStops = arrayOf(
                 0.0f to core,
-                0.55f to core.copy(alpha = core.alpha * 0.42f),
-                0.70f to Color.Transparent,
+                0.55f to core.copy(alpha = core.alpha * 0.45f),
+                0.75f to Color.Transparent,
                 1.0f to Color.Transparent,
             ),
             center = glowCenter,
@@ -80,17 +91,26 @@ fun Modifier.auraAmbientBackground(wash: AuraWash = AuraWash.APRICOT): Modifier 
         center = glowCenter,
     )
 
-    // Suave respiro quente na base (arte editorial, sem lavar o marfim)
+    // Suave respiro colorido na base acompanhando a fase
     val baseCenter = Offset(size.width * 0.5f, size.height * 0.92f)
-    val baseRadius = size.width * 0.62f
+    val baseRadius = size.width * 0.65f
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(BrioPalette.AmbientGlowSoft, Color.Transparent),
+            colors = listOf(core.copy(alpha = 0.20f), Color.Transparent),
             center = baseCenter,
             radius = baseRadius,
         ),
         radius = baseRadius,
         center = baseCenter,
+    )
+}
+
+@Composable
+fun Modifier.phaseAmbientBackground(): Modifier {
+    val phaseColors = LocalBrioPhaseColors.current
+    return this.auraAmbientBackground(
+        customBase = phaseColors.bg,
+        customCore = phaseColors.glow,
     )
 }
 
@@ -690,27 +710,152 @@ fun AuraCheckIcon(size: Dp = 14.dp, tint: Color = BrioPalette.AccentTeal) {
     }
 }
 
-/** Toggle mínimo (sem Switch Material 3). */
+/**
+ * Toggle editorial animado inspirado em `Day to Night.json` (500ms, CubicBezier(0.87, 0, 0.13, 1)),
+ * adaptado para o tema claro Aura × Flo:
+ * - OFF (Dia): céu claro aquecido, sol dourado à esquerda com nuvens suaves à direita.
+ * - ON (Noite serena): trilho teal/crepúsculo, lua marfim com crateras sutis à direita e estrelas cintilantes à esquerda.
+ */
 @Composable
 fun AuraSoftToggle(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+    val progress by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = 500,
+            easing = CubicBezierEasing(0.87f, 0f, 0.13f, 1f),
+        ),
+        label = "dayToNightToggle",
+    )
+
+    // Cores adaptadas para o tema claro Aura × Flo
+    val trackBg = lerp(Color(0xFFEAE3D8), BrioPalette.AccentTeal, progress)
+    val trackBorder = lerp(Color(0xFFD5C8B7), BrioPalette.AccentTealInk, progress)
+    val orbColor = lerp(Color(0xFFF6C65B), Color(0xFFF5F3EE), progress)
+    val orbShadeColor = lerp(Color(0xFFE09F3E), Color(0xFFD5CFC7), progress)
+
+    Canvas(
         modifier = modifier
-            .size(width = 38.dp, height = 22.dp)
+            .size(width = 52.dp, height = 26.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(if (checked) BrioPalette.AccentTeal else Color(0xFFE7DFD4))
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 2.dp),
+            .iosSpringPress()
+            .clickable(role = Role.Switch) { onCheckedChange(!checked) }
+            .semantics { contentDescription = if (checked) "Ativado" else "Desativado" },
     ) {
-        Box(
-            modifier = Modifier
-                .size(18.dp)
-                .background(Color.White, CircleShape),
+        val w = size.width
+        val h = size.height
+        fun px(v: Float) = w * (v / 80f)
+        fun py(v: Float) = h * (v / 40f)
+
+        // Trilho em pílula
+        drawRoundRect(
+            color = trackBg,
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f, h / 2f),
         )
+        drawRoundRect(
+            color = trackBorder,
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f, h / 2f),
+            style = Stroke(width = 1.2.dp.toPx()),
+        )
+
+        // Nuvens (visíveis no estado Dia/OFF, deslizam para esquerda e somem)
+        val cloudAlpha = (1f - progress * 1.15f).coerceIn(0f, 1f)
+        if (cloudAlpha > 0.01f) {
+            val cloudOffsetX = px(52.5f + (24.5f - 52.5f) * progress) - px(16.5f)
+            val cloudOffsetY = py(19.5f + (18.5f - 19.5f) * progress) - py(14.5f)
+            // Nuvem principal
+            drawCircle(
+                color = Color.White.copy(alpha = 0.92f * cloudAlpha),
+                radius = py(7.2f),
+                center = Offset(cloudOffsetX + px(14f), cloudOffsetY + py(16f)),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.92f * cloudAlpha),
+                radius = py(5.8f),
+                center = Offset(cloudOffsetX + px(21f), cloudOffsetY + py(17f)),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.92f * cloudAlpha),
+                radius = py(5.2f),
+                center = Offset(cloudOffsetX + px(8f), cloudOffsetY + py(17.5f)),
+            )
+            // Nuvem menor superior
+            drawCircle(
+                color = Color.White.copy(alpha = 0.78f * cloudAlpha),
+                radius = py(4.2f),
+                center = Offset(cloudOffsetX + px(25f), cloudOffsetY + py(6f)),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.78f * cloudAlpha),
+                radius = py(3.2f),
+                center = Offset(cloudOffsetX + px(29.5f), cloudOffsetY + py(6.8f)),
+            )
+        }
+
+        // Estrelas (visíveis no estado Noite/ON, entram deslizando para a esquerda)
+        val starAlpha = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+        if (starAlpha > 0.01f) {
+            val starShiftX = px(47.5f + (26f - 47.5f) * progress) - px(20f)
+            val starShiftY = py(18.5f + (20f - 18.5f) * progress) - py(16f)
+            val starColor = Color(0xFFFFF8E8).copy(alpha = starAlpha)
+
+            fun drawFourPointStar(cx: Float, cy: Float, r: Float) {
+                val p = Path().apply {
+                    moveTo(cx, cy - r)
+                    quadraticTo(cx, cy, cx + r, cy)
+                    quadraticTo(cx, cy, cx, cy + r)
+                    quadraticTo(cx, cy, cx - r, cy)
+                    quadraticTo(cx, cy, cx, cy - r)
+                    close()
+                }
+                drawPath(p, color = starColor)
+            }
+
+            drawFourPointStar(starShiftX + px(23.5f), starShiftY + py(16f), py(3.2f))
+            drawFourPointStar(starShiftX + px(9.5f), starShiftY + py(8.5f), py(2.1f))
+            drawFourPointStar(starShiftX + px(35f), starShiftY + py(25f), py(1.8f))
+            drawCircle(starColor, radius = py(1.1f), center = Offset(starShiftX + px(14f), starShiftY + py(27f)))
+            drawCircle(starColor, radius = py(0.9f), center = Offset(starShiftX + px(32f), starShiftY + py(9f)))
+        }
+
+        // Orbe (Sol -> Lua) deslizando de x=19 para x=61 e rotacionando -90° -> 0°
+        val orbCx = px(19f + (61f - 19f) * progress)
+        val orbCy = py(20f)
+        val orbR = py(14.5f)
+
+        // Sombra suave da orbe no tema claro
+        drawCircle(
+            color = Color(0x228A663A),
+            radius = orbR + 1.dp.toPx(),
+            center = Offset(orbCx, orbCy + 1.dp.toPx()),
+        )
+
+        rotate(degrees = -90f + 90f * progress, pivot = Offset(orbCx, orbCy)) {
+            drawCircle(color = orbColor, radius = orbR, center = Offset(orbCx, orbCy))
+
+            // Crescente de sombra interna sutil (Sol aquecido -> Lua marfim)
+            drawArc(
+                color = orbShadeColor.copy(alpha = 0.55f),
+                startAngle = 35f,
+                sweepAngle = 155f,
+                useCenter = false,
+                topLeft = Offset(orbCx - orbR * 0.78f, orbCy - orbR * 0.78f),
+                size = Size(orbR * 1.56f, orbR * 1.56f),
+                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
+            )
+
+            // Crateras da lua ("Holes") aparecem suavemente ao ir para ON
+            val craterAlpha = ((progress - 0.35f) / 0.65f).coerceIn(0f, 1f)
+            if (craterAlpha > 0.01f) {
+                val holeColor = Color(0xFFC8C2B8).copy(alpha = craterAlpha)
+                drawCircle(holeColor, radius = py(2.2f), center = Offset(orbCx - px(3.5f), orbCy - py(4f)))
+                drawCircle(holeColor, radius = py(1.6f), center = Offset(orbCx + px(4f), orbCy + py(2.5f)))
+                drawCircle(holeColor, radius = py(1.1f), center = Offset(orbCx - px(1.5f), orbCy + py(5.2f)))
+            }
+        }
     }
 }
 

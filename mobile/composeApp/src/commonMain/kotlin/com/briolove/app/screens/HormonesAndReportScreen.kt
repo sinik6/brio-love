@@ -1,5 +1,11 @@
 package com.briolove.app.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -290,6 +297,16 @@ private fun HormoneSpline(
     isolated: HormoneSeries?,
     modifier: Modifier = Modifier,
 ) {
+    val reveal = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        reveal.animateTo(1f, tween(durationMillis = 950, easing = FastOutSlowInEasing))
+    }
+    val animDay by animateFloatAsState(
+        targetValue = currentDay.coerceIn(1, 28).toFloat(),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
+        label = "hormoneSplineDay",
+    )
+
     Canvas(modifier = modifier) {
         val padX = 8.dp.toPx()
         val padY = 12.dp.toPx()
@@ -306,18 +323,22 @@ private fun HormoneSpline(
             strokeWidth = 1.dp.toPx(),
         )
 
+        val maxFullDay = 1f + 27f * reveal.value
+        val targetDay = 1f + (animDay - 1f) * reveal.value
+
         HormoneSeries.entries.forEach { series ->
             val opFull = if (isolated != null && isolated != series) 0.14f else 1f
             val opFade = if (isolated != null && isolated != series) 0.05f else 0.18f
 
             val full = Path()
             var d = 1f
-            while (d <= 28f) {
+            while (d <= maxFullDay) {
                 val x = toX(d)
                 val y = toY(hormoneValue(series, d))
                 if (d == 1f) full.moveTo(x, y) else full.lineTo(x, y)
                 d += 0.5f
             }
+            full.lineTo(toX(maxFullDay), toY(hormoneValue(series, maxFullDay)))
             drawPath(
                 path = full,
                 color = series.color,
@@ -327,14 +348,13 @@ private fun HormoneSpline(
 
             val active = Path()
             var a = 1f
-            while (a <= currentDay.toFloat()) {
+            while (a <= targetDay) {
                 val x = toX(a)
                 val y = toY(hormoneValue(series, a))
                 if (a == 1f) active.moveTo(x, y) else active.lineTo(x, y)
                 a += 0.5f
             }
-            // garante o ponto exato do dia atual
-            active.lineTo(toX(currentDay.toFloat()), toY(hormoneValue(series, currentDay.toFloat())))
+            active.lineTo(toX(targetDay), toY(hormoneValue(series, targetDay)))
             drawPath(
                 path = active,
                 color = series.color,
@@ -342,8 +362,8 @@ private fun HormoneSpline(
                 style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round),
             )
 
-            val cx = toX(currentDay.toFloat())
-            val cy = toY(hormoneValue(series, currentDay.toFloat()))
+            val cx = toX(targetDay)
+            val cy = toY(hormoneValue(series, targetDay))
             drawCircle(color = series.color, radius = 4.2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx, cy), alpha = opFull)
             drawCircle(
                 color = Color.White,

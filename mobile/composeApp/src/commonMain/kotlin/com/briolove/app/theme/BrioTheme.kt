@@ -24,6 +24,7 @@ import com.briolove.app.resources.cormorant_garamond_600
 import com.briolove.app.resources.plus_jakarta_sans_400
 import com.briolove.app.resources.plus_jakarta_sans_500
 import com.briolove.app.resources.plus_jakarta_sans_600
+import com.briolove.shared.prediction.CyclePhase
 import org.jetbrains.compose.resources.Font
 
 /**
@@ -31,27 +32,49 @@ import org.jetbrains.compose.resources.Font
  * Fundo Ivory/Creme, brilho Damasco, Âmbar/Ocre, Areia, Turquesa fértil e tinta morna (sem preto puro).
  */
 object BrioPalette {
-    // ===== AURA × FLO EXACT TOKENS (from HTML reference) =====
-    val BgIvory = Color(0xFFFDF8F1)           // --bg-ivory
-    val BgApricot = Color(0xFFF9E8D2)         // --bg-apricot
-    val AccentAmber = Color(0xFFD88B30)       // --accent-amber
-    val AccentAmberInk = Color(0xFF915711)    // --accent-amber-ink (AA on ivory)
-    val AccentCoral = Color(0xFFE86480)       // --accent-coral
-    val AccentCoralInk = Color(0xFFB32F4D)    // --accent-coral-ink
-    val AccentCoralSoft = Color(0xFFFDECEF)   // coral container
-    val AccentTeal = Color(0xFF22B5C4)        // --accent-teal
-    val AccentTealInk = Color(0xFF0E7682)     // --accent-teal-ink
-    val AccentTealSoft = Color(0xFFE4F6F8)    // teal container
+    // ===== AURA × FLO FEMININE EDITORIAL TOKENS =====
+    val BgIvory = Color(0xFFFDF6F8)           // --bg-ivory (rose-blush ivory)
+    val BgApricot = Color(0xFFFCE6E1)         // --bg-apricot (salmon-blush)
+    val AccentAmber = Color(0xFFE57F54)       // Laranja salmão (Fase Folicular)
+    val AccentAmberInk = Color(0xFFA84C28)    // --accent-amber-ink (AA on ivory)
+    val AccentCoral = Color(0xFFE05D86)       // Rosa (Menstruação)
+    val AccentCoralInk = Color(0xFFA82C54)    // --accent-coral-ink
+    val AccentCoralSoft = Color(0xFFFDEAF0)   // coral/rose container
+    val AccentTeal = Color(0xFF4C8EDB)        // Azul suave (Ovulação)
+    val AccentTealInk = Color(0xFF285C9E)     // --accent-teal-ink
+    val AccentTealSoft = Color(0xFFEBF3FC)    // blue container
+
+    // Cores dedicadas por fase (solicitação visual)
+    val PhaseFollicular = Color(0xFFE57F54)       // Laranja salmão
+    val PhaseFollicularGlow = Color(0xBCF7B79B)
+    val PhaseFollicularBg = Color(0xFFFDF1EB)
+
+    val PhaseMenstrual = Color(0xFFE05D86)        // Rosa
+    val PhaseMenstrualGlow = Color(0xB8F5ACC4)
+    val PhaseMenstrualBg = Color(0xFFFDECF2)
+
+    val PhaseOvulatory = Color(0xFF4C8EDB)        // Azul
+    val PhaseOvulatoryGlow = Color(0xB39EC8F7)
+    val PhaseOvulatoryBg = Color(0xFFEDF4FD)
+
+    val PhaseFertile = Color(0xFFD94A6A)          // Vermelho rosado (Período fértil)
+    val PhaseFertileGlow = Color(0xB8F29EB0)
+    val PhaseFertileBg = Color(0xFFFDE9EE)
+
+    val PhaseLuteal = Color(0xFFD47686)           // Rosa malva
+    val PhaseLutealGlow = Color(0xB5F0B7C4)
+    val PhaseLutealBg = Color(0xFFFCEEF2)
+
     val BgMoss = Color(0xFF3B3F2D)            // --bg-moss
     val BgMossDeep = Color(0xFF26291C)        // --bg-moss-deep
 
     // Gradient stops for active wave
-    val WaveActiveStart = Color(0xFFE5A44E)
-    val WaveActiveEnd = Color(0xFFCD7B24)
+    val WaveActiveStart = Color(0xFFF29F7B)
+    val WaveActiveEnd = Color(0xFFE57F54)
 
-    // Gradient stops for active tips (amber)
-    val AmberGradientStart = Color(0xFFECAC56)
-    val AmberGradientEnd = Color(0xFFD9852B)
+    // Gradient stops for active tips (salmon-rose)
+    val AmberGradientStart = Color(0xFFF29F7B)
+    val AmberGradientEnd = Color(0xFFE57F54)
 
     // Halo "Encontro" tip
     val HaloBg = Color(0xFFF4E4CE)
@@ -71,17 +94,17 @@ object BrioPalette {
     val BgGradientMid = Color(0xFFFDF8F1)
     val BgGradientBase = Color(0xFFFDF8F1)
 
-    // Ambient apricot orb — CSS: radial-gradient(circle, rgba(242,198,146,0.72) 0%, rgba(253,248,241,0) 70%)
-    val AmbientGlow = Color(0xB8F2C692)
-    val AmbientGlowSoft = Color(0x33F2C692)
+    // Ambient rose-peach orb
+    val AmbientGlow = Color(0xB8F4B8C8)
+    val AmbientGlowSoft = Color(0x33F4B8C8)
 
     // Radial halos (legacy aliases)
-    val HaloHeroInner = Color(0xFFEFC898)
-    val HaloHeroOuter = Color(0xFFF5DEC0)
-    val HaloLowerInner = Color(0xFFF2D6B3)
+    val HaloHeroInner = Color(0xFFF4B8C8)
+    val HaloHeroOuter = Color(0xFFF9D5DF)
+    val HaloLowerInner = Color(0xFFF6C6D4)
 
-    // Wave track (inactive) — CSS #EFE1CE
-    val WaveTrack = Color(0xFFEFE1CE)
+    // Wave track (inactive)
+    val WaveTrack = Color(0xFFF0DFE4)
 
     // Editorial surfaces and strokes (CSS: rgba(138,102,58,x))
     val WarmShadow = Color(0x2E8A663A)        // 0.08 warm card shadow
@@ -151,6 +174,63 @@ object BrioPalette {
     val NightAmber = Color(0xFFF0AD59)
     val NightCoral = Color(0xFFF5829A)
     val NightTeal = Color(0xFF56D4E0)
+}
+
+@Immutable
+data class PhaseColorScheme(
+    val primary: Color,
+    val softAccent: Color,
+    val ink: Color,
+    val bg: Color,
+    val glow: Color,
+    val container: Color,
+)
+
+fun phaseColorSchemeFor(phase: CyclePhase, isFertileDay: Boolean = false): PhaseColorScheme = when {
+    phase == CyclePhase.MENSTRUAL -> PhaseColorScheme(
+        primary = BrioPalette.PhaseMenstrual,
+        softAccent = Color(0xFFEA7499),
+        ink = Color(0xFFA82C54),
+        bg = BrioPalette.PhaseMenstrualBg,
+        glow = BrioPalette.PhaseMenstrualGlow,
+        container = Color(0xFFFDEAF0),
+    )
+    phase == CyclePhase.OVULATORY -> PhaseColorScheme(
+        primary = BrioPalette.PhaseOvulatory,
+        softAccent = Color(0xFF66A0E3),
+        ink = Color(0xFF285C9E),
+        bg = BrioPalette.PhaseOvulatoryBg,
+        glow = BrioPalette.PhaseOvulatoryGlow,
+        container = Color(0xFFEBF3FC),
+    )
+    isFertileDay -> PhaseColorScheme(
+        primary = BrioPalette.PhaseFertile,
+        softAccent = Color(0xFFE56883),
+        ink = Color(0xFFA32645),
+        bg = BrioPalette.PhaseFertileBg,
+        glow = BrioPalette.PhaseFertileGlow,
+        container = Color(0xFFFDE9EE),
+    )
+    phase == CyclePhase.FOLLICULAR -> PhaseColorScheme(
+        primary = BrioPalette.PhaseFollicular,
+        softAccent = Color(0xFFEB946E),
+        ink = Color(0xFFA84C28),
+        bg = BrioPalette.PhaseFollicularBg,
+        glow = BrioPalette.PhaseFollicularGlow,
+        container = Color(0xFFFDF1EB),
+    )
+    else -> PhaseColorScheme(
+        primary = BrioPalette.PhaseLuteal,
+        softAccent = Color(0xFFDF8E9B),
+        ink = Color(0xFF993F52),
+        bg = BrioPalette.PhaseLutealBg,
+        glow = BrioPalette.PhaseLutealGlow,
+        container = Color(0xFFFCEEF2),
+    )
+}
+
+val LocalBrioPhaseColors = staticCompositionLocalOf {
+    phaseColorSchemeFor(CyclePhase.FOLLICULAR, isFertileDay = false)
 }
 
 @Immutable

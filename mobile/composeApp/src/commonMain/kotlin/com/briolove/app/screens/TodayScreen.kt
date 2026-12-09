@@ -1,5 +1,10 @@
 package com.briolove.app.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +32,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,17 +43,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.briolove.app.state.AppPrimaryTab
 import com.briolove.app.state.BrioAppController
 import com.briolove.app.state.MoreDestination
 import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
 import com.briolove.app.theme.LocalBrioUi
+import com.briolove.app.ui.AuraAnimatedCheckInEmoji
 import com.briolove.app.ui.AuraAssistantBar
+import com.briolove.app.ui.AuraSereneWomanHeartIllustration
 import com.briolove.app.ui.AuraBadge
 import com.briolove.app.ui.AuraBottomNav
 import com.briolove.app.ui.AuraCloseIcon
@@ -59,9 +70,13 @@ import com.briolove.app.ui.AuraStoryCard
 import com.briolove.app.ui.BotanicalTips4x3Grid
 import com.briolove.app.ui.EditorialAuraWaveHero
 import com.briolove.app.ui.FloWeekStrip
+import com.briolove.app.ui.MoodEmoji4ColumnGrid
+import com.briolove.app.ui.SymptomEmoji4ColumnGrid
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
+import kotlinx.coroutines.delay
 import com.briolove.shared.cycle.BrioGlyphKey
+import com.briolove.shared.cycle.CalendarDayMarker
 import com.briolove.shared.cycle.ClinicalCycleTaxonomy
 import com.briolove.shared.domain.ShareCategory
 import com.briolove.shared.prediction.CyclePhase
@@ -90,19 +105,51 @@ fun TodayScreen(controller: BrioAppController) {
     var activeTips by remember { mutableStateOf(setOf("Yoga", "Magnésio", "Encontro")) }
     var showQuickLogSheet by remember { mutableStateOf(false) }
     var showAssistantSheet by remember { mutableStateOf(false) }
+    var showPartnerNudgeSheet by remember { mutableStateOf(false) }
+    var showMenstrualCheckIn by remember { mutableStateOf(false) }
+    var menstrualCheckInDismissed by remember { mutableStateOf(false) }
 
     val phaseProfile = ClinicalCycleTaxonomy.profileFor(ring.phase)
-    val phaseTitleColor = when (ring.phase) {
-        CyclePhase.MENSTRUAL -> BrioPalette.AccentCoral
-        CyclePhase.FOLLICULAR -> BrioPalette.AccentAmber
-        CyclePhase.OVULATORY -> BrioPalette.AccentTeal
-        CyclePhase.LUTEAL -> BrioPalette.AccentAmber
+    val selectedWeekCell = controller.currentWeekCells.firstOrNull { it.date == controller.activeTodayDate }
+    val isFertileDay = selectedWeekCell != null &&
+        CalendarDayMarker.FERTILE_WINDOW in selectedWeekCell.markers &&
+        ring.phase != CyclePhase.OVULATORY
+
+    val targetPhaseColor = when {
+        ring.phase == CyclePhase.MENSTRUAL -> BrioPalette.PhaseMenstrual
+        ring.phase == CyclePhase.OVULATORY -> BrioPalette.PhaseOvulatory
+        isFertileDay -> BrioPalette.PhaseFertile
+        ring.phase == CyclePhase.FOLLICULAR -> BrioPalette.PhaseFollicular
+        else -> BrioPalette.PhaseLuteal
     }
+    val targetGlowColor = when {
+        ring.phase == CyclePhase.MENSTRUAL -> BrioPalette.PhaseMenstrualGlow
+        ring.phase == CyclePhase.OVULATORY -> BrioPalette.PhaseOvulatoryGlow
+        isFertileDay -> BrioPalette.PhaseFertileGlow
+        ring.phase == CyclePhase.FOLLICULAR -> BrioPalette.PhaseFollicularGlow
+        else -> BrioPalette.PhaseLutealGlow
+    }
+    val targetBgColor = when {
+        ring.phase == CyclePhase.MENSTRUAL -> BrioPalette.PhaseMenstrualBg
+        ring.phase == CyclePhase.OVULATORY -> BrioPalette.PhaseOvulatoryBg
+        isFertileDay -> BrioPalette.PhaseFertileBg
+        ring.phase == CyclePhase.FOLLICULAR -> BrioPalette.PhaseFollicularBg
+        else -> BrioPalette.PhaseLutealBg
+    }
+
+    val phaseTitleColor by animateColorAsState(targetPhaseColor, tween(600), label = "phaseTitleColor")
+    val animatedGlow by animateColorAsState(targetGlowColor, tween(600), label = "phaseGlowColor")
+    val animatedBg by animateColorAsState(targetBgColor, tween(600), label = "phaseBgColor")
     val heroTitle = when (ring.phase) {
         CyclePhase.MENSTRUAL -> "Menstruação"
         else -> phaseProfile.titlePtBr
     }
     val nextCycleInDays = (prediction.medianCycleLengthDays - ring.cycleDay + 1).coerceAtLeast(1)
+    LaunchedEffect(ring.phase, nextCycleInDays, menstrualCheckInDismissed) {
+        if (!menstrualCheckInDismissed && (ring.phase == CyclePhase.MENSTRUAL || nextCycleInDays <= 2)) {
+            showMenstrualCheckIn = true
+        }
+    }
     val subtitle = when (prediction.fertility) {
         is FertilityForecast.SuppressedByContraceptive -> "Dia ${ring.cycleDay} de ${prediction.medianCycleLengthDays} · Janela fértil oculta"
         is FertilityForecast.Visible ->
@@ -120,15 +167,15 @@ fun TodayScreen(controller: BrioAppController) {
     val loggedBadges = remember(controller.currentDailyLog, ring.cycleDay) {
         buildList {
             controller.currentDailyLog?.let { log ->
-                log.moods.take(2).forEach { add(AuraBadge(ClinicalCycleTaxonomy.moodLabel(it), BrioGlyphKey.LOTUS)) }
-                log.sensations.take(2).forEach { add(AuraBadge(ClinicalCycleTaxonomy.symptomLabel(it), BrioGlyphKey.FEATHER)) }
+                log.moods.take(2).forEach { add(AuraBadge(ClinicalCycleTaxonomy.moodLabel(it), BrioGlyphKey.LOTUS, moodKey = it)) }
+                log.sensations.take(2).forEach { add(AuraBadge(ClinicalCycleTaxonomy.symptomLabel(it), BrioGlyphKey.FEATHER, symptomKey = it)) }
                 log.wishes.take(2).forEach { add(AuraBadge(ClinicalCycleTaxonomy.wishLabel(it), BrioGlyphKey.HEART_PULSE)) }
             }
             if (isEmpty()) {
-                add(AuraBadge("Sensível", BrioGlyphKey.FEATHER))
-                add(AuraBadge("Calma", BrioGlyphKey.LOTUS))
-                add(AuraBadge("Inchaço / Retenção", BrioGlyphKey.DROPLET))
-                add(AuraBadge("Mamas sensíveis", BrioGlyphKey.FEATHER))
+                add(AuraBadge("Sensível", BrioGlyphKey.FEATHER, moodKey = "sensivel"))
+                add(AuraBadge("Calma", BrioGlyphKey.LOTUS, moodKey = "calma"))
+                add(AuraBadge("Safada", BrioGlyphKey.FLAME, symptomKey = "safada"))
+                add(AuraBadge("Inchaço / Retenção", BrioGlyphKey.DROPLET, symptomKey = "inchaco"))
                 add(AuraBadge("Carinho sem pressa", BrioGlyphKey.HEART_PULSE))
                 add(AuraBadge("Chocolate / Cacau", BrioGlyphKey.COCOA))
             }
@@ -142,13 +189,16 @@ fun TodayScreen(controller: BrioAppController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .auraAmbientBackground(),
+            .auraAmbientBackground(
+                customBase = animatedBg,
+                customCore = animatedGlow,
+            ),
     ) {
         AuraHomeTopBar(
             monthLabel = monthLabel,
             onMenuClick = { controller.activeTab = AppPrimaryTab.COUPLE },
             onCalendarClick = { controller.activeTab = AppPrimaryTab.CALENDAR },
-            onNotificationsClick = { controller.activeTab = AppPrimaryTab.COUPLE },
+            onNotificationsClick = { showPartnerNudgeSheet = true },
         )
 
         Column(
@@ -162,9 +212,9 @@ fun TodayScreen(controller: BrioAppController) {
             } else {
                 FloWeekStrip(
                     weekCells = controller.currentWeekCells,
+                    selectedDate = controller.activeTodayDate,
                     onSelectCell = { cell ->
-                        controller.selectedCalendarDay = cell
-                        controller.activeTab = AppPrimaryTab.CALENDAR
+                        controller.activeTodayDate = cell.date
                     },
                 )
 
@@ -211,8 +261,8 @@ fun TodayScreen(controller: BrioAppController) {
                     AuraStoryCard(
                         kicker = "Guia Diário",
                         title = "Seu corpo na ${phaseProfile.titlePtBr.removePrefix("Fase ").lowercase().replaceFirstChar { it.uppercase() }}",
-                        kickerColor = BrioPalette.AccentAmber,
-                        background = listOf(Color(0xFFFFF7EC), Color(0xFFF6E2C8)),
+                        kickerColor = LocalBrioPhaseColors.current.softAccent,
+                        background = listOf(Color.White, LocalBrioPhaseColors.current.container),
                         onClick = { controller.activeTab = AppPrimaryTab.DIARY },
                     )
                     AuraStoryCard(
@@ -241,6 +291,41 @@ fun TodayScreen(controller: BrioAppController) {
             cycleDay = ring.cycleDay,
             disclaimer = CyclePredictor.FERTILITY_DISCLAIMER,
             onDismiss = { showQuickLogSheet = false },
+        )
+    }
+    if (showPartnerNudgeSheet) {
+        PartnerNudgeSheet(
+            controller = controller,
+            onDismiss = { showPartnerNudgeSheet = false },
+        )
+    }
+    if (showMenstrualCheckIn) {
+        MenstrualCheckInModal(
+            isMenstrualPhase = ring.phase == CyclePhase.MENSTRUAL,
+            daysUntil = nextCycleInDays,
+            onConfirm = { feelingKey: String ->
+                val existing = controller.currentDailyLog
+                val moods = if (feelingKey == "cansaco") existing?.moods.orEmpty() else listOf(feelingKey)
+                val sensations = if (feelingKey == "cansaco") listOf("cansaco") else existing?.sensations.orEmpty()
+                controller.saveDailyLogAndNote(
+                    moods = moods,
+                    moodIntensity = existing?.moodIntensity ?: 3,
+                    pains = existing?.pains.orEmpty(),
+                    sensations = sensations,
+                    desire = existing?.desire,
+                    wishes = existing?.wishes.orEmpty(),
+                    noteText = "",
+                    shareNoteWithPartner = false,
+                    basalTempCelsius = existing?.basalTempCelsius,
+                    lhTest = existing?.lhTest,
+                )
+                menstrualCheckInDismissed = true
+                showMenstrualCheckIn = false
+            },
+            onDismiss = {
+                menstrualCheckInDismissed = true
+                showMenstrualCheckIn = false
+            },
         )
     }
 }
@@ -316,6 +401,158 @@ private fun SheetChip(
             fontWeight = FontWeight.SemiBold,
             color = fg,
         )
+    }
+}
+
+@Composable
+private fun MenstrualCheckInModal(
+    isMenstrualPhase: Boolean,
+    daysUntil: Int,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var showFollowUpQuestions by remember { mutableStateOf(false) }
+    var confirmedPeriod by remember { mutableStateOf<Boolean?>(null) }
+    var selectedFeeling by remember { mutableStateOf("calma") }
+
+    LaunchedEffect(Unit) {
+        delay(1000)
+        showFollowUpQuestions = true
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(BrioPalette.BgIvory)
+                .border(1.dp, BrioPalette.PhaseMenstrual.copy(alpha = 0.22f), RoundedCornerShape(28.dp))
+                .padding(horizontal = 20.dp, vertical = 22.dp),
+        ) {
+            AuraSereneWomanHeartIllustration(
+                accent = BrioPalette.PhaseMenstrual,
+                size = 116.dp,
+            )
+
+            Text(
+                text = when {
+                    isMenstrualPhase -> "Seu período começou"
+                    daysUntil <= 1 -> "Seu período está bem próximo"
+                    else -> "Seu período está chegando"
+                },
+                fontFamily = LocalBrioSerif.current,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = BrioPalette.PhaseMenstrual,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            Text(
+                text = if (isMenstrualPhase) {
+                    "Um momento de acolhimento e cuidado com o seu corpo."
+                } else {
+                    "Previsão para os próximos $daysUntil dias."
+                },
+                fontFamily = LocalBrioUi.current,
+                fontSize = 11.5.sp,
+                color = BrioPalette.InkMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+
+            AnimatedVisibility(
+                visible = showFollowUpQuestions,
+                enter = fadeIn(tween(450)) + expandVertically(tween(450)),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp),
+                ) {
+                    Text(
+                        text = "Você está mesmo nesse período?",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrioPalette.InkDark,
+                        textAlign = TextAlign.Center,
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SheetChip("Sim, estou", confirmedPeriod == true, BrioPalette.PhaseMenstrual) {
+                            confirmedPeriod = true
+                        }
+                        SheetChip("Ainda não", confirmedPeriod == false, BrioPalette.InkMuted) {
+                            confirmedPeriod = false
+                            onDismiss()
+                        }
+                    }
+
+                    Text(
+                        text = "Como você está se sentindo?",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrioPalette.InkDark,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.padding(vertical = 2.dp),
+                    ) {
+                        AuraAnimatedCheckInEmoji(
+                            key = "calma",
+                            label = "Calma",
+                            selected = selectedFeeling == "calma",
+                            accent = BrioPalette.PhaseMenstrual,
+                            phaseOffsetMs = 0,
+                            onClick = { selectedFeeling = "calma" },
+                        )
+                        AuraAnimatedCheckInEmoji(
+                            key = "sensivel",
+                            label = "Sensível",
+                            selected = selectedFeeling == "sensivel",
+                            accent = BrioPalette.PhaseMenstrual,
+                            phaseOffsetMs = 240,
+                            onClick = { selectedFeeling = "sensivel" },
+                        )
+                        AuraAnimatedCheckInEmoji(
+                            key = "cansaco",
+                            label = "Cansada",
+                            selected = selectedFeeling == "cansaco",
+                            accent = BrioPalette.PhaseMenstrual,
+                            phaseOffsetMs = 480,
+                            onClick = { selectedFeeling = "cansaco" },
+                        )
+                    }
+
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(BrioPalette.PhaseMenstrual)
+                            .clickable { onConfirm(selectedFeeling) }
+                            .padding(vertical = 11.dp),
+                    ) {
+                        Text(
+                            text = "Confirmar e registrar",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -500,6 +737,7 @@ private fun QuickLogSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -518,30 +756,22 @@ private fun QuickLogSheet(
             )
 
             SectionLabel("Humor e sentimentos")
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                ClinicalCycleTaxonomy.moodOptions.take(9).forEach { opt ->
-                    val active = opt.key in quickMoods
-                    SheetChip(opt.labelPtBr, active, BrioPalette.AccentAmber) {
-                        if (active) quickMoods.remove(opt.key) else quickMoods.add(opt.key)
-                    }
-                }
-            }
+            MoodEmoji4ColumnGrid(
+                options = ClinicalCycleTaxonomy.moodOptions.take(12),
+                selectedKeys = quickMoods,
+                onToggle = { key ->
+                    if (key in quickMoods) quickMoods.remove(key) else quickMoods.add(key)
+                },
+            )
 
             SectionLabel("Sintomas e muco cervical")
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                ClinicalCycleTaxonomy.symptomOptions.take(8).forEach { opt ->
-                    val active = opt.key in quickSymptoms
-                    SheetChip(opt.labelPtBr, active, BrioPalette.AccentCoral) {
-                        if (active) quickSymptoms.remove(opt.key) else quickSymptoms.add(opt.key)
-                    }
-                }
-            }
+            SymptomEmoji4ColumnGrid(
+                options = ClinicalCycleTaxonomy.symptomOptions.take(8),
+                selectedKeys = quickSymptoms,
+                onToggle = { key ->
+                    if (key in quickSymptoms) quickSymptoms.remove(key) else quickSymptoms.add(key)
+                },
+            )
 
             SectionLabel("Libido, desejos e vontades")
             FlowRow(
@@ -602,6 +832,154 @@ private fun QuickLogSheet(
                 )
             }
             Spacer(modifier = Modifier.height(18.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun PartnerNudgeSheet(
+    controller: BrioAppController,
+    onDismiss: () -> Unit,
+) {
+    var customNudge by remember { mutableStateOf("") }
+    var lastSentText by remember { mutableStateOf<String?>(null) }
+    val presets = listOf(
+        "Cutucar com carinho",
+        "Tô no clima hoje...",
+        "Precisando de chamego sem pressa",
+        "Saudade de você hoje",
+        "Chamego no sofá hoje à noite?",
+        "Hoje quero espaço e descanso",
+    )
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = BrioPalette.BgIvory,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+        dragHandle = { SheetHandle() },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "Cutucar e enviar indiretas",
+                fontFamily = LocalBrioSerif.current,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = BrioPalette.InkDark,
+            )
+            Text(
+                text = "Envie um sinal rápido ou indireta carinhosa para o(a) parceiro(a). Na tela bloqueada aparece apenas em Modo Discreto.",
+                fontFamily = LocalBrioUi.current,
+                fontSize = 11.5.sp,
+                lineHeight = 16.sp,
+                color = BrioPalette.InkMuted,
+            )
+
+            SectionLabel("Toques rápidos")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                presets.forEach { text ->
+                    SheetChip(text, lastSentText == text, BrioPalette.AccentCoral) {
+                        controller.sendPartnerNudge(text)
+                        lastSentText = text
+                    }
+                }
+            }
+
+            SectionLabel("Ou escreva sua indireta")
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White)
+                        .border(1.dp, Color(0xFFE3DACD), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    if (customNudge.isEmpty()) {
+                        Text(
+                            text = "Ex.: passa aqui mais cedo hoje...",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 12.sp,
+                            color = BrioPalette.InkMuted,
+                        )
+                    }
+                    BasicTextField(
+                        value = customNudge,
+                        onValueChange = { customNudge = it },
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 12.sp,
+                            color = BrioPalette.InkDark,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(BrioPalette.AccentCoral)
+                        .clickable {
+                            if (customNudge.isNotBlank()) {
+                                controller.sendPartnerNudge(customNudge)
+                                lastSentText = customNudge.trim()
+                                customNudge = ""
+                            }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    Text(
+                        text = "Cutucar",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    )
+                }
+            }
+
+            if (controller.sentNudges.isNotEmpty()) {
+                SectionLabel("Enviados agora")
+                controller.sentNudges.take(3).forEach { (msg, discreet) ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFFDF3F6))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = msg,
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = BrioPalette.AccentCoralInk,
+                        )
+                        Text(
+                            text = "Tela bloqueada: \"$discreet\"",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 10.sp,
+                            color = BrioPalette.InkMuted,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
         }
     }
 }

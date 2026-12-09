@@ -2,6 +2,7 @@ package com.briolove.app
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import com.briolove.app.screens.CalendarScreen
@@ -35,6 +38,11 @@ import com.briolove.app.state.AppPrimaryTab
 import com.briolove.app.state.BrioAppController
 import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.BrioTheme
+import com.briolove.app.theme.LocalBrioPhaseColors
+import com.briolove.app.theme.PhaseColorScheme
+import com.briolove.app.theme.phaseColorSchemeFor
+import com.briolove.shared.cycle.CalendarDayMarker
+import com.briolove.shared.prediction.CyclePhase
 import com.briolove.app.ui.AuraBottomNav
 
 /** Curva spring estilo iOS (sem overshooting exagerado, resposta tátil fluida). */
@@ -54,22 +62,37 @@ private fun iosSlideTransition(forward: Boolean): ContentTransform {
 
 @Composable
 fun BrioComposeApp(controller: BrioAppController) {
+    val selectedWeekCell = controller.currentWeekCells.firstOrNull { it.date == controller.activeTodayDate }
+    val isFertileDay = selectedWeekCell != null &&
+        CalendarDayMarker.FERTILE_WINDOW in selectedWeekCell.markers &&
+        controller.ringState.phase != CyclePhase.OVULATORY
+    val targetPhaseScheme = phaseColorSchemeFor(controller.ringState.phase, isFertileDay)
+    val pPrimary by animateColorAsState(targetPhaseScheme.primary, tween(600), label = "sysPrimary")
+    val pSoft by animateColorAsState(targetPhaseScheme.softAccent, tween(600), label = "sysSoft")
+    val pInk by animateColorAsState(targetPhaseScheme.ink, tween(600), label = "sysInk")
+    val pBg by animateColorAsState(targetPhaseScheme.bg, tween(600), label = "sysBg")
+    val pGlow by animateColorAsState(targetPhaseScheme.glow, tween(600), label = "sysGlow")
+    val pContainer by animateColorAsState(targetPhaseScheme.container, tween(600), label = "sysContainer")
+    val animatedPhaseScheme = PhaseColorScheme(pPrimary, pSoft, pInk, pBg, pGlow, pContainer)
+
     BrioTheme(darkTheme = controller.darkThemeEnabled) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(BrioPalette.BgIvory)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-        ) {
-            AnimatedContent(
-                targetState = controller.isAuthenticated,
-                transitionSpec = { iosSlideTransition(forward = targetState) },
-                label = "authTransition",
-            ) { authenticated ->
-                if (!authenticated) {
-                    OnboardingScreen(controller)
-                } else {
-                    AuthenticatedAppShell(controller)
+        CompositionLocalProvider(LocalBrioPhaseColors provides animatedPhaseScheme) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(animatedPhaseScheme.bg)
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+            ) {
+                AnimatedContent(
+                    targetState = controller.isAuthenticated,
+                    transitionSpec = { iosSlideTransition(forward = targetState) },
+                    label = "authTransition",
+                ) { authenticated ->
+                    if (!authenticated) {
+                        OnboardingScreen(controller)
+                    } else {
+                        AuthenticatedAppShell(controller)
+                    }
                 }
             }
         }

@@ -54,6 +54,8 @@ import com.briolove.app.ui.AuraScreenTopBar
 import com.briolove.app.ui.AuraSlider
 import com.briolove.app.ui.BrioSelectablePill
 import com.briolove.app.ui.BrioVectorGlyph
+import com.briolove.app.ui.MoodEmoji4ColumnGrid
+import com.briolove.app.ui.SymptomEmoji4ColumnGrid
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
 import com.briolove.shared.cycle.BrioGlyphKey
@@ -234,24 +236,14 @@ fun DailyLogScreen(controller: BrioAppController) {
 
                             MoodGroup.entries.forEach { group ->
                                 GroupLabel(group.titlePtBr, BrioPalette.AccentAmberInk)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    ClinicalCycleTaxonomy.moodOptions
-                                        .filter { it.group == group }
-                                        .forEach { opt ->
-                                            val active = opt.key in selectedMoods
-                                            BrioSelectablePill(
-                                                label = opt.labelPtBr,
-                                                selected = active,
-                                                onClick = {
-                                                    if (active) selectedMoods.remove(opt.key) else selectedMoods.add(opt.key)
-                                                },
-                                                glyph = opt.glyph,
-                                            )
-                                        }
-                                }
+                                MoodEmoji4ColumnGrid(
+                                    options = ClinicalCycleTaxonomy.moodOptions.filter { it.group == group },
+                                    selectedKeys = selectedMoods,
+                                    onToggle = { key ->
+                                        if (key in selectedMoods) selectedMoods.remove(key) else selectedMoods.add(key)
+                                    },
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
                             }
 
                             Text(
@@ -308,26 +300,14 @@ fun DailyLogScreen(controller: BrioAppController) {
                             GroupLabel("Sensações físicas, sono e muco", BrioPalette.AccentCoralInk, topPadding = 10.dp)
                             SymptomGroup.entries.forEach { group ->
                                 GroupLabel(group.titlePtBr, BrioPalette.InkMuted, topPadding = 8.dp)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    ClinicalCycleTaxonomy.symptomOptions
-                                        .filter { it.group == group }
-                                        .forEach { opt ->
-                                            val active = opt.key in selectedSensations
-                                            BrioSelectablePill(
-                                                label = opt.labelPtBr,
-                                                selected = active,
-                                                onClick = {
-                                                    if (active) selectedSensations.remove(opt.key) else selectedSensations.add(opt.key)
-                                                },
-                                                glyph = opt.glyph,
-                                                selectedAccent = BrioPalette.AccentCoralInk,
-                                                selectedContainer = BrioPalette.AccentCoralSoft,
-                                            )
-                                        }
-                                }
+                                SymptomEmoji4ColumnGrid(
+                                    options = ClinicalCycleTaxonomy.symptomOptions.filter { it.group == group },
+                                    selectedKeys = selectedSensations,
+                                    onToggle = { key ->
+                                        if (key in selectedSensations) selectedSensations.remove(key) else selectedSensations.add(key)
+                                    },
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
                             }
                         }
                     }

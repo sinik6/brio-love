@@ -1,5 +1,12 @@
 package com.briolove.app.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -181,6 +191,21 @@ private fun PhaseSCurve(
     val ink = if (moss) Color(0xFFF4F0E6) else BrioPalette.InkDark
     val curveStroke = if (moss) Color(0xD9FFFFFF) else Color(0xEBFFFFFF)
     val containerHeight = 495.dp
+    val reveal = remember { Animatable(0f) }
+    LaunchedEffect(activeIdx) {
+        reveal.snapTo(0f)
+        reveal.animateTo(1f, tween(durationMillis = 1050, easing = FastOutSlowInEasing))
+    }
+    val infiniteTransition = rememberInfiniteTransition(label = "phaseSCurvePulse")
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "nodePulse",
+    )
 
     Box(
         modifier = Modifier
@@ -199,13 +224,16 @@ private fun PhaseSCurve(
                 cubicTo(218f * u, 110f * v, 218f * u, 175f * v, 185f * u, 255f * v)
                 cubicTo(152f * u, 335f * v, 148f * u, 390f * v, 182f * u, 465f * v)
             }
+            val fullMeasure = PathMeasure().apply { setPath(full, false) }
+            val drawnFull = Path()
+            fullMeasure.getSegment(0f, fullMeasure.length * reveal.value, drawnFull, true)
             drawPath(
-                path = full,
+                path = drawnFull,
                 color = curveStroke,
                 style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round),
             )
 
-            // Trecho ativo âmbar até o nó atual — path exato do HTML
+            // Trecho ativo âmbar até o nó atual — animado na entrada
             val active = PHASE_NODES[activeIdx]
             if (activeIdx > 0) {
                 val activePath = Path().apply {
@@ -216,30 +244,38 @@ private fun PhaseSCurve(
                         active.x * u, active.y * v,
                     )
                 }
+                val activeMeasure = PathMeasure().apply { setPath(activePath, false) }
+                val drawnActive = Path()
+                activeMeasure.getSegment(0f, activeMeasure.length * reveal.value, drawnActive, true)
                 drawPath(
-                    path = activePath,
+                    path = drawnActive,
                     color = BrioPalette.AccentAmber,
                     style = Stroke(width = 3.6.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
 
             PHASE_NODES.forEachIndexed { i, node ->
-                val p = pt(node)
-                when {
-                    i == activeIdx -> {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(Color(0x8CD88B30), Color.Transparent),
+                val nodeThreshold = i.toFloat() / (PHASE_NODES.size - 1).coerceAtLeast(1)
+                val nodeAlpha = ((reveal.value - nodeThreshold * 0.7f) / 0.3f).coerceIn(0f, 1f)
+                if (nodeAlpha > 0.02f) {
+                    val p = pt(node)
+                    when {
+                        i == activeIdx -> {
+                            val haloRadius = (22f + pulse * 8f).dp.toPx()
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(Color(0x8CD88B30).copy(alpha = 0.55f * nodeAlpha), Color.Transparent),
+                                    center = p,
+                                    radius = haloRadius,
+                                ),
+                                radius = haloRadius,
                                 center = p,
-                                radius = 26.dp.toPx(),
-                            ),
-                            radius = 26.dp.toPx(),
-                            center = p,
-                        )
-                        drawCircle(Color.White, radius = 11.dp.toPx(), center = p)
+                            )
+                            drawCircle(Color.White, radius = (11f * nodeAlpha).dp.toPx(), center = p)
+                        }
+                        i < activeIdx -> drawCircle(BrioPalette.AccentAmber, radius = (5.5f * nodeAlpha).dp.toPx(), center = p)
+                        else -> drawCircle(Color.White, radius = (4.2f * nodeAlpha).dp.toPx(), center = p, alpha = (if (i == 4) 0.55f else 0.95f) * nodeAlpha)
                     }
-                    i < activeIdx -> drawCircle(BrioPalette.AccentAmber, radius = 5.5.dp.toPx(), center = p)
-                    else -> drawCircle(Color.White, radius = 4.2.dp.toPx(), center = p, alpha = if (i == 4) 0.55f else 0.95f)
                 }
             }
         }

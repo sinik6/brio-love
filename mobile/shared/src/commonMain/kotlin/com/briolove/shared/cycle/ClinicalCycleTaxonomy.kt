@@ -57,6 +57,7 @@ data class MoodOptionSpec(
     val group: MoodGroup,
     val glyph: BrioGlyphKey,
     val commonPhases: Set<CyclePhase>,
+    val emoji: String = "😌",
 )
 
 @Serializable
@@ -175,35 +176,36 @@ object ClinicalCycleTaxonomy {
 
     val moodOptions: List<MoodOptionSpec> = listOf(
         // Equilíbrio e expansão
-        MoodOptionSpec("calma", "Calma", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.LOTUS, setOf(CyclePhase.FOLLICULAR, CyclePhase.LUTEAL)),
-        MoodOptionSpec("feliz", "Feliz", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.SUN, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY)),
-        MoodOptionSpec("grata", "Grata", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.LOTUS, setOf(CyclePhase.MENSTRUAL, CyclePhase.FOLLICULAR)),
-        MoodOptionSpec("confiante", "Confiante", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.SUN, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY)),
-        MoodOptionSpec("energizada", "Energizada", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.SPARKLE, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY)),
-        MoodOptionSpec("criativa", "Criativa", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.SPARKLE, setOf(CyclePhase.FOLLICULAR)),
-        MoodOptionSpec("sociavel", "Sociável", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.CHAT_HEART, setOf(CyclePhase.OVULATORY)),
-        MoodOptionSpec("focada", "Focada", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.LEAF, setOf(CyclePhase.FOLLICULAR, CyclePhase.LUTEAL)),
-        MoodOptionSpec("empolgada", "Empolgada", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.FLAME, setOf(CyclePhase.OVULATORY)),
+        MoodOptionSpec("calma", "Calma", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.LOTUS, setOf(CyclePhase.FOLLICULAR, CyclePhase.LUTEAL), "😌"),
+        MoodOptionSpec("feliz", "Feliz", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.SUN, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY), "😊"),
+        MoodOptionSpec("grata", "Grata", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.LOTUS, setOf(CyclePhase.MENSTRUAL, CyclePhase.FOLLICULAR), "🥰"),
+        MoodOptionSpec("confiante", "Confiante", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.SUN, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY), "😎"),
+        MoodOptionSpec("energizada", "Energizada", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.SPARKLE, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY), "🤩"),
+        MoodOptionSpec("criativa", "Criativa", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.SPARKLE, setOf(CyclePhase.FOLLICULAR), "✨"),
+        MoodOptionSpec("sociavel", "Sociável", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.CHAT_HEART, setOf(CyclePhase.OVULATORY), "😄"),
+        MoodOptionSpec("focada", "Focada", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.LEAF, setOf(CyclePhase.FOLLICULAR, CyclePhase.LUTEAL), "🧐"),
+        MoodOptionSpec("empolgada", "Empolgada", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.FLAME, setOf(CyclePhase.OVULATORY), "🥳"),
 
         // Sensibilidade e introspecção
-        MoodOptionSpec("sensivel", "Sensível", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.FEATHER, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
-        MoodOptionSpec("emotiva", "Emotiva", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.WAVE, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
-        MoodOptionSpec("introspectiva", "Introspectiva", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.MOON, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
-        MoodOptionSpec("nostalgica", "Nostálgica", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.MOON, setOf(CyclePhase.LUTEAL)),
-        MoodOptionSpec("carente", "Carente de afeto", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.HEART_PULSE, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
-        MoodOptionSpec("vulneravel", "Vulnerável", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.FEATHER, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
+        MoodOptionSpec("sensivel", "Sensível", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.FEATHER, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "🥺"),
+        MoodOptionSpec("emotiva", "Emotiva", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.WAVE, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "🥹"),
+        MoodOptionSpec("introspectiva", "Introspectiva", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.MOON, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "🤔"),
+        MoodOptionSpec("nostalgica", "Nostálgica", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.MOON, setOf(CyclePhase.LUTEAL), "🥲"),
+        MoodOptionSpec("carente", "Carente de afeto", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.HEART_PULSE, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "🤗"),
+        MoodOptionSpec("vulneravel", "Vulnerável", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.FEATHER, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "😔"),
 
         // Tensão e sobrecarga
-        MoodOptionSpec("irritada", "Irritada", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.BOLT, setOf(CyclePhase.LUTEAL)),
-        MoodOptionSpec("impaciente", "Impaciente", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.BOLT, setOf(CyclePhase.LUTEAL)),
-        MoodOptionSpec("ansiosa", "Ansiosa", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.CLOUD, setOf(CyclePhase.LUTEAL, CyclePhase.OVULATORY)),
-        MoodOptionSpec("sobrecarregada", "Sobrecarregada", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.CLOUD, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
-        MoodOptionSpec("triste", "Triste", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.CLOUD, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
-        MoodOptionSpec("desmotivada", "Desmotivada", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.MOON, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
+        MoodOptionSpec("irritada", "Irritada", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.BOLT, setOf(CyclePhase.LUTEAL), "😠"),
+        MoodOptionSpec("impaciente", "Impaciente", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.BOLT, setOf(CyclePhase.LUTEAL), "😤"),
+        MoodOptionSpec("ansiosa", "Ansiosa", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.CLOUD, setOf(CyclePhase.LUTEAL, CyclePhase.OVULATORY), "😰"),
+        MoodOptionSpec("sobrecarregada", "Sobrecarregada", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.CLOUD, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "😵"),
+        MoodOptionSpec("triste", "Triste", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.CLOUD, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "😢"),
+        MoodOptionSpec("desmotivada", "Desmotivada", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.MOON, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "😞"),
     )
 
     val symptomOptions: List<SymptomOptionSpec> = listOf(
         // Corpo e energia
+        SymptomOptionSpec("safada", "Safada", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.FLAME, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY)),
         SymptomOptionSpec("energia_alta", "Energia em alta", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.SPARKLE, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY)),
         SymptomOptionSpec("cansaco", "Fadiga / Cansaço", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.MOON, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
         SymptomOptionSpec("inchaco", "Inchaço / Retenção", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.WAVE, setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL)),

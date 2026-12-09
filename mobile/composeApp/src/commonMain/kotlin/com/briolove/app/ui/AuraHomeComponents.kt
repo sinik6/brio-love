@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.briolove.app.state.AppPrimaryTab
 import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.shared.cycle.BrioGlyphKey
@@ -108,6 +109,7 @@ fun AuraAssistantBar(
     modifier: Modifier = Modifier,
     placeholder: String = "Pergunte sobre hormônios, humor ou libido...",
 ) {
+    val phaseColors = LocalBrioPhaseColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -122,12 +124,12 @@ fun AuraAssistantBar(
             )
             .clip(RoundedCornerShape(999.dp))
             .background(Color.White)
-            .border(1.dp, BrioPalette.AiBarHairline, RoundedCornerShape(999.dp))
+            .border(1.dp, phaseColors.softAccent.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
             .iosSpringPress()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 11.dp),
     ) {
-        AuraSparkleIcon(size = 17.dp, tint = BrioPalette.AccentAmber)
+        AuraSparkleIcon(size = 17.dp, tint = phaseColors.softAccent)
         Text(
             text = placeholder,
             fontFamily = LocalBrioUi.current,
@@ -144,9 +146,13 @@ fun AuraAssistantBar(
    CARD "Humor, Sintomas & Libido Hoje" — CSS .editorial-card
    lupa+pulso 17dp · título 13.5/700 · resumo 11 muted · chips .sym-pill
    ========================================================================== */
-data class AuraBadge(val label: String, val glyph: BrioGlyphKey)
+data class AuraBadge(
+    val label: String,
+    val glyph: BrioGlyphKey,
+    val moodKey: String? = null,
+    val symptomKey: String? = null,
+)
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AuraMoodSummaryCard(
     title: String,
@@ -156,9 +162,13 @@ fun AuraMoodSummaryCard(
     modifier: Modifier = Modifier,
 ) {
     val ui = LocalBrioUi.current
-    AuraEditorialCard(
-        modifier = modifier,
-        onClick = onClick,
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .iosSpringPress()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -190,26 +200,68 @@ fun AuraMoodSummaryCard(
             color = BrioPalette.InkMuted,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
         )
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(top = 10.dp),
-        ) {
-            badges.take(6).forEach { badge ->
-                AuraSymPill(
-                    label = badge.label,
-                    icon = {
-                        BrioVectorGlyph(
-                            key = badge.glyph,
-                            tint = BrioPalette.SymPillInk,
-                            size = 12.dp,
-                            strokeWidth = 1.5.dp,
+        val rows = badges.take(8).chunked(4)
+        rows.forEachIndexed { rowIndex, rowItems ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = if (rowIndex < rows.lastIndex) 10.dp else 0.dp),
+            ) {
+                rowItems.forEach { badge ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = 2.dp, horizontal = 2.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(BrioPalette.TipHaloBg, CircleShape),
+                        ) {
+                            if (badge.moodKey != null) {
+                                AuraMoodEmojiGlyph(
+                                    moodKey = badge.moodKey,
+                                    tint = BrioPalette.InkDark,
+                                    size = 20.dp,
+                                )
+                            } else if (badge.symptomKey != null) {
+                                AuraSymptomEmojiGlyph(
+                                    symptomKey = badge.symptomKey,
+                                    tint = BrioPalette.InkDark,
+                                    size = 20.dp,
+                                )
+                            } else {
+                                BrioVectorGlyph(
+                                    key = badge.glyph,
+                                    tint = BrioPalette.InkDark,
+                                    size = 20.dp,
+                                    strokeWidth = 1.4.dp,
+                                )
+                            }
+                        }
+                        Text(
+                            text = badge.label,
+                            fontFamily = ui,
+                            fontSize = 10.sp,
+                            lineHeight = 11.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = BrioPalette.InkMuted,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                    },
-                )
+                    }
+                }
+                repeat(4 - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
             }
         }
     }
@@ -333,6 +385,7 @@ fun AuraBottomNav(
     moss: Boolean = false,
 ) {
     val ui = LocalBrioUi.current
+    val phaseColors = LocalBrioPhaseColors.current
     val items = listOf(
         Triple(AppPrimaryTab.TODAY, "Hoje", AuraNavKind.HOME),
         Triple(AppPrimaryTab.MORE, "Fases", AuraNavKind.PHASES),
@@ -365,7 +418,7 @@ fun AuraBottomNav(
                 val tint = when {
                     moss && active -> Color(0xFFF5E6CE)
                     moss -> Color(0xFF8B8E7A)
-                    active -> BrioPalette.InkDark
+                    active -> phaseColors.ink
                     else -> BrioPalette.NavInactive
                 }
                 Column(

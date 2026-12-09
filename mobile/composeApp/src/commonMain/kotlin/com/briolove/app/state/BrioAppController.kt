@@ -167,6 +167,20 @@ class BrioAppController(
     var calendarYear by mutableStateOf(today.year)
     var calendarMonth by mutableStateOf(today.monthNumber)
     var selectedCalendarDay by mutableStateOf<CalendarDayCell?>(null)
+    var activeTodayDate by mutableStateOf(today)
+
+    val sentNudges = mutableStateListOf<Pair<String, String>>()
+
+    fun sendPartnerNudge(message: String) {
+        val clean = message.trim()
+        if (clean.isEmpty()) return
+        val discreet = if (discreetNotificationsEnabled) {
+            "Você recebeu um sinal carinhoso"
+        } else {
+            clean
+        }
+        sentNudges.add(0, clean to discreet)
+    }
 
     val prediction: CyclePredictionResult by derivedStateOf {
         val contraceptives = if (hormonalSuppressed) {
@@ -182,7 +196,7 @@ class BrioAppController(
         }
         CyclePredictor.predict(
             cycles = cycles.toList(),
-            referenceDate = today,
+            referenceDate = activeTodayDate,
             contraceptives = contraceptives,
         )
     }
