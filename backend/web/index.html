@@ -524,9 +524,10 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <h3 style="margin:0;">Última resposta da API (<code>GET /partner/summary</code> / mutações)</h3>
-          <div style="display:flex;gap:6px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn small secondary" onclick="refreshPartnerSummary()">Resumo Parceiro</button>
-            <button class="btn small secondary" onclick="exportLgpdData()">Exportar LGPD (/me/export)</button>
+            <button class="btn small secondary" onclick="exportLgpdData()">Exportar JSON</button>
+            <button class="btn small" onclick="downloadClinicalPdf()">Baixar PDF Clínico</button>
           </div>
         </div>
         <pre id="api-log">{ "status": "Clique em 'Iniciar Sessão Casal' para autenticar contra o PostgreSQL 17." }</pre>
@@ -881,6 +882,31 @@
       } else {
         text.textContent = `Categorias recebidas do servidor: ${Object.keys(json.data).join(', ')} (revogadas: ${(json.revoked_categories || []).join(', ')}).`;
       }
+    }
+
+    async function downloadClinicalPdf() {
+      if (!state.titularToken) {
+        await bootstrapDemoCouple();
+      }
+      const res = await fetch('/api/v1/me/export?format=pdf', {
+        headers: { 'authorization': `Bearer ${state.titularToken}` }
+      });
+      if (!res.ok) {
+        logApi('GET /api/v1/me/export?format=pdf', res.status, { error: 'Falha ao gerar PDF' });
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'relatorio-clinico-ciclo-a-dois.pdf';
+      a.click();
+      URL.revokeObjectURL(url);
+      logApi('GET /api/v1/me/export?format=pdf', res.status, {
+        content_type: res.headers.get('content-type'),
+        bytes: blob.size,
+        downloaded: 'relatorio-clinico-ciclo-a-dois.pdf'
+      });
     }
 
     async function exportLgpdData() {

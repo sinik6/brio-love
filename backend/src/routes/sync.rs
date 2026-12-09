@@ -221,6 +221,104 @@ pub async fn sync_push(
                     return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"code": "PARTICIPANT_SYNC_FAILED"})));
                 }
             }
+            "contraceptives" => {
+                let tipo = m.payload.get("tipo").and_then(|v| v.as_str()).unwrap_or("outro");
+                let suprime = m.payload.get("suprime_ovulacao").and_then(|v| v.as_bool()).unwrap_or(false);
+                let inicio = m
+                    .payload
+                    .get("inicio")
+                    .and_then(|v| v.as_str())
+                    .and_then(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").ok());
+                let fim = m
+                    .payload
+                    .get("fim")
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.is_empty())
+                    .and_then(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").ok());
+
+                let Some(inicio_date) = inicio else {
+                    return (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({"code": "INVALID_CONTRACEPTIVE_PAYLOAD"})));
+                };
+
+                if sqlx::query(
+                    "INSERT INTO public.contraceptives (id, owner_id, tipo, suprime_ovulacao, inicio, fim, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO UPDATE SET tipo = EXCLUDED.tipo, suprime_ovulacao = EXCLUDED.suprime_ovulacao, inicio = EXCLUDED.inicio, fim = EXCLUDED.fim, updated_at = EXCLUDED.updated_at",
+                )
+                .bind(m.entity_id)
+                .bind(user_id)
+                .bind(tipo)
+                .bind(suprime)
+                .bind(inicio_date)
+                .bind(fim)
+                .bind(m.client_updated_at)
+                .execute(&mut *tx)
+                .await
+                .is_err()
+                {
+                    return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"code": "CONTRACEPTIVE_SYNC_FAILED"})));
+                }
+            }
+            "private_notes" => {
+                let data = m
+                    .payload
+                    .get("data")
+                    .and_then(|v| v.as_str())
+                    .and_then(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").ok());
+                let texto = m.payload.get("texto").and_then(|v| v.as_str()).unwrap_or("");
+                let compartilhada = m.payload.get("compartilhada").and_then(|v| v.as_bool()).unwrap_or(false);
+
+                let Some(note_date) = data else {
+                    return (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({"code": "INVALID_NOTE_PAYLOAD"})));
+                };
+
+                if sqlx::query(
+                    "INSERT INTO public.private_notes (id, owner_id, data, texto, compartilhada, updated_at) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (id) DO UPDATE SET texto = EXCLUDED.texto, compartilhada = EXCLUDED.compartilhada, updated_at = EXCLUDED.updated_at",
+                )
+                .bind(m.entity_id)
+                .bind(user_id)
+                .bind(note_date)
+                .bind(texto)
+                .bind(compartilhada)
+                .bind(m.client_updated_at)
+                .execute(&mut *tx)
+                .await
+                .is_err()
+                {
+                    return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"code": "NOTE_SYNC_FAILED"})));
+                }
+            }
+            "lab_results" => {
+                let hormonio = m.payload.get("hormonio").and_then(|v| v.as_str()).unwrap_or("hormonio");
+                let valor = m.payload.get("valor").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let unidade = m.payload.get("unidade").and_then(|v| v.as_str()).unwrap_or("");
+                let referencia = m.payload.get("referencia").and_then(|v| v.as_str());
+                let data = m
+                    .payload
+                    .get("data")
+                    .and_then(|v| v.as_str())
+                    .and_then(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").ok());
+
+                let Some(exam_date) = data else {
+                    return (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({"code": "INVALID_LAB_PAYLOAD"})));
+                };
+
+                if sqlx::query(
+                    "INSERT INTO public.lab_results (id, owner_id, hormonio, valor, unidade, referencia, data, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (id) DO UPDATE SET valor = EXCLUDED.valor, unidade = EXCLUDED.unidade, referencia = EXCLUDED.referencia, updated_at = EXCLUDED.updated_at",
+                )
+                .bind(m.entity_id)
+                .bind(user_id)
+                .bind(hormonio)
+                .bind(valor)
+                .bind(unidade)
+                .bind(referencia)
+                .bind(exam_date)
+                .bind(m.client_updated_at)
+                .execute(&mut *tx)
+                .await
+                .is_err()
+                {
+                    return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"code": "LAB_SYNC_FAILED"})));
+                }
+            }
             _ => {
                 return (
                     StatusCode::UNPROCESSABLE_ENTITY,

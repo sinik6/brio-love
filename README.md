@@ -160,6 +160,9 @@ flowchart TD
 | :--- | :--- | :--- | :--- |
 | `GET` | `/health` | Público (status, modo discreto e versão LGPD) | `T1` |
 | `POST` | `/api/v1/onboarding/validate` | Valida 18+ (`403`) e LGPD Art. 11 (`422`) | `RF01` |
+| `POST` | `/api/v1/auth/register` | Cadastro real 18+ + LGPD Art. 11 + hash Argon2id + JWT 24h | `RF01` |
+| `POST` | `/api/v1/auth/login` | Login Argon2id anti-enumeração + Rate Limit (`429`) + JWT 24h | `RF01` |
+| `GET` | `/api/v1/me` | Perfil autenticado via JWT RFC 7519 e PostgreSQL RLS | `RF01` |
 | `POST` | `/api/v1/invites` | `titular` sem vínculo ativo; código único 24h | `RF02` |
 | `POST` | `/api/v1/invites/accept` | 18+, sem vínculo ativo, rate-limited | `CA02` |
 | `PUT` | `/api/v1/links/{id}/permissions` | Exclusivo `owner_id`; revogação silenciosa | `CA03` |

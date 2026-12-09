@@ -1,15 +1,26 @@
 use sqlx::{PgPool, Postgres, Transaction};
+use std::time::Duration;
 use uuid::Uuid;
+
+use crate::rate_limit::SlidingWindowLimiter;
 
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
     pub jwt_secret: String,
+    pub auth_limiter: SlidingWindowLimiter,
+    pub invite_limiter: SlidingWindowLimiter,
 }
 
 impl AppState {
     pub fn new(pool: PgPool, jwt_secret: String) -> Self {
-        Self { pool, jwt_secret }
+        let fifteen_min = Duration::from_secs(15 * 60);
+        Self {
+            pool,
+            jwt_secret,
+            auth_limiter: SlidingWindowLimiter::new(5, fifteen_min),
+            invite_limiter: SlidingWindowLimiter::new(5, fifteen_min),
+        }
     }
 
     /// Inicia transação PostgreSQL configurando `app.current_user_id` para enforçar RLS.

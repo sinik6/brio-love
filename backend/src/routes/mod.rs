@@ -1,4 +1,5 @@
 pub mod account;
+pub mod auth_routes;
 pub mod invites;
 pub mod links;
 pub mod partner;
@@ -164,6 +165,8 @@ pub fn api_router(state: AppState) -> Router {
         .route("/health", get(health))
         .route("/api/v1/dev/bootstrap-couple", post(dev_bootstrap_couple))
         .route("/api/v1/onboarding/validate", post(validate_onboarding))
+        .route("/api/v1/auth/register", post(auth_routes::register))
+        .route("/api/v1/auth/login", post(auth_routes::login))
         .route("/api/v1/invites", post(invites::create_invite))
         .route("/api/v1/invites/accept", post(invites::accept_invite))
         .route(
@@ -175,7 +178,7 @@ pub fn api_router(state: AppState) -> Router {
         .route("/api/v1/sync/push", post(sync::sync_push))
         .route("/api/v1/sync/pull", get(partner::sync_pull))
         .route("/api/v1/partner/summary", get(partner::partner_summary))
+        .route("/api/v1/me", get(account::get_me).delete(account::delete_me))
         .route("/api/v1/me/export", get(account::export_me))
-        .route("/api/v1/me", delete(account::delete_me))
         .with_state(state)
 }

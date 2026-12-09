@@ -1,0 +1,44 @@
+{
+  "slug": "t9-production-auth-ratelimit-pdf",
+  "title": "Backend de Produção — Auth Argon2id/JWT, Rate Limit e Exportação PDF Clínico",
+  "stack": ["backend", "docs"],
+  "spec_path": ".specs/t9-production-auth-ratelimit-pdf/SPEC.md",
+  "test_commands": [
+    "cargo test --manifest-path backend/Cargo.toml"
+  ],
+  "tasks": [
+    {
+      "id": "T9_BUILD_AUTH_RATELIMIT_PDF",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Implementar JWT RFC 7519 com expiração, rotas auth/register e auth/login com Argon2id, rate limiter 429, PDF clínico 1.4 e sync completo",
+      "depends_on": [],
+      "owned_files": [
+        "backend/Cargo.toml",
+        "backend/src/auth.rs",
+        "backend/src/rate_limit.rs",
+        "backend/src/pdf.rs",
+        "backend/src/state.rs",
+        "backend/src/lib.rs",
+        "backend/src/routes/auth_routes.rs",
+        "backend/src/routes/invites.rs",
+        "backend/src/routes/sync.rs",
+        "backend/src/routes/account.rs",
+        "backend/src/routes/mod.rs",
+        "backend/web/index.html"
+      ],
+      "acceptance_refs": ["AC-T9-01", "AC-T9-02", "AC-T9-03"]
+    },
+    {
+      "id": "T9_GREEN_E2E_VERIFY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Executar testes E2E contra PostgreSQL 17 RLS validando Argon2id, JWT expirado, rate limit 429 e PDF clínico",
+      "depends_on": ["T9_BUILD_AUTH_RATELIMIT_PDF"],
+      "owned_files": [
+        "backend/tests/t9_production_auth_pdf_test.rs"
+      ],
+      "acceptance_refs": ["AC-T9-01", "AC-T9-02", "AC-T9-03"]
+    }
+  ]
+}

@@ -1,35 +1,83 @@
+use argon2::{
+    Argon2,
+    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng},
+};
 use axum::{
     Json,
     extract::FromRequestParts,
     http::{StatusCode, header::AUTHORIZATION, request::Parts},
     response::{IntoResponse, Response},
 };
-use hmac::{Hmac, Mac};
-use sha2::Sha256;
+use chrono::Utc;
+use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::state::AppState;
 
-type HmacSha256 = Hmac<Sha256>;
+pub const DEFAULT_TOKEN_TTL_SECONDS: i64 = 86_400; // 24h
 
-/// Emite token Bearer assinado com HMAC-SHA256 (`<user_uuid>.<hex_sig>`).
-pub fn issue_bearer_token(user_id: Uuid, secret: &str) -> String {
-    let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).expect("HMAC accepts any key size");
-    mac.update(user_id.to_string().as_bytes());
-    let sig = hex::encode(mac.finalize().into_bytes());
-    format!("{user_id}.{sig}")
+#[derive(Debug, Serialize, Deserialize)]
+pub struct JwtClaims {
+    pub sub: String,
+    pub iat: i64,
+    pub exp: i64,
 }
 
-/// Verifica assinatura HMAC-SHA256 em tempo constante e extrai o `Uuid`.
-pub fn verify_bearer_token(token: &str, secret: &str) -> Option<Uuid> {
-    let (uid_part, sig_hex) = token.split_once('.')?;
-    let user_id = Uuid::parse_str(uid_part).ok()?;
-    let sig_bytes = hex::decode(sig_hex).ok()?;
+/// Emite JWT RFC 7519 (HS256) com TTL padrão de 24h.
+pub fn issue_bearer_token(user_id: Uuid, secret: &str) -> String {
+    issue_bearer_token_with_ttl(user_id, secret, DEFAULT_TOKEN_TTL_SECONDS)
+}
 
-    let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).ok()?;
-    mac.update(uid_part.as_bytes());
-    mac.verify_slice(&sig_bytes).ok()?;
-    Some(user_id)
+/// Emite JWT RFC 7519 (HS256) com TTL configurável (em segundos).
+pub fn issue_bearer_token_with_ttl(user_id: Uuid, secret: &str, ttl_seconds: i64) -> String {
+    let now = Utc::now().timestamp();
+    let claims = JwtClaims {
+        sub: user_id.to_string(),
+        iat: now,
+        exp: now + ttl_seconds,
+    };
+    encode(
+        &Header::new(Algorithm::HS256),
+        &claims,
+        &EncodingKey::from_secret(secret.as_bytes()),
+    )
+    .expect("Codificação JWT HS256")
+}
+
+/// Valida assinatura HS256 e expiração `exp` do JWT.
+pub fn verify_bearer_token(token: &str, secret: &str) -> Option<Uuid> {
+    let mut validation = Validation::new(Algorithm::HS256);
+    validation.leeway = 2;
+    validation.validate_exp = true;
+
+    let data = decode::<JwtClaims>(
+        token,
+        &DecodingKey::from_secret(secret.as_bytes()),
+        &validation,
+    )
+    .ok()?;
+
+    Uuid::parse_str(&data.claims.sub).ok()
+}
+
+/// Gera hash memory-hard Argon2id com salt CSPRNG.
+pub fn hash_password(password: &str) -> Result<String, String> {
+    let salt = SaltString::generate(&mut OsRng);
+    Argon2::default()
+        .hash_password(password.as_bytes(), &salt)
+        .map(|h| h.to_string())
+        .map_err(|e| e.to_string())
+}
+
+/// Verifica senha contra hash PHC Argon2id em tempo constante.
+pub fn verify_password(password: &str, phc_hash: &str) -> bool {
+    let Ok(parsed) = PasswordHash::new(phc_hash) else {
+        return false;
+    };
+    Argon2::default()
+        .verify_password(password.as_bytes(), &parsed)
+        .is_ok()
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -55,7 +103,7 @@ impl FromRequestParts<AppState> for AuthUser {
                 StatusCode::UNAUTHORIZED,
                 Json(serde_json::json!({
                     "code": "UNAUTHORIZED",
-                    "detail": "Token de autenticação ausente ou inválido."
+                    "detail": "Token JWT ausente, inválido ou expirado."
                 })),
             )
                 .into_response()),

@@ -113,6 +113,17 @@ pub async fn accept_invite(
     State(state): State<AppState>,
     Json(payload): Json<AcceptInviteRequest>,
 ) -> impl IntoResponse {
+    let limiter_key = partner_id.to_string();
+    if !state.invite_limiter.is_allowed(&limiter_key) {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(serde_json::json!({
+                "code": "RATE_LIMIT_EXCEEDED",
+                "detail": "Muitas tentativas de código de convite inválidas. Tente novamente em 15 minutos."
+            })),
+        );
+    }
+
     let code_hash = hash_invite_code(&payload.code);
     let mut tx = match state.pool.begin().await {
         Ok(tx) => tx,
@@ -129,6 +140,7 @@ pub async fn accept_invite(
     let row = match invite_row {
         Ok(Some(r)) => r,
         Ok(None) => {
+            state.invite_limiter.record_failure(&limiter_key);
             return (
                 StatusCode::GONE,
                 Json(serde_json::json!({"code": "INVITE_INVALID_OR_EXPIRED"})),
