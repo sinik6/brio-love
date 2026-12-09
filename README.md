@@ -201,19 +201,39 @@ brio-love/
 │   ├── settings.gradle.kts
 │   ├── build.gradle.kts
 │   ├── gradle/libs.versions.toml
-│   └── shared/
+│   ├── shared/                     # Núcleo de domínio multiplataforma
+│   │   ├── build.gradle.kts
+│   │   └── src/
+│   │       ├── commonMain/
+│   │       │   ├── kotlin/com/briolove/shared/domain/
+│   │       │   │   ├── AgeGate.kt
+│   │       │   │   └── SharePermissions.kt
+│   │       │   ├── kotlin/com/briolove/shared/cycle/   # Taxonomia clínica + calendário
+│   │       │   └── sqldelight/com/briolove/shared/db/
+│   │       │       └── BrioDatabase.sq
+│   │       ├── commonTest/kotlin/com/briolove/shared/domain/
+│   │       │   └── AgeGateAndPermissionsTest.kt
+│   │       └── jvmTest/kotlin/com/briolove/shared/db/
+│   │           └── BrioDatabaseTest.kt
+│   └── composeApp/                 # Cliente Compose Multiplatform (Android + Desktop)
 │       ├── build.gradle.kts
 │       └── src/
 │           ├── commonMain/
-│           │   ├── kotlin/com/briolove/shared/domain/
-│           │   │   ├── AgeGate.kt
-│           │   │   └── SharePermissions.kt
-│           │   └── sqldelight/com/briolove/shared/db/
-│           │       └── BrioDatabase.sq
-│           ├── commonTest/kotlin/com/briolove/shared/domain/
-│           │   └── AgeGateAndPermissionsTest.kt
-│           └── jvmTest/kotlin/com/briolove/shared/db/
-│               └── BrioDatabaseTest.kt
+│           │   ├── composeResources/font/        # Cormorant Garamond + Plus Jakarta Sans (TTF embutidos)
+│           │   └── kotlin/com/briolove/app/
+│           │       ├── BrioComposeApp.kt         # Shell de navegação (sem Scaffold M3)
+│           │       ├── theme/BrioTheme.kt        # BrioPalette (tokens Aura × Flo) + fontes
+│           │       ├── ui/AuraDesign.kt          # Primitivas: top bar, pills, slider, ícones
+│           │       ├── ui/AuraHomeComponents.kt  # Hoje: top bar, IA, humor, nav 5 abas
+│           │       ├── ui/BrioCanvasGraphics.kt  # Week strip, onda, grade 4×3, splines
+│           │       ├── screens/                  # 9 telas (Today, Phases, Meu Corpo, ...)
+│           │       └── state/BrioAppController.kt
+│           ├── androidMain/                      # Entrypoint Android (APK)
+│           └── desktopMain/                      # Entrypoint Desktop (390×844, resizable=false)
+├── design-system/                 # Design System Aura × Flo (fonte autoritativa)
+│   ├── aura-flo/                  #   HTML de referência + screenshot + README de tokens
+│   └── ciclo-a-dois/              #   MASTER.md + tokens.json (W3C DTCG)
+├── docs/                          # Relatórios técnicos (auditoria LGPD/OWASP, etc.)
 ├── docker-compose.yml              # PostgreSQL 17 isolado (127.0.0.1:5439)
 ├── .env.example                    # Template de ambiente local (sem segredos)
 ├── .editorconfig
@@ -249,11 +269,16 @@ curl -sSf http://127.0.0.1:8090/health
 # Testes do backend Rust (domínio + rotas)
 cargo test --manifest-path backend/Cargo.toml
 
-# Testes do core Kotlin Multiplatform + SQLDelight + Compose Multiplatform (8 telas)
+# Testes do core Kotlin Multiplatform + SQLDelight + Compose Multiplatform (9 telas + overlays)
 ./mobile/gradlew -p mobile :shared:jvmTest :composeApp:desktopTest --no-daemon
 
 # Abrir o app nativo Compose Multiplatform Desktop (WSLg / Linux / macOS / Windows)
 ./mobile/gradlew -p mobile :composeApp:run
+
+# Renderizar todas as telas em 390×844 (@2x, headless) para comparação com os artboards
+ANDROID_HOME=$HOME/Android/Sdk ./mobile/gradlew -p mobile \
+  :composeApp:desktopTest --tests "com.briolove.app.AllScreensScreenshotTest" --no-daemon -q
+#   saída: /tmp/opencode/s_*.png
 
 # Gerar o APK Android nativo (mobile/composeApp/build/outputs/apk/debug/composeApp-debug.apk)
 ./mobile/gradlew -p mobile :composeApp:assembleDebug --no-daemon
@@ -279,3 +304,4 @@ python3 ~/.agents/skills/git-conventional-workflow/scripts/git_guard.py --check-
 | **T6 Intimidade** | Relações bilaterais, isolamento de orgasmo e alerta fértil | `AC-06`, `AC-08` | Concluído |
 | **T7 Extras** | Motor de sugestões do dia, curvas hormonais vs. exames e PDF clínico | `US08–US12`, `AC-07` | Concluído |
 | **T8 Lançamento** | Auditoria Zero-Trust/LGPD, `DELETE /me`, container hardening e beta | `AC-10` | Concluído |
+| **T9 Redesign** | App 100% idêntico à referência **Aura × Flo** (tokens estritos, 6 artboards, fontes embutidas, zero Material 3) | 9 pontos de auditoria Hoje + screenshots headless | Concluído |
