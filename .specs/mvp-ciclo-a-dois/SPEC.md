@@ -3,7 +3,7 @@
 - **Status:** `APPROVED`
 - **Data:** `2026-12-08`
 - **Versão de Origem:** `0.2 Expandida` (`spec_sdd_app_de_ciclo_menstrual_para_casais_1.md`)
-- **Arquitetura Alvo:** `Fullstack Mobile Local-First` (Proposta Base: Flutter + Riverpod + Drift/SQLCipher + Supabase Postgres/RLS; Rota Alternativa Avaliada: KMP/Compose + SQLDelight/SQLCipher + Rust Axum/SQLx + Postgres)
+- **Arquitetura Alvo:** `Fullstack Mobile Local-First (Arquitetura Split)` — **Mobile:** Kotlin Multiplatform (KMP) + Compose Multiplatform + SQLDelight com SQLCipher; **Backend:** Rust (`Axum` + `SQLx` + `Tokio`) + PostgreSQL com Row-Level Security (RLS).
 
 ## 1. Contexto & Objetivo
 

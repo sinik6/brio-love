@@ -39,16 +39,11 @@ brio-love/
 
 ---
 
-## Rotas Técnicas Previstas na Especificação
+## Arquitetura Adotada (Arquitetura Split — Seção 8.1)
 
-A Seção 8 da especificação define duas rotas principais suportadas por esta arquitetura:
-
-- **Rota A — Proposta Base (Time-to-Market Mobile):**
-  - **Mobile:** Flutter + Riverpod + Drift com SQLCipher + Notificações Locais.
-  - **Backend:** Supabase (Auth, PostgreSQL com Row-Level Security, Edge Functions).
-- **Rota B — Arquitetura Split (Engenharia Profunda & Segurança de Memória):**
-  - **Mobile:** Kotlin Multiplatform (KMP) + Compose Multiplatform + SQLDelight com SQLCipher.
-  - **Backend:** Rust (`Axum` + `SQLx` + `Tokio`) + PostgreSQL com RLS.
+- **Mobile (`mobile/`):** **Kotlin Multiplatform (KMP) + Compose Multiplatform + SQLDelight com SQLCipher** (compilação nativa Android/iOS, `sealed interfaces` exaustivas para `RN01–RN09` e `RF03`, acesso direto a biometria e notificações locais discretas).
+- **Backend (`backend/`):** **Rust (`Axum` + `SQLx` + `Tokio`) + PostgreSQL 17 com Row-Level Security (RLS)** (segurança de memória, concorrência assíncrona, auditoria LGPD estrita em `/sync/push`, `/partner/summary` e `DELETE /me`).
+- **Infra Local:** `docker-compose.yml` com PostgreSQL 17 isolado para desenvolvimento e testes de RLS.
 
 ---
 

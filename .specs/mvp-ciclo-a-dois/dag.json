@@ -1,35 +1,54 @@
 {
   "slug": "mvp-ciclo-a-dois",
-  "title": "Ciclo a Dois (Brio Love) — MVP Local-First & Privacidade de Casal",
+  "title": "Ciclo a Dois (Brio Love) — MVP Split Architecture (KMP + Rust/Axum)",
   "stack": ["backend", "frontend", "infra", "docs"],
   "spec_path": ".specs/mvp-ciclo-a-dois/SPEC.md",
   "test_commands": [
-    "flutter test",
-    "supabase test db"
+    "cargo test --manifest-path backend/Cargo.toml",
+    "./mobile/gradlew -p mobile :shared:jvmTest"
   ],
   "tasks": [
     {
       "id": "T1_INFRA_DB_SCHEMA",
       "agent": "03-backend-dev",
       "phase": "build",
-      "summary": "Criar migrations Postgres, políticas RLS por linha/categoria e configuração local cifrada SQLCipher (T1 Base)",
+      "summary": "Criar backend Rust (Axum + SQLx), docker-compose Postgres, migration 0001 com RLS e auth/consentimento LGPD (T1 Base)",
       "depends_on": [],
       "owned_files": [
-        "supabase/migrations/0001_init_schema_and_rls.sql",
-        "lib/core/database/encrypted_database.dart",
-        "lib/core/auth/consent_repository.dart"
+        "docker-compose.yml",
+        "backend/Cargo.toml",
+        "backend/migrations/0001_init_schema_and_rls.sql",
+        "backend/src/main.rs",
+        "backend/src/domain/age_gate.rs",
+        "backend/src/domain/lgpd.rs"
       ],
       "acceptance_refs": ["AC-02", "AC-04", "AC-06", "AC-10"]
+    },
+    {
+      "id": "T1_MOBILE_KMP_BASE",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Criar estrutura Kotlin Multiplatform (KMP + Compose) com schema SQLDelight/SQLCipher, AgeGate 18+ e consentimento LGPD (T1 Base)",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/settings.gradle.kts",
+        "mobile/build.gradle.kts",
+        "mobile/shared/build.gradle.kts",
+        "mobile/shared/src/commonMain/sqldelight/com/briolove/shared/db/BrioDatabase.sq",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/domain/AgeGate.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/domain/SharePermissions.kt"
+      ],
+      "acceptance_refs": ["AC-02", "AC-04"]
     },
     {
       "id": "T2_RED_PREDICTION_ENGINE",
       "agent": "05-qa-test-engineer",
       "phase": "tdd-red",
-      "summary": "Escrever suíte TDD-Red pura para motor de previsão RN01-RN09, MAD/IQR e supressão hormonal RF08 (T2 Previsão)",
-      "depends_on": ["T1_INFRA_DB_SCHEMA"],
+      "summary": "Escrever suíte TDD-Red em Kotlin KMP para motor de previsão RN01-RN09, MAD/IQR e supressão hormonal RF08 (T2 Previsão)",
+      "depends_on": ["T1_MOBILE_KMP_BASE"],
       "owned_files": [
-        "test/domain/prediction/cycle_predictor_test.dart",
-        "test/domain/prediction/hormonal_suppression_test.dart"
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/prediction/CyclePredictorTest.kt",
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/prediction/HormonalSuppressionTest.kt"
       ],
       "acceptance_refs": ["AC-01", "AC-05"]
     },
@@ -37,11 +56,11 @@
       "id": "T2_BUILD_PREDICTION_ENGINE",
       "agent": "02-frontend-dev",
       "phase": "build",
-      "summary": "Implementar motor determinístico puro de previsão de ciclo, ovulação, janela fértil e supressão hormonal (T2 Previsão)",
+      "summary": "Implementar motor determinístico puro em Kotlin (sealed interfaces) de previsão de ciclo, ovulação e supressão hormonal (T2 Previsão)",
       "depends_on": ["T2_RED_PREDICTION_ENGINE"],
       "owned_files": [
-        "lib/domain/prediction/cycle_predictor.dart",
-        "lib/domain/prediction/cycle_models.dart"
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/prediction/CyclePredictor.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/prediction/CycleModels.kt"
       ],
       "acceptance_refs": ["AC-01", "AC-05"]
     },
@@ -49,12 +68,12 @@
       "id": "T3_BUILD_CALENDAR_AND_DIARY_UI",
       "agent": "02-frontend-dev",
       "phase": "build",
-      "summary": "Implementar telas Hoje (anel do ciclo), Calendário acessível (cor + ícone) e Diário rápido em até 3 toques (T3 Ciclo)",
+      "summary": "Implementar telas Compose Multiplatform Hoje (anel do ciclo), Calendário acessível (cor + ícone) e Diário rápido (T3 Ciclo)",
       "depends_on": ["T2_BUILD_PREDICTION_ENGINE"],
       "owned_files": [
-        "lib/features/home/cycle_ring_screen.dart",
-        "lib/features/calendar/monthly_calendar_screen.dart",
-        "lib/features/diary/daily_log_screen.dart"
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/home/CycleRingScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/calendar/MonthlyCalendarScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/diary/DailyLogScreen.kt"
       ],
       "acceptance_refs": ["AC-01", "AC-04", "AC-05"]
     },
@@ -62,66 +81,60 @@
       "id": "T4_RED_COUPLE_SYNC_AND_PRIVACY",
       "agent": "05-qa-test-engineer",
       "phase": "tdd-red",
-      "summary": "Escrever testes TDD-Red para convite 24h, permissões opt-in padrão false, revogação silenciosa e fila offline idempotente (T4 Casal)",
-      "depends_on": ["T2_BUILD_PREDICTION_ENGINE"],
+      "summary": "Escrever testes de integração Rust/SQLx para convite 24h, permissões opt-in padrão false, revogação silenciosa e sync idempotente (T4 Casal)",
+      "depends_on": ["T1_INFRA_DB_SCHEMA"],
       "owned_files": [
-        "test/features/couple/default_permissions_test.dart",
-        "test/features/sync/permission_revocation_wipe_test.dart",
-        "test/features/sync/offline_queue_idempotency_test.dart"
+        "backend/tests/couple_permissions_test.rs",
+        "backend/tests/sync_idempotency_test.rs"
       ],
-      "acceptance_refs": ["AC-02", "AC-03", "AC-04"]
+      "acceptance_refs": ["AC-02", "AC-03", "AC-04", "AC-06", "AC-10"]
     },
     {
       "id": "T4_BUILD_COUPLE_BACKEND_SYNC",
       "agent": "03-backend-dev",
       "phase": "build",
-      "summary": "Implementar endpoints/functions de convite único, permissões granulares, Modo Pausa, delta sync idempotente e expurgo LGPD (T4 Casal)",
+      "summary": "Implementar rotas Axum de convites 24h, permissões granulares, Modo Pausa, delta sync idempotente, partner/summary e DELETE /me (T4 Casal)",
       "depends_on": ["T4_RED_COUPLE_SYNC_AND_PRIVACY"],
       "owned_files": [
-        "supabase/functions/invites/index.ts",
-        "supabase/functions/links-permissions/index.ts",
-        "supabase/functions/sync-delta/index.ts",
-        "supabase/functions/partner-summary/index.ts",
-        "supabase/functions/account-lgpd/index.ts"
+        "backend/src/routes/invites.rs",
+        "backend/src/routes/links.rs",
+        "backend/src/routes/sync.rs",
+        "backend/src/routes/partner.rs",
+        "backend/src/routes/account.rs"
       ],
-      "acceptance_refs": ["AC-02", "AC-03", "AC-04", "AC-10"]
+      "acceptance_refs": ["AC-02", "AC-03", "AC-04", "AC-06", "AC-10"]
     },
     {
       "id": "T5_RED_NOTIFICATIONS_AND_EXTRAS",
       "agent": "05-qa-test-engineer",
       "phase": "tdd-red",
-      "summary": "Escrever testes TDD-Red para Modo Discreto de notificações, isolamento de orgasmo, alerta fértil, motor de sugestões e exclusão LGPD (T5-T7)",
+      "summary": "Escrever testes TDD-Red para Modo Discreto de notificações, alerta fértil e precedência do motor de sugestões (T5-T7)",
       "depends_on": ["T3_BUILD_CALENDAR_AND_DIARY_UI", "T4_BUILD_COUPLE_BACKEND_SYNC"],
       "owned_files": [
-        "test/features/notifications/discreet_notification_copy_test.dart",
-        "test/features/intimacy/participant_isolation_test.dart",
-        "test/features/intimacy/fertile_unprotected_alert_test.dart",
-        "test/domain/suggestions/suggestion_engine_precedence_test.dart",
-        "test/features/account/lgpd_account_deletion_test.dart"
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/notifications/DiscreetCopyTest.kt",
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/suggestions/SuggestionEngineTest.kt"
       ],
-      "acceptance_refs": ["AC-06", "AC-07", "AC-08", "AC-09", "AC-10"]
+      "acceptance_refs": ["AC-07", "AC-08", "AC-09"]
     },
     {
       "id": "T5_T7_BUILD_NOTIFICATIONS_INTIMACY_SUGGESTIONS",
       "agent": "02-frontend-dev",
       "phase": "build",
-      "summary": "Implementar notificações locais discretas, registro bilateral de relações, motor local de sugestões do dia, curvas hormonais e PDF clínico (T5-T7)",
+      "summary": "Implementar notificações locais discretas, relações bilaterais, motor de sugestões do dia, hormônios e relatório PDF (T5-T7)",
       "depends_on": ["T5_RED_NOTIFICATIONS_AND_EXTRAS"],
       "owned_files": [
-        "lib/features/notifications/discreet_scheduler.dart",
-        "lib/features/intimacy/intimacy_screen.dart",
-        "lib/domain/suggestions/suggestion_engine.dart",
-        "lib/features/hormones/hormones_and_report_screen.dart",
-        "lib/features/couple/couple_permissions_screen.dart",
-        "lib/features/account/privacy_and_account_screen.dart"
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/notifications/DiscreetScheduler.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/suggestions/SuggestionEngine.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/intimacy/IntimacyScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/hormones/HormonesScreen.kt"
       ],
-      "acceptance_refs": ["AC-06", "AC-07", "AC-08", "AC-09", "AC-10"]
+      "acceptance_refs": ["AC-07", "AC-08", "AC-09"]
     },
     {
       "id": "T8_GREEN_VERIFICATION",
       "agent": "05-qa-test-engineer",
       "phase": "tdd-green",
-      "summary": "Executar bateria completa TDD-Green validando AC-01 a AC-10 sem regressões",
+      "summary": "Executar bateria completa cargo test + Gradle KMP test validando AC-01 a AC-10 sem regressões",
       "depends_on": ["T5_T7_BUILD_NOTIFICATIONS_INTIMACY_SUGGESTIONS"],
       "owned_files": [],
       "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04", "AC-05", "AC-06", "AC-07", "AC-08", "AC-09", "AC-10"]
@@ -139,10 +152,10 @@
       "id": "T8_OPS_RELEASE_READY",
       "agent": "06-devops-vps-git",
       "phase": "ops",
-      "summary": "Empacotar configuração de ambiente reprodutível, revisão final de segurança e commits convencionais para release beta",
+      "summary": "Empacotar Dockerfile multi-stage non-root do backend Rust, hardening e release beta",
       "depends_on": ["T8_SEC_LGPD_AUDIT"],
       "owned_files": [
-        "docker-compose.yml"
+        "backend/Dockerfile"
       ],
       "acceptance_refs": ["AC-04", "AC-10"]
     }
