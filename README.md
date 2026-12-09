@@ -269,4 +269,4 @@ python3 ~/.agents/skills/git-conventional-workflow/scripts/git_guard.py --check-
 | **T5 Avisos** *(MVP)* | Notificações locais agendadas e Modo Discreto na tela bloqueada | `US05`, `AC-09` | Concluído |
 | **T6 Intimidade** | Relações bilaterais, isolamento de orgasmo e alerta fértil | `AC-06`, `AC-08` | Concluído |
 | **T7 Extras** | Motor de sugestões do dia, curvas hormonais vs. exames e PDF clínico | `US08–US12`, `AC-07` | Concluído |
-| **T8 Lançamento** | Auditoria Zero-Trust/LGPD, `DELETE /me`, container hardening e beta | `AC-10` | Próximo |
+| **T8 Lançamento** | Auditoria Zero-Trust/LGPD, `DELETE /me`, container hardening e beta | `AC-10` | Concluído |

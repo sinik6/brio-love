@@ -3,6 +3,15 @@ services:
     image: postgres:17-alpine
     container_name: brio_love_postgres
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-brio}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-brio_dev_local}
@@ -25,3 +34,4 @@ volumes:
 networks:
   brio_internal:
     driver: bridge
+    internal: false

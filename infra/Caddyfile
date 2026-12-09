@@ -1,0 +1,22 @@
+# Template de Reverse Proxy de Produção (Caddy) — TLS 1.2+/1.3 + Headers Zero-Trust
+# Substitua api.cicloadois.exemplo pelo domínio real em produção.
+
+api.cicloadois.exemplo {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'"
+        -Server
+    }
+
+    request_body {
+        max_size 2MB
+    }
+
+    reverse_proxy 127.0.0.1:8090
+}
