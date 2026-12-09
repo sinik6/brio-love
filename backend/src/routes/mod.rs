@@ -6,20 +6,84 @@ pub mod sync;
 
 use axum::{
     Json, Router,
+    extract::State,
     http::StatusCode,
-    response::IntoResponse,
+    response::{Html, IntoResponse},
     routing::{delete, get, patch, post, put},
 };
 use chrono::{NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::{
+    auth::issue_bearer_token,
     domain::{
         age_gate::is_adult,
         lgpd::{CONSENT_SCOPE_HEALTH_SEXUAL, CURRENT_CONSENT_VERSION, default_share_permissions},
     },
     state::AppState,
 };
+
+const PREVIEW_HTML: &str = include_str!("../../web/index.html");
+
+async fn index_preview() -> Html<&'static str> {
+    Html(PREVIEW_HTML)
+}
+
+/// Endpoint exclusivo de desenvolvimento local para criar um casal de teste no PostgreSQL 17
+/// e retornar tokens HMAC-SHA256 válidos para testar o preview em http://127.0.0.1:8090/.
+async fn dev_bootstrap_couple(State(state): State<AppState>) -> impl IntoResponse {
+    if std::env::var("APP_ENV").unwrap_or_default() == "production" {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(serde_json::json!({"code": "NOT_FOUND"})),
+        );
+    }
+
+    let titular_id = Uuid::new_v4();
+    let partner_id = Uuid::new_v4();
+    let birth = NaiveDate::from_ymd_opt(1996, 5, 10).unwrap();
+
+    let mut tx = match state.pool.begin().await {
+        Ok(tx) => tx,
+        Err(_) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"code": "DB_ERROR"}))),
+    };
+
+    for (uid, nome, role) in [
+        (titular_id, "Ana (Titular Demo)", "titular"),
+        (partner_id, "Lucas (Parceiro Demo)", "parceiro"),
+    ] {
+        let email = format!("demo-{uid}@briolove.local");
+        if sqlx::query(
+            "INSERT INTO public.users (id, nome, email, password_hash, nascimento, perfil) VALUES ($1, $2, $3, 'dev_hash', $4, $5::public.user_role)",
+        )
+        .bind(uid)
+        .bind(nome)
+        .bind(email)
+        .bind(birth)
+        .bind(role)
+        .execute(&mut *tx)
+        .await
+        .is_err()
+        {
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"code": "SEED_ERROR"})));
+        }
+    }
+
+    if tx.commit().await.is_err() {
+        return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"code": "COMMIT_ERROR"})));
+    }
+
+    (
+        StatusCode::CREATED,
+        Json(serde_json::json!({
+            "titular_id": titular_id,
+            "partner_id": partner_id,
+            "titular_token": issue_bearer_token(titular_id, &state.jwt_secret),
+            "partner_token": issue_bearer_token(partner_id, &state.jwt_secret)
+        })),
+    )
+}
 
 #[derive(Debug, Serialize)]
 struct HealthResponse {
@@ -96,7 +160,9 @@ async fn validate_onboarding(
 
 pub fn api_router(state: AppState) -> Router {
     Router::new()
+        .route("/", get(index_preview))
         .route("/health", get(health))
+        .route("/api/v1/dev/bootstrap-couple", post(dev_bootstrap_couple))
         .route("/api/v1/onboarding/validate", post(validate_onboarding))
         .route("/api/v1/invites", post(invites::create_invite))
         .route("/api/v1/invites/accept", post(invites::accept_invite))
