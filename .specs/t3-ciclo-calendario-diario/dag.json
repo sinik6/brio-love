@@ -1,0 +1,47 @@
+{
+  "slug": "t3-ciclo-calendario-diario",
+  "title": "Fase T3 — Ciclo, Calendário Acessível e Diário Offline-First",
+  "stack": ["frontend", "docs"],
+  "spec_path": ".specs/t3-ciclo-calendario-diario/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :shared:jvmTest --no-daemon"
+  ],
+  "tasks": [
+    {
+      "id": "T3_RED_CALENDAR_DIARY_TESTS",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever testes TDD-Red para MonthlyCalendarBuilder (AC-T3-01, AC-T3-02) e CycleAndDiaryRepository (AC-T3-03, AC-T3-04)",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/shared/src/jvmTest/kotlin/com/briolove/shared/cycle/MonthlyCalendarBuilderTest.kt",
+        "mobile/shared/src/jvmTest/kotlin/com/briolove/shared/cycle/CycleAndDiaryRepositoryTest.kt"
+      ],
+      "acceptance_refs": ["AC-T3-01", "AC-T3-02", "AC-T3-03", "AC-T3-04"]
+    },
+    {
+      "id": "T3_BUILD_CALENDAR_AND_DIARY_CORE",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar queries SQLDelight, MonthlyCalendarBuilder acessível, CycleRingUiState e CycleAndDiaryRepository transacional",
+      "depends_on": ["T3_RED_CALENDAR_DIARY_TESTS"],
+      "owned_files": [
+        "mobile/shared/src/commonMain/sqldelight/com/briolove/shared/db/BrioDatabase.sq",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/cycle/CalendarModels.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/cycle/DailyLogModels.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/cycle/MonthlyCalendarBuilder.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/cycle/CycleAndDiaryRepository.kt"
+      ],
+      "acceptance_refs": ["AC-T3-01", "AC-T3-02", "AC-T3-03", "AC-T3-04"]
+    },
+    {
+      "id": "T3_GREEN_VERIFY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Validar bateria completa :shared:jvmTest e cargo test sem regressões",
+      "depends_on": ["T3_BUILD_CALENDAR_AND_DIARY_CORE"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-T3-01", "AC-T3-02", "AC-T3-03", "AC-T3-04"]
+    }
+  ]
+}

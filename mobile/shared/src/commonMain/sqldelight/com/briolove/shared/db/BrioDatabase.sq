@@ -127,3 +127,50 @@ VALUES (?, ?, ?, ?, ?, ?, ?);
 hasValidConsent:
 SELECT COUNT(*) FROM local_consents
 WHERE user_id = ? AND versao = ? AND escopo = ? AND deleted_at IS NULL;
+
+-- Consultas T3: Ciclos, Contraceptivos, Diário, Notas e Fila Offline (CA04)
+upsertCycle:
+INSERT OR REPLACE INTO local_cycles (id, owner_id, inicio, fim, fluxo_medio, cor, coagulos, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL);
+
+selectActiveCyclesByOwner:
+SELECT * FROM local_cycles
+WHERE owner_id = ? AND deleted_at IS NULL
+ORDER BY inicio ASC;
+
+selectActiveContraceptivesByOwner:
+SELECT * FROM local_contraceptives
+WHERE owner_id = ? AND deleted_at IS NULL
+ORDER BY inicio ASC;
+
+upsertDailyLog:
+INSERT OR REPLACE INTO local_daily_logs (
+  id, owner_id, data, humor_json, humor_intensidade, dores_json, sensacoes_json,
+  desejo, vontades_json, temp_basal, teste_lh, peso_kg, medicamentos_json,
+  created_at, updated_at, deleted_at
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL);
+
+selectDailyLogByOwnerAndDate:
+SELECT * FROM local_daily_logs
+WHERE owner_id = ? AND data = ? AND deleted_at IS NULL
+LIMIT 1;
+
+insertPrivateNote:
+INSERT INTO local_private_notes (id, owner_id, data, texto, compartilhada, created_at, updated_at, deleted_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, NULL);
+
+selectPrivateNotesByOwnerAndDate:
+SELECT * FROM local_private_notes
+WHERE owner_id = ? AND data = ? AND deleted_at IS NULL
+ORDER BY created_at DESC;
+
+enqueueSyncMutation:
+INSERT OR IGNORE INTO local_sync_outbox (
+  mutation_id, entity, entity_id, operation, payload_json, client_updated_at
+)
+VALUES (?, ?, ?, ?, ?, ?);
+
+selectPendingSyncMutations:
+SELECT * FROM local_sync_outbox
+ORDER BY client_updated_at ASC;
