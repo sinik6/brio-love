@@ -266,7 +266,7 @@ python3 ~/.agents/skills/git-conventional-workflow/scripts/git_guard.py --check-
 | **T2 Previsão** *(MVP)* | Motor estatístico puro (`RN01–RN09`) e supressão hormonal (`RF08`) | `AC-01`, `AC-05` | Concluído |
 | **T3 Ciclo** *(MVP)* | Telas Hoje (anel), Calendário (cor + ícone) e Diário rápido | `US01–US03` | Concluído (Core KMP) |
 | **T4 Casal** *(MVP)* | Convite 24h, permissões opt-in, Modo Pausa, sync delta e `partner/summary` | `AC-02`, `AC-03`, `AC-04` | Concluído |
-| **T5 Avisos** *(MVP)* | Notificações locais agendadas e Modo Discreto na tela bloqueada | `US05`, `AC-09` | Próximo |
-| **T6 Intimidade** | Relações bilaterais, isolamento de orgasmo e alerta fértil | `AC-06`, `AC-08` | Pendente |
+| **T5 Avisos** *(MVP)* | Notificações locais agendadas e Modo Discreto na tela bloqueada | `US05`, `AC-09` | Concluído |
+| **T6 Intimidade** | Relações bilaterais, isolamento de orgasmo e alerta fértil | `AC-06`, `AC-08` | Próximo |
 | **T7 Extras** | Motor de sugestões do dia, curvas hormonais vs. exames e PDF clínico | `US08–US12`, `AC-07` | Pendente |
 | **T8 Lançamento** | Auditoria Zero-Trust/LGPD, `DELETE /me`, container hardening e beta | `AC-10` | Pendente |

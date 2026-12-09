@@ -1,0 +1,43 @@
+{
+  "slug": "t5-avisos-modo-discreto",
+  "title": "Fase T5 — Avisos Locais Agendados e Modo Discreto",
+  "stack": ["frontend", "docs"],
+  "spec_path": ".specs/t5-avisos-modo-discreto/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :shared:jvmTest --no-daemon"
+  ],
+  "tasks": [
+    {
+      "id": "T5_RED_DISCREET_NOTIFICATIONS",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever testes TDD-Red validando CA09 (Modo Discreto), CA05 (supressão hormonal) e RF24.1 (permissões do parceiro)",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/notifications/DiscreetCopyTest.kt"
+      ],
+      "acceptance_refs": ["AC-T5-01", "AC-T5-02", "AC-T5-03"]
+    },
+    {
+      "id": "T5_BUILD_DISCREET_SCHEDULER",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar NotificationModels e DiscreetScheduler em Kotlin KMP com sanitização de Modo Discreto e regras de parceiro",
+      "depends_on": ["T5_RED_DISCREET_NOTIFICATIONS"],
+      "owned_files": [
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/notifications/NotificationModels.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/notifications/DiscreetScheduler.kt"
+      ],
+      "acceptance_refs": ["AC-T5-01", "AC-T5-02", "AC-T5-03"]
+    },
+    {
+      "id": "T5_GREEN_VERIFY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Validar suíte completa KMP + Rust sem regressões encerrando o MVP T1-T5",
+      "depends_on": ["T5_BUILD_DISCREET_SCHEDULER"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-T5-01", "AC-T5-02", "AC-T5-03"]
+    }
+  ]
+}
