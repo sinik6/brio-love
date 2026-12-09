@@ -1,0 +1,48 @@
+{
+  "slug": "t6-t7-intimidade-sugestoes-hormonios",
+  "title": "Fases T6 e T7 — Intimidade, Sugestões do Dia, Hormônios e Exportação LGPD",
+  "stack": ["backend", "frontend", "docs"],
+  "spec_path": ".specs/t6-t7-intimidade-sugestoes-hormonios/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :shared:jvmTest --no-daemon",
+    "cargo test --manifest-path backend/Cargo.toml"
+  ],
+  "tasks": [
+    {
+      "id": "T6_T7_BUILD_KMP_DOMAIN",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar IntimacyPolicy (CA06/CA08), SuggestionEngine (CA07/RF25-RF28), HormoneReferenceCurve (RF21/RF22) e testes KMP",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/intimacy/IntimacyModelsAndGuard.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/suggestions/SuggestionEngine.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/hormones/HormoneCurvesAndReport.kt",
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/t6t7/IntimacyAndSuggestionsTest.kt"
+      ],
+      "acceptance_refs": ["AC-T6-01", "AC-T7-01"]
+    },
+    {
+      "id": "T7_BUILD_EXPORT_AND_PREVIEW",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Adicionar endpoint GET /api/v1/me/export (LGPD portabilidade) e testes de integração no backend Rust",
+      "depends_on": [],
+      "owned_files": [
+        "backend/src/routes/account.rs",
+        "backend/src/routes/mod.rs",
+        "backend/tests/t4_couple_sync_rls_test.rs"
+      ],
+      "acceptance_refs": ["AC-T7-02"]
+    },
+    {
+      "id": "T6_T7_GREEN_VERIFY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Validar bateria completa KMP e Rust contra PostgreSQL 17 RLS",
+      "depends_on": ["T6_T7_BUILD_KMP_DOMAIN", "T7_BUILD_EXPORT_AND_PREVIEW"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-T6-01", "AC-T7-01", "AC-T7-02"]
+    }
+  ]
+}

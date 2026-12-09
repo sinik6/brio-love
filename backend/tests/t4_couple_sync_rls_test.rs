@@ -356,6 +356,25 @@ async fn t4_end_to_end_ca02_ca03_ca04_ca06_ca10_against_postgres_rls() {
         .unwrap();
     assert_eq!(bola_resp.status(), StatusCode::FORBIDDEN);
 
+    // 4.5. US09 / LGPD Portabilidade: GET /api/v1/me/export retorna dados da titular
+    let export_resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri("/api/v1/me/export")
+                .header("authorization", &titular_token)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(export_resp.status(), StatusCode::OK);
+    let export_json = read_json(export_resp).await;
+    assert_eq!(export_json["lgpd_portability_version"], "1.0.0");
+    assert_eq!(export_json["daily_logs"].as_array().unwrap().len(), 1);
+    assert_eq!(export_json["intimacy_events"].as_array().unwrap().len(), 1);
+
     // 5. CA10 LGPD: DELETE /api/v1/me remove definitivamente titular, dados e vínculo
     let del_resp = app
         .clone()

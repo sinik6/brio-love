@@ -175,6 +175,7 @@ pub fn api_router(state: AppState) -> Router {
         .route("/api/v1/sync/push", post(sync::sync_push))
         .route("/api/v1/sync/pull", get(partner::sync_pull))
         .route("/api/v1/partner/summary", get(partner::partner_summary))
+        .route("/api/v1/me/export", get(account::export_me))
         .route("/api/v1/me", delete(account::delete_me))
         .with_state(state)
 }

@@ -522,9 +522,12 @@
       </div>
 
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           <h3 style="margin:0;">Última resposta da API (<code>GET /partner/summary</code> / mutações)</h3>
-          <button class="btn small secondary" onclick="refreshPartnerSummary()">Atualizar Resumo Parceiro</button>
+          <div style="display:flex;gap:6px;">
+            <button class="btn small secondary" onclick="refreshPartnerSummary()">Resumo Parceiro</button>
+            <button class="btn small secondary" onclick="exportLgpdData()">Exportar LGPD (/me/export)</button>
+          </div>
         </div>
         <pre id="api-log">{ "status": "Clique em 'Iniciar Sessão Casal' para autenticar contra o PostgreSQL 17." }</pre>
       </div>
@@ -878,6 +881,17 @@
       } else {
         text.textContent = `Categorias recebidas do servidor: ${Object.keys(json.data).join(', ')} (revogadas: ${(json.revoked_categories || []).join(', ')}).`;
       }
+    }
+
+    async function exportLgpdData() {
+      if (!state.titularToken) {
+        await bootstrapDemoCouple();
+      }
+      const res = await fetch('/api/v1/me/export', {
+        headers: { 'authorization': `Bearer ${state.titularToken}` }
+      });
+      const json = await res.json();
+      logApi('GET /api/v1/me/export (Portabilidade LGPD Art. 18)', res.status, json);
     }
 
     checkHealth();
