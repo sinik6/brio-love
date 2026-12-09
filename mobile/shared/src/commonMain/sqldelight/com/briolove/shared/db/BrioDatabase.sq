@@ -1,0 +1,129 @@
+-- =============================================================================
+-- Brio Love (Ciclo a Dois) — Schema Local SQLDelight (cifrado em repouso via SQLCipher)
+-- Spec: .specs/mvp-ciclo-a-dois/SPEC.md (Seção 2)
+-- =============================================================================
+
+CREATE TABLE local_users (
+  id TEXT NOT NULL PRIMARY KEY,
+  nome TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  nascimento TEXT NOT NULL,
+  perfil TEXT NOT NULL,
+  modo_discreto INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+
+CREATE TABLE local_consents (
+  id TEXT NOT NULL PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES local_users(id) ON DELETE CASCADE,
+  versao TEXT NOT NULL,
+  escopo TEXT NOT NULL,
+  aceito_em TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+
+CREATE TABLE local_couple_links (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  partner_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  paused_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+
+CREATE TABLE local_share_permissions (
+  link_id TEXT NOT NULL REFERENCES local_couple_links(id) ON DELETE CASCADE,
+  categoria TEXT NOT NULL,
+  liberado INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT,
+  PRIMARY KEY (link_id, categoria)
+);
+
+CREATE TABLE local_cycles (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  inicio TEXT NOT NULL,
+  fim TEXT,
+  fluxo_medio TEXT,
+  cor TEXT,
+  coagulos INTEGER,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+
+CREATE TABLE local_contraceptives (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  tipo TEXT NOT NULL,
+  suprime_ovulacao INTEGER NOT NULL DEFAULT 0,
+  inicio TEXT NOT NULL,
+  fim TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+
+CREATE TABLE local_daily_logs (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  data TEXT NOT NULL,
+  humor_json TEXT NOT NULL DEFAULT '[]',
+  humor_intensidade INTEGER,
+  dores_json TEXT NOT NULL DEFAULT '{}',
+  sensacoes_json TEXT NOT NULL DEFAULT '[]',
+  desejo TEXT,
+  vontades_json TEXT NOT NULL DEFAULT '[]',
+  temp_basal REAL,
+  teste_lh TEXT,
+  peso_kg REAL,
+  medicamentos_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+
+CREATE TABLE local_private_notes (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  data TEXT NOT NULL,
+  texto TEXT NOT NULL,
+  compartilhada INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+
+CREATE TABLE local_sync_outbox (
+  mutation_id TEXT NOT NULL PRIMARY KEY,
+  entity TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  client_updated_at TEXT NOT NULL,
+  retry_count INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT
+);
+
+-- Consultas base T1
+insertUser:
+INSERT INTO local_users (id, nome, email, nascimento, perfil, modo_discreto, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+selectActiveUser:
+SELECT * FROM local_users WHERE deleted_at IS NULL LIMIT 1;
+
+insertConsent:
+INSERT INTO local_consents (id, user_id, versao, escopo, aceito_em, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+hasValidConsent:
+SELECT COUNT(*) FROM local_consents
+WHERE user_id = ? AND versao = ? AND escopo = ? AND deleted_at IS NULL;

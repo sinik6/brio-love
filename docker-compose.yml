@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: brio_love_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-brio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-brio_dev_local}
+      POSTGRES_DB: ${POSTGRES_DB:-brio_love}
+    ports:
+      - "127.0.0.1:5439:5432"
+    volumes:
+      - brio_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-brio} -d ${POSTGRES_DB:-brio_love}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - brio_internal
+
+volumes:
+  brio_pgdata:
+
+networks:
+  brio_internal:
+    driver: bridge
