@@ -4,20 +4,29 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class FlowLevel(val dbValue: String) {
-    ESCAPE("escape"),
-    LEVE("leve"),
-    MEDIO("medio"),
-    INTENSO("intenso"),
+enum class FlowLevel(
+    val dbValue: String,
+    val labelPtBr: String,
+    val glyph: BrioGlyphKey,
+) {
+    ESCAPE("escape", "Escape / Spotting", BrioGlyphKey.FEATHER),
+    LEVE("leve", "Fluxo leve", BrioGlyphKey.DROPLET),
+    MEDIO("medio", "Fluxo moderado", BrioGlyphKey.DROPLET),
+    INTENSO("intenso", "Fluxo intenso", BrioGlyphKey.WAVE),
 }
 
 @Serializable
-enum class DesireLevel(val dbValue: String) {
-    SEM_DESEJO("sem_desejo"),
-    BAIXO("baixo"),
-    MEDIO("medio"),
-    ALTO("alto"),
-    NAO_INFORMAR("nao_informar");
+enum class DesireLevel(
+    val dbValue: String,
+    val labelPtBr: String,
+    val subtitlePtBr: String,
+    val glyph: BrioGlyphKey,
+) {
+    SEM_DESEJO("sem_desejo", "Sem desejo hoje", "Foco em descanso e autocuidado", BrioGlyphKey.MOON),
+    BAIXO("baixo", "Baixa / Receptiva", "Desperta com calma, segurança e carinho", BrioGlyphKey.FEATHER),
+    MEDIO("medio", "Moderada", "Aberta a conexão no próprio ritmo", BrioGlyphKey.HEART_PULSE),
+    ALTO("alto", "Alta / Espontânea", "Desejo físico e sensorial em destaque", BrioGlyphKey.FLAME),
+    NAO_INFORMAR("nao_informar", "Prefiro não informar", "Mantido privado", BrioGlyphKey.SHIELD_SPACE);
 
     companion object {
         fun fromDb(value: String?): DesireLevel? =

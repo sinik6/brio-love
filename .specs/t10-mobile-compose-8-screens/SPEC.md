@@ -26,7 +26,13 @@
 
 ## 2. Modelos de Domínio & Persistência
 
-Reutiliza integralmente os modelos validados de `mobile/shared` (`CyclePredictionResult`, `MonthlyCalendarGrid`, `DailyLogEntry`, `PrivateNoteEntry`, `ScheduledNotification`, `SuggestionItem`, `HormoneCurveDataset`, `LabResultRecord`, `ShareCategory`) e `BrioDatabase` (SQLDelight), acrescentando estado de UI tipado com `sealed interface UiBannerState` (`Idle`, `Loading`, `Success`, `Error`).
+Reutiliza integralmente os modelos validados de `mobile/shared` (`CyclePredictionResult`, `MonthlyCalendarGrid`, `DailyLogEntry`, `PrivateNoteEntry`, `ScheduledNotification`, `SuggestionItem`, `HormoneCurveDataset`, `LabResultRecord`, `ShareCategory`) e `BrioDatabase` (SQLDelight), acrescentando:
+- **`ClinicalCycleTaxonomy` (`mobile/shared`)**: catálogo clínico-emocional estruturado das 4 fases (`MENSTRUAL`, `FOLLICULAR`, `OVULATORY`, `LUTEAL`) com síntese fisiológica/neuroquímica (estrogênio, progesterona, LH, FSH, testosterona, serotonina, dopamina, GABA, TCB e metabolismo), mais de 60 opções categorizadas com chaves de ícones vetoriais próprios (`BrioGlyphKey`) para:
+  - **Humor & Sentimentos** (Equilíbrio/Expansão, Sensibilidade/Introspecção, Tensão/Sobrecarga);
+  - **Sintomas, Corpo, Sono & Muco Cervical** (Dores 0..10 para cólica, cabeça/enxaqueca, lombar e mamas; energia, pele, digestão, sono e evolução do muco cervical);
+  - **Libido, Desejos Alimentares & Vontades Relacionais** (`DesireLevel` compatível com `public.desire_level` no PostgreSQL + nuances de desejo espontâneo/responsivo, desejos alimentares da fase lútea e vontades práticas a dois).
+- **Curva Hormonal Contínua de 5 Hormônios (`TypicalHormonePoint`)**: pontos fisiológicos educativos (Estrogênio, Progesterona, Testosterona, LH e FSH, `0..100`, explicitamente rotulados como curva típica não medida conforme `RF21`), renderizados via spline cúbica suave com isolamento interativo por hormônio e marcador do dia atual do ciclo.
+- **Design System Híbrido Aura × Flo com Fluidez iOS**: tira semanal de 7 dias estilo Flo, onda senoidal e orbe luminoso do ciclo, linha do tempo em curva-S das 4 fases (modos Creme Editorial e Musgo Noturno `#3B3F2D`), cards educativos com referências visuais curadas dos apps Flo e Lively, bottom-sheet rápido estilo iOS e física spring sem animações infinitas decorativas.
 
 ## 3. Contratos de API & Interfaces
 

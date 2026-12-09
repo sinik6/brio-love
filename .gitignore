@@ -63,3 +63,6 @@ __pycache__/
 .vscode/*
 !.vscode/extensions.json
 !.vscode/launch.json
+
+# Web Research & Browser Scratch
+.firecrawl/

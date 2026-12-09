@@ -117,20 +117,9 @@ object MonthlyCalendarBuilder {
 
     /** RF08.1 + RF22.1: Cartão educativo por fase (curva hormonal típica, tom acolhedor). */
     fun buildCycleRingState(prediction: CyclePredictionResult): CycleRingUiState {
-        val (title, summary) = when (prediction.currentPhase) {
-            CyclePhase.MENSTRUAL ->
-                "Fase Menstrual" to
-                    "Estrogênio e progesterona baixos: priorize descanso, conforto térmico e menor exigência física."
-            CyclePhase.FOLLICULAR ->
-                "Fase Folicular" to
-                    "Estrogênio em ascensão: tendência a mais energia, clareza mental e disposição."
-            CyclePhase.OVULATORY ->
-                "Fase Ovulatória" to
-                    "Pico de estrogênio e LH: possível aumento de libido, sociabilidade e energia."
-            CyclePhase.LUTEAL ->
-                "Fase Lútea (e TPM)" to
-                    "Progesterona alta seguida de queda hormonal: possível sensibilidade emocional, inchaço e necessidade de acolhimento."
-        }
+        val profile = ClinicalCycleTaxonomy.profileFor(prediction.currentPhase)
+        val title = profile.titlePtBr
+        val summary = "${profile.hormoneHeadlinePtBr} ${profile.neuroAndMoodPtBr}"
 
         return CycleRingUiState(
             cycleDay = prediction.currentCycleDay,

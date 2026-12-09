@@ -13,6 +13,7 @@ import com.briolove.shared.cycle.CycleRingUiState
 import com.briolove.shared.cycle.DailyLogEntry
 import com.briolove.shared.cycle.DesireLevel
 import com.briolove.shared.cycle.FlowLevel
+import com.briolove.shared.cycle.LhTestResult
 import com.briolove.shared.cycle.MonthlyCalendarBuilder
 import com.briolove.shared.cycle.MonthlyCalendarGrid
 import com.briolove.shared.cycle.PrivateNoteEntry
@@ -89,6 +90,7 @@ class BrioAppController(
     var activeTab by mutableStateOf(AppPrimaryTab.TODAY)
     var activeMoreDestination by mutableStateOf(MoreDestination.INTIMACY)
     var darkThemeEnabled by mutableStateOf(false)
+    var mossPhaseCardEnabled by mutableStateOf(false)
     var banner by mutableStateOf<UiFeedbackBanner>(UiFeedbackBanner.Idle)
 
     // Ciclo & contraceptivo
@@ -185,6 +187,21 @@ class BrioAppController(
             intimacyDates = intimacyEvents.map { it.date }.toSet(),
             today = today,
         )
+    }
+
+    val currentWeekCells: List<CalendarDayCell> by derivedStateOf {
+        val currentMonthGrid = MonthlyCalendarBuilder.buildMonth(
+            year = today.year,
+            monthNumber = today.monthNumber,
+            cycles = cycles.toList(),
+            prediction = prediction,
+            loggedDates = loggedDates.toSet(),
+            intimacyDates = intimacyEvents.map { it.date }.toSet(),
+            today = today,
+        )
+        val idx = currentMonthGrid.days.indexOfFirst { it.isToday }.coerceAtLeast(0)
+        val start = (idx - 1).coerceIn(0, (currentMonthGrid.days.size - 7).coerceAtLeast(0))
+        currentMonthGrid.days.drop(start).take(7)
     }
 
     val suggestions: List<SuggestionItem> by derivedStateOf {
@@ -358,6 +375,8 @@ class BrioAppController(
         wishes: List<String>,
         noteText: String,
         shareNoteWithPartner: Boolean,
+        basalTempCelsius: Double? = null,
+        lhTest: LhTestResult? = null,
     ) {
         val uid = userId.ifEmpty { "local-owner" }
         val entry = DailyLogEntry(
@@ -369,6 +388,8 @@ class BrioAppController(
             sensations = sensations,
             desire = desire,
             wishes = wishes,
+            basalTempCelsius = basalTempCelsius,
+            lhTest = lhTest,
         )
         repo.saveDailyLog(
             ownerId = uid,
