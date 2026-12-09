@@ -22,11 +22,16 @@ fun main() {
     val database = BrioDatabase(driver)
 
     application {
-        val windowState = rememberWindowState(width = 430.dp, height = 880.dp)
+        // Fixed iPhone viewport 390×844, non-resizable for pixel-perfect preview
+        val windowState = rememberWindowState(
+            width = 390.dp,
+            height = 844.dp,
+        )
         Window(
             onCloseRequest = ::exitApplication,
             state = windowState,
             title = "Ciclo a Dois — KMP Compose Multiplatform",
+            resizable = false,
         ) {
             val controller = remember {
                 BrioAppController(
