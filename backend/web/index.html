@@ -14,31 +14,43 @@
        1. LIVE DESIGN TOKENS & STUDIO SHELL VARIABLES (AURA × FLO HÍBRIDO)
        ========================================================================== */
     :root {
-      --bg-ivory: #FDF8F1;
-      --bg-apricot: #F9E8D2;
-      --accent-amber: #D88B30;
-      --accent-amber-ink: #915711;
-      --accent-coral: #E86480;
-      --accent-coral-ink: #B32F4D;
-      --accent-teal: #22B5C4;
-      --accent-teal-ink: #0E7682;
+      --bg-ivory: #FDF6F8;
+      --bg-apricot: #FCE6E1;
+      --accent-amber: #E57F54;
+      --accent-amber-ink: #A84C28;
+      --accent-coral: #E05D86;
+      --accent-coral-ink: #A82C54;
+      --accent-teal: #4C8EDB;
+      --accent-teal-ink: #285C9E;
+      --phase-fertile: #D94A6A;
+      --phase-luteal: #D47686;
       --bg-moss: #3B3F2D;
       --bg-moss-deep: #26291C;
 
-      --hormone-estrogen: #EE5A28;
-      --hormone-progesterone: #D8902E;
-      --hormone-testosterone: #2B55D4;
-      --hormone-lh: #B32F4D;
-      --hormone-fsh: #0E7682;
+      /* Dynamic Phase-Adaptive System Tokens */
+      --phase-primary: #E57F54;
+      --phase-soft: #EB946E;
+      --phase-ink: #A84C28;
+      --phase-bg: #FDF1EB;
+      --phase-glow: rgba(247, 183, 155, 0.74);
+      --phase-container: #FDF1EB;
+      --phase-shell-top: #FEFAF7;
+      --phase-shell-bot: #FDF1EB;
+
+      --hormone-estrogen: #E57F54;
+      --hormone-progesterone: #D47686;
+      --hormone-testosterone: #4C8EDB;
+      --hormone-lh: #D94A6A;
+      --hormone-fsh: #285C9E;
 
       --card-radius: 22px;
       --orb-glow: 0.72;
       --story-ring: 1;
-      --font-editorial: 'Cormorant Garamond', Georgia, serif;
-      --font-ui: 'Plus Jakarta Sans', sans-serif;
-      --warm-shadow: 0 10px 30px rgba(138, 102, 58, 0.08);
-      --ink-dark: #25221E;
-      --ink-muted: #6E665C;
+      --font-editorial: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --warm-shadow: 0 10px 30px rgba(158, 90, 114, 0.08);
+      --ink-dark: #262022;
+      --ink-muted: #706266;
 
       --studio-bg: #121211;
       --studio-dot: #242320;
@@ -53,6 +65,7 @@
       --inspector-w: 304px;
       --ios-spring: cubic-bezier(0.22, 1, 0.36, 1);
       --ios-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+      --day-night-ease: cubic-bezier(0.87, 0, 0.13, 1);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -254,7 +267,7 @@
       gap: 16px; flex-wrap: wrap;
       padding-bottom: 16px; border-bottom: 1px solid var(--studio-border);
     }
-    .tokens-header h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 36px; font-weight: 600; line-height: 1.1; }
+    .tokens-header h1 { font-family: var(--font-ui); font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
     .tokens-header p { font-size: 13px; color: var(--studio-text-muted); margin-top: 6px; max-width: 660px; }
     .token-card {
       background: var(--studio-panel); border: 1px solid var(--studio-border);
@@ -336,15 +349,59 @@
     .color-picker-pill span { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--studio-text-muted); width: 54px; }
     .insp-range { width: 100%; accent-color: var(--accent-amber); cursor: pointer; }
 
-    .switch { position: relative; display: inline-block; width: 34px; height: 19px; flex-shrink: 0; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .switch-slider { position: absolute; inset: 0; background: #35332F; border-radius: 99px; cursor: pointer; transition: 0.22s var(--ios-spring); }
-    .switch-slider::before {
-      content: ""; position: absolute; width: 13px; height: 13px; left: 3px; bottom: 3px;
-      background: #F2EFE9; border-radius: 50%; transition: 0.22s var(--ios-spring);
+    /* App Phase-Themed Animated Toggle (52x26, 500ms cubic-bezier(0.87,0,0.13,1)) */
+    .switch { position: relative; display: inline-block; width: 52px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .switch-slider {
+      position: absolute; inset: 0;
+      background: #F3EAEB;
+      border: 1.15px solid #E0D0D5;
+      border-radius: 999px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background 0.5s var(--day-night-ease), border-color 0.5s var(--day-night-ease), transform 0.16s var(--ios-spring);
     }
-    .switch input:checked + .switch-slider { background: var(--accent-amber); }
-    .switch input:checked + .switch-slider::before { transform: translateX(15px); }
+    .switch:active .switch-slider { transform: scale(0.95); }
+    /* Soft Aura Petals / Dots (OFF) */
+    .switch-slider::after {
+      content: "";
+      position: absolute;
+      right: 8px; top: 9px;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--phase-soft) 45%, transparent);
+      box-shadow: -7px -3px 0 -1px rgba(255, 255, 255, 0.88), 4px -4px 0 -1.5px color-mix(in srgb, var(--phase-soft) 35%, transparent);
+      transition: transform 0.5s var(--day-night-ease), opacity 0.42s var(--day-night-ease), background 0.4s ease;
+    }
+    /* Pearl Orb with Phase Core */
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 18px; height: 18px;
+      left: 3px; top: 2.8px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      box-shadow: inset -2px -1.5px 0 color-mix(in srgb, var(--phase-soft) 28%, transparent), 0 1.5px 4px rgba(158, 90, 114, 0.18);
+      transform: translateX(0) rotate(-90deg);
+      transition: transform 0.5s var(--day-night-ease), background 0.5s var(--day-night-ease), box-shadow 0.5s var(--day-night-ease);
+      z-index: 2;
+    }
+    .switch input:checked + .switch-slider {
+      background: var(--phase-primary);
+      border-color: color-mix(in srgb, var(--phase-ink) 72%, transparent);
+    }
+    .switch input:checked + .switch-slider::after {
+      /* Editorial Sparkles in ON state */
+      transform: translateX(-20px);
+      width: 3px; height: 3px; top: 7px; right: 16px;
+      background: #FFF8F2;
+      box-shadow: -7px 4px 0 0.5px #FFF8F2, 4px 8px 0 -0.3px #FFF8F2, -3px 10px 0 -0.5px rgba(255, 248, 242, 0.8);
+    }
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(25px) rotate(0deg);
+      background: radial-gradient(circle at center, color-mix(in srgb, var(--phase-primary) 85%, transparent) 0 3.2px, #FFFFFF 3.6px);
+      box-shadow: inset -2px -1.5px 0 color-mix(in srgb, var(--phase-soft) 38%, transparent), 0 1.5px 4px rgba(60, 20, 36, 0.22);
+    }
 
     /* ==========================================================================
        5. REALISTIC IPHONE SHELL (375 x 812 INNER VIEWPORT) & iOS FLUIDITY
@@ -361,7 +418,8 @@
       width: 375px; height: 812px;
       border-radius: 42px; overflow: hidden;
       position: relative; display: flex; flex-direction: column;
-      background: var(--bg-ivory); color: var(--ink-dark);
+      background: var(--phase-bg); color: var(--ink-dark);
+      transition: background 0.6s var(--ios-spring);
     }
     .ios-island {
       position: absolute; top: 9px; left: 50%; transform: translateX(-50%);
@@ -400,13 +458,216 @@
 
     .ambient-glow {
       position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
-      width: 390px; height: 360px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(242, 198, 146, var(--orb-glow)) 0%, rgba(253, 248, 241, 0) 70%);
+      width: 410px; height: 390px; border-radius: 50%;
+      background: radial-gradient(circle, var(--phase-glow) 0%, rgba(253, 246, 248, 0) 74%);
       pointer-events: none; z-index: 0;
-      transition: background 0.45s var(--ios-spring);
+      transition: background 0.6s var(--ios-spring);
     }
-    .ambient-glow.coral-wash { background: radial-gradient(circle, rgba(232, 100, 128, calc(var(--orb-glow) * 0.36)) 0%, rgba(253, 248, 241, 0) 70%); }
-    .ambient-glow.teal-wash { background: radial-gradient(circle, rgba(34, 181, 196, calc(var(--orb-glow) * 0.34)) 0%, rgba(253, 248, 241, 0) 70%); }
+    .ambient-glow.coral-wash { background: radial-gradient(circle, rgba(245, 172, 196, 0.72) 0%, rgba(253, 246, 248, 0) 74%); }
+    .ambient-glow.teal-wash { background: radial-gradient(circle, rgba(158, 200, 247, 0.70) 0%, rgba(253, 246, 248, 0) 74%); }
+
+    /* Quiet Hover & Curve Animations (/design-taste-frontend craft) */
+    .ref-shot img { transition: transform 0.36s var(--ios-spring); }
+    .ref-shot:hover img { transform: scale(1.028); }
+    .editorial-card[data-act], .quick-log-card, .story-ring, .bio-pill[data-act], .hero-cta-pill, .ai-float-bar {
+      transition: transform 0.22s var(--ios-spring), box-shadow 0.22s var(--ios-spring), border-color 0.22s ease;
+    }
+    .editorial-card[data-act]:hover, .quick-log-card:hover, .story-ring:hover, .bio-pill[data-act]:hover, .ai-float-bar:hover {
+      transform: translateY(-2px);
+    }
+    .hero-cta-pill:hover { transform: translateY(-1px); }
+
+    @keyframes curveUnfurl {
+      from { stroke-dashoffset: 560; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes chartUnfurl {
+      from { stroke-dashoffset: 100; opacity: 0.35; }
+      to { stroke-dashoffset: 0; opacity: 1; }
+    }
+    @keyframes heroFloatIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes ribbonSwayA {
+      0%, 100% { transform: translateY(-3px); }
+      50% { transform: translateY(3.5px); }
+    }
+    @keyframes ribbonSwayB {
+      0%, 100% { transform: translateY(3px); }
+      50% { transform: translateY(-3.5px); }
+    }
+    @keyframes pearlBreath {
+      0%, 100% { r: 10.5px; opacity: 0.20; }
+      50% { r: 14.5px; opacity: 0.34; }
+    }
+    @keyframes heartBeatPulse {
+      0%, 100% { transform: scale(0.94); }
+      50% { transform: scale(1.14); }
+    }
+    @keyframes whiteDripA {
+      0% { transform: translateY(0) scale(1); opacity: 0.78; }
+      100% { transform: translateY(5.8px) scale(0.65); opacity: 0; }
+    }
+    @keyframes whiteDripB {
+      0% { transform: translateY(0) scale(0.9); opacity: 0.62; }
+      100% { transform: translateY(5.0px) scale(0.55); opacity: 0; }
+    }
+    @keyframes emojiFloat {
+      0%, 100% { transform: translateY(-2.2px); }
+      50% { transform: translateY(2.4px); }
+    }
+    @keyframes emojiTilt {
+      0%, 100% { transform: translateY(-2px) rotate(-4deg); }
+      50% { transform: translateY(2px) rotate(4deg); }
+    }
+
+    .anim-unfurl { stroke-dasharray: 560; animation: curveUnfurl 2.15s var(--ios-spring) forwards; }
+    .anim-chart-unfurl { stroke-dasharray: 100; animation: chartUnfurl 2.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-ribbon-a { animation: ribbonSwayA 6.8s ease-in-out infinite; }
+    .anim-ribbon-b { animation: ribbonSwayB 7.2s ease-in-out infinite; }
+    .anim-pearl-halo { animation: pearlBreath 5.4s ease-in-out infinite; }
+    .anim-heart-multi { transform-box: fill-box; transform-origin: center; animation: heartBeatPulse 1.95s ease-in-out infinite; }
+    .anim-drip-1 { animation: whiteDripA 3.9s ease-out infinite; }
+    .anim-drip-2 { animation: whiteDripB 3.9s ease-out 1.9s infinite; }
+
+    /* GoldenPhaseHeroWidget integrated into soft Aura × Flo Light Design */
+    .gh-hero-wrap { padding: 4px 14px 6px; position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; }
+    .gh-hero-shell {
+      width: 100%;
+      background: linear-gradient(180deg, var(--phase-shell-top) 0%, var(--phase-shell-bot) 100%);
+      border-radius: 26px;
+      border: 1px solid color-mix(in srgb, var(--phase-soft) 24%, transparent);
+      box-shadow: var(--warm-shadow);
+      padding: 10px 10px 12px;
+      transition: background 0.6s var(--ios-spring), border-color 0.6s ease;
+    }
+    .gh-hero-inner {
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      background: linear-gradient(158deg, #FFFFFF 0%, color-mix(in srgb, var(--phase-container) 62%, #FFFFFF) 48%, color-mix(in srgb, var(--phase-soft) 22%, var(--phase-container)) 100%);
+      border: 1px solid color-mix(in srgb, var(--phase-soft) 28%, transparent);
+      padding: 13px 14px 10px;
+      transition: background 0.6s var(--ios-spring), border-color 0.6s ease;
+    }
+    .gh-ribbons-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+    .gh-hero-top {
+      position: relative; z-index: 2;
+      display: grid; grid-template-columns: 1.02fr 1.12fr; gap: 8px; align-items: start;
+      animation: heroFloatIn 1.45s var(--ios-spring);
+    }
+    .gh-kicker { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--phase-ink); }
+    .gh-day-row { display: flex; align-items: baseline; gap: 4px; margin: 2px 0; }
+    .gh-day-num { font-size: 46px; font-weight: 300; line-height: 1; letter-spacing: -0.04em; color: var(--phase-primary); }
+    .gh-day-ord { font-size: 11.5px; font-weight: 500; color: var(--phase-ink); opacity: 0.8; }
+    .gh-sub { font-size: 10px; font-weight: 500; color: var(--ink-muted); white-space: nowrap; }
+    .gh-stats-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 7px; padding-top: 2px; }
+    .gh-stat-lbl { font-size: 9.5px; font-weight: 500; color: var(--ink-muted); line-height: 1.15; }
+    .gh-stat-val { font-size: 12.5px; font-weight: 600; color: var(--ink-dark); margin-top: 1px; }
+    .gh-wave-stage { position: relative; z-index: 2; margin-top: 8px; cursor: pointer; }
+    .gh-week-dock { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 10px 2px 0; }
+    .gh-dock-day {
+      border: 1px solid transparent; background: transparent;
+      border-radius: 12px; padding: 5px 2px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer; transition: all 0.2s var(--ios-spring);
+    }
+    .gh-dock-day:hover { background: rgba(255, 255, 255, 0.45); }
+    .gh-dock-day:active { transform: scale(0.92); }
+    .gh-dock-day.is-selected {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: color-mix(in srgb, var(--phase-soft) 38%, transparent);
+    }
+    .gh-dock-num { font-size: 11.5px; font-weight: 600; color: var(--ink-dark); }
+    .gh-dock-day.is-selected .gh-dock-num { font-weight: 700; color: var(--phase-ink); }
+    .gh-dock-dow { font-size: 9.5px; font-weight: 500; color: var(--ink-muted); }
+    .gh-dock-day.is-selected .gh-dock-dow { font-weight: 700; color: var(--phase-ink); }
+
+    /* Cardless Open Summary & 4-Column Thin-Stroke Emoji Grids */
+    .mood-open-section {
+      margin: 0 16px 12px; padding: 8px 4px;
+      border-radius: 16px; cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s var(--ios-spring);
+    }
+    .mood-open-section:hover { background: rgba(255, 255, 255, 0.34); transform: translateY(-1px); }
+    .emoji-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; margin-top: 8px; }
+    .emoji-cell {
+      border: none; background: transparent;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 4px 2px; border-radius: 14px; cursor: pointer;
+      transition: transform 0.18s var(--ios-spring);
+    }
+    .emoji-cell:active { transform: scale(0.92); }
+    .emoji-circle {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--ink-dark);
+      background: transparent;
+      border: 1px solid transparent;
+      transition: all 0.22s var(--ios-spring);
+    }
+    .emoji-circle.soft-halo {
+      background: color-mix(in srgb, var(--phase-container) 75%, #FFFFFF);
+      border-color: color-mix(in srgb, var(--phase-soft) 18%, transparent);
+    }
+    .emoji-cell.is-selected .emoji-circle {
+      background: color-mix(in srgb, var(--phase-soft) 15%, #FFFFFF);
+      border-color: color-mix(in srgb, var(--phase-primary) 38%, transparent);
+      color: var(--phase-primary);
+    }
+    .emoji-cell.is-selected.coral-tone .emoji-circle {
+      background: rgba(224, 93, 134, 0.14);
+      border-color: rgba(224, 93, 134, 0.36);
+      color: var(--accent-coral);
+    }
+    .emoji-lbl { font-size: 10px; font-weight: 500; color: var(--ink-muted); text-align: center; line-height: 1.15; }
+    .emoji-cell.is-selected .emoji-lbl { font-weight: 700; color: var(--phase-ink); }
+    .emoji-cell.is-selected.coral-tone .emoji-lbl { color: var(--accent-coral-ink); }
+
+    /* Menstrual 1-Second Check-in Modal */
+    .checkin-modal-backdrop {
+      position: absolute; inset: 0; z-index: 55;
+      background: rgba(28, 18, 22, 0.42);
+      backdrop-filter: blur(3px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px;
+      animation: heroFloatIn 0.32s var(--ios-spring);
+    }
+    .checkin-modal-card {
+      width: 100%; background: var(--bg-ivory);
+      border-radius: 28px;
+      border: 1px solid rgba(224, 93, 134, 0.24);
+      box-shadow: 0 20px 44px rgba(40, 16, 26, 0.24);
+      padding: 20px 18px;
+      text-align: center;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .checkin-followup {
+      width: 100%; overflow: hidden;
+      max-height: 0; opacity: 0;
+      transition: max-height 0.48s var(--ios-spring), opacity 0.45s ease, margin-top 0.45s ease;
+    }
+    .checkin-followup.revealed { max-height: 320px; opacity: 1; margin-top: 14px; }
+    .checkin-emojis-3 { display: flex; justify-content: center; gap: 16px; margin: 8px 0 12px; }
+    .checkin-emoji-btn {
+      border: none; background: transparent; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .checkin-emoji-orb {
+      width: 46px; height: 46px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(253, 234, 240, 0.65);
+      border: 1px solid rgba(224, 93, 134, 0.20);
+      color: var(--ink-dark);
+      transition: all 0.2s var(--ios-spring);
+    }
+    .checkin-emoji-btn.active .checkin-emoji-orb {
+      background: rgba(224, 93, 134, 0.16);
+      border: 1.4px solid rgba(224, 93, 134, 0.58);
+      color: var(--accent-coral);
+      transform: scale(1.08);
+    }
 
     .app-topbar {
       display: flex; align-items: center; justify-content: space-between;
@@ -455,8 +716,8 @@
     /* Editorial Serif Hero + Wave Progress (Artboard 01 exact signature) */
     .hero-block { text-align: center; padding: 2px 20px 8px; position: relative; z-index: 10; }
     .hero-serif-title {
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 35px; font-weight: 600; line-height: 1.05; letter-spacing: -0.01em;
+      font-family: var(--font-ui);
+      font-size: 30px; font-weight: 700; line-height: 1.08; letter-spacing: -0.02em;
     }
     .hero-sub { font-size: 11.5px; font-weight: 500; color: var(--ink-muted); margin-top: 3px; }
     .wave-wrap { margin: 9px auto 7px; width: 264px; position: relative; cursor: pointer; }
@@ -494,15 +755,18 @@
       transition: all 0.24s var(--ios-spring);
     }
     .tip-item.active-amber .tip-icon-circle {
-      background: var(--accent-amber); color: #FFFFFF;
-      box-shadow: 0 6px 16px rgba(216, 139, 48, 0.35);
+      background: color-mix(in srgb, var(--phase-soft) 15%, #FFFFFF);
+      border: 1px solid color-mix(in srgb, var(--phase-soft) 36%, transparent);
+      color: var(--phase-ink);
     }
     .tip-item.active-halo .tip-icon-circle {
-      background: rgba(242, 206, 160, 0.44); color: var(--ink-dark);
-      box-shadow: 0 0 0 4px rgba(242, 206, 160, 0.18);
+      background: color-mix(in srgb, var(--phase-container) 74%, #FFFFFF);
+      border: 1px solid color-mix(in srgb, var(--phase-soft) 22%, transparent);
+      color: var(--ink-dark);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--phase-soft) 12%, transparent);
     }
     .tip-label { font-size: 10px; font-weight: 500; color: var(--ink-muted); text-align: center; line-height: 1.15; }
-    .tip-item.active-amber .tip-label { color: var(--accent-amber-ink); font-weight: 700; }
+    .tip-item.active-amber .tip-label { color: var(--phase-ink); font-weight: 600; }
 
     /* Floating Physiology Assistant Bar */
     .ai-float-bar {
@@ -510,11 +774,10 @@
       margin: 2px 16px 11px;
       background: #FFFFFF; border-radius: 999px; padding: 10px 15px;
       display: flex; align-items: center; gap: 10px;
-      box-shadow: 0 10px 26px rgba(138, 102, 58, 0.12), 0 1px 3px rgba(0,0,0,0.04);
+      box-shadow: 0 10px 26px rgba(158, 90, 114, 0.10), 0 1px 3px rgba(0,0,0,0.04);
       cursor: pointer; position: relative; z-index: 12;
-      border: 1px solid rgba(216, 139, 48, 0.16);
+      border: 1px solid color-mix(in srgb, var(--phase-soft) 26%, transparent);
       text-align: left;
-      transition: transform 0.2s var(--ios-spring);
     }
     .ai-float-bar:active { transform: scale(0.97); }
     .ai-placeholder { font-size: 12px; font-weight: 500; color: var(--ink-muted); }
@@ -601,7 +864,7 @@
       transition: transform 0.18s var(--ios-spring), color 0.15s ease;
     }
     .tab-btn:active { transform: scale(0.9); }
-    .tab-btn.active { color: var(--ink-dark); font-weight: 700; }
+    .tab-btn.active { color: var(--phase-ink); font-weight: 700; }
     .app-tabbar.moss-bar .tab-btn { color: #9DA08C; }
     .app-tabbar.moss-bar .tab-btn.active { color: #F5E6CE; }
 
@@ -624,9 +887,9 @@
     }
     .phase-node-title { font-size: 14px; font-weight: 500; opacity: 0.78; }
     .phase-node-label.active .phase-node-title {
-      font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 32px; font-weight: 600;
-      color: var(--accent-amber); opacity: 1; line-height: 1;
+      font-family: var(--font-ui);
+      font-size: 27px; font-weight: 700; letter-spacing: -0.02em;
+      color: var(--accent-amber); opacity: 1; line-height: 1.05;
     }
     .phase-node-today { font-size: 10.5px; font-weight: 600; color: var(--accent-amber); margin-top: 2px; }
     .phase-glass-card {
@@ -679,8 +942,9 @@
     }
     .cal-circle.period-solid { background: var(--accent-coral); color: #FFFFFF; font-weight: 700; }
     .cal-circle.period-dashed { border: 1.6px dotted var(--accent-coral); color: var(--accent-coral-ink); }
-    .cal-circle.fertile-ring { border: 1.6px dotted var(--accent-teal); color: var(--accent-teal-ink); }
-    .cal-circle.selected-day { box-shadow: 0 0 0 2px var(--accent-amber); }
+    .cal-circle.fertile-ring { border: 1.6px dotted var(--phase-fertile); color: var(--phase-fertile); }
+    .cal-circle.ovulation-ring { border: 1.8px solid var(--accent-teal); color: var(--accent-teal-ink); font-weight: 700; }
+    .cal-circle.selected-day { box-shadow: 0 0 0 2px var(--phase-primary); }
 
     .premium-card-dark {
       margin: 4px 16px 14px; border-radius: 18px;
@@ -715,11 +979,12 @@
       background: var(--bg-ivory);
       border-top-left-radius: 28px; border-top-right-radius: 28px;
       padding: 10px 16px 24px;
-      max-height: 85%; overflow-y: auto;
+      max-height: 85%; overflow-y: auto; scrollbar-width: none;
       transform: translateY(100%);
       transition: transform 0.36s var(--ios-sheet);
       box-shadow: 0 -14px 36px rgba(0,0,0,0.24);
     }
+    .sheet-panel::-webkit-scrollbar { display: none; }
     .phone-overlay.open .sheet-panel { transform: translateY(0); }
     .sheet-bar { width: 38px; height: 4.5px; border-radius: 99px; background: #D6CFC5; margin: 0 auto 10px; }
 
@@ -842,7 +1107,7 @@
             <button type="button" class="proto-qbtn" data-pscreen="phases">02 Fases (Curva-S)</button>
             <button type="button" class="proto-qbtn" data-pscreen="body">04 Meu Corpo &amp; Hormônios</button>
             <button type="button" class="proto-qbtn" data-pscreen="calendar">05 Calendário</button>
-            <button type="button" class="proto-qbtn" data-pscreen="settings">06 Casal &amp; LGPD</button>
+            <button type="button" class="proto-qbtn" data-pscreen="settings">06 Casal &amp; Privacidade</button>
           </div>
           <div id="protoMount"></div>
           <p class="proto-caption">
@@ -881,7 +1146,7 @@
           <div class="token-card">
             <div class="token-card-head">
               <span class="token-card-title">2. Auditoria ao Vivo — Rust Axum + PostgreSQL 17 Row-Level Security</span>
-              <span class="token-card-sub">Teste permissões opt-in (CA02), revogação silenciosa (CA03) e exportação LGPD</span>
+              <span class="token-card-sub">Teste permissões entre o casal, revogação silenciosa e exportação de resumo</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="studio-btn primary" onclick="bootstrapDemoCouple()">POST /dev/bootstrap-couple</button>
@@ -926,17 +1191,21 @@
         </div>
         <input type="range" class="insp-range" id="cycleDaySlider" min="1" max="28" value="18" />
         <div class="phase-chips">
-          <button type="button" class="phase-chip-btn" data-setday="2">Menstruação D2</button>
-          <button type="button" class="phase-chip-btn" data-setday="8">Folicular D8</button>
-          <button type="button" class="phase-chip-btn" data-setday="14">Ovulação D14</button>
-          <button type="button" class="phase-chip-btn active" data-setday="18">Lútea D18</button>
+          <button type="button" class="phase-chip-btn" data-setday="2">Menstruada D2 (Rosa)</button>
+          <button type="button" class="phase-chip-btn" data-setday="8">Folicular D8 (Salmão)</button>
+          <button type="button" class="phase-chip-btn" data-setday="11">Fértil D11 (Verm. Rosado)</button>
+          <button type="button" class="phase-chip-btn" data-setday="14">Ovulando D14 (Azul)</button>
+          <button type="button" class="phase-chip-btn active" data-setday="18" style="grid-column: span 2;">Fase Lútea D18 (Malva)</button>
         </div>
+        <button type="button" class="studio-btn" style="width:100%; justify-content:center; margin-top:4px;" id="btnTriggerCheckin">
+          Abrir Check-in Menstrual (1s + 3 Emojis)
+        </button>
       </div>
 
       <div class="insp-sec">
         <div class="insp-head">
           <span>Perfil &amp; Regras Clínicas</span>
-          <span class="insp-live-tag">LGPD</span>
+          <span class="insp-live-tag">Privado</span>
         </div>
         <div class="ctrl-row">
           <span class="ctrl-label">Visão de Parceiro(a)</span>
@@ -1020,7 +1289,7 @@
       wavesMenu: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 8c2.5-1.5 5.5 1.5 8 0s5.5-1.5 8 0"/><path d="M4 13c2.5-1.5 5.5 1.5 8 0s5.5-1.5 8 0"/><path d="M4 18c2.5-1.5 5.5 1.5 8 0s5.5-1.5 8 0"/></svg>`,
       calendar: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="8" y1="2.5" x2="8" y2="5.5"/><line x1="16" y1="2.5" x2="16" y2="5.5"/></svg>`,
       bell: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
-      sparkle: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent-amber)" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l2 6.5L20.5 12 14 14l-2 6.5L10 14l-6.5-2L10 9.5 12 3z"/><path d="M19 3l.8 2.2L22 6l-2.2.8L19 9l-.8-2.2L16 6l2.2-.8L19 3z" stroke-width="1.2"/></svg>`,
+      sparkle: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--phase-soft)" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l2 6.5L20.5 12 14 14l-2 6.5L10 14l-6.5-2L10 9.5 12 3z"/><path d="M19 3l.8 2.2L22 6l-2.2.8L19 9l-.8-2.2L16 6l2.2-.8L19 3z" stroke-width="1.2"/></svg>`,
       dna: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M6 3c0 5 12 5 12 10s-12 5-12 8"/><path d="M18 3c0 5-12 5-12 10s12 5 12 8"/><line x1="8" y1="6.5" x2="16" y2="6.5"/><line x1="8" y1="17.5" x2="16" y2="17.5"/></svg>`,
       asterisk: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/><line x1="18.4" y1="5.6" x2="5.6" y2="18.4"/></svg>`,
       pulseSearch: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/><path d="M7.5 11h1.5l1.2-2.5 1.8 5 1.2-2.5h1.3"/></svg>`,
@@ -1082,6 +1351,7 @@
       ],
       symptoms: [
         { group: 'Corpo, dor e energia', items: [
+          { k: 'safada', l: 'Safada', i: 'flame' },
           { k: 'colica_uterina', l: 'Cólica uterina', i: 'bolt' }, { k: 'dor_lombar', l: 'Dor lombar', i: 'wave' },
           { k: 'enxaqueca', l: 'Cabeça / Enxaqueca', i: 'cloud' }, { k: 'mamas_sensiveis', l: 'Mamas sensíveis', i: 'feather' },
           { k: 'dor_ovulatoria', l: 'Fisgada ovulatória', i: 'flame' }, { k: 'energia_alta', l: 'Energia em alta', i: 'sun' },
@@ -1173,19 +1443,156 @@
     ];
 
     /* ========================================================================
+       2B. INDIVIDUAL THIN-STROKE (1.4px) MOOD & SYMPTOM EMOJIS + INTIMACY HEARTS
+       ======================================================================== */
+    function renderMoodEmojiSvg(key, size = 21) {
+      let inner = '';
+      switch (key) {
+        case 'calma':
+          inner = '<path d="M7.4 10.5Q9 12 10.5 10.5M13.5 10.5Q15 12 16.6 10.5"/><path d="M9.2 15.2Q12 17.2 14.8 15.2"/>';
+          break;
+        case 'feliz':
+          inner = '<path d="M7.5 10.8Q9 8.8 10.5 10.8M13.5 10.8Q15 8.8 16.5 10.8M8 14.5Q12 18.2 16 14.5"/>';
+          break;
+        case 'sociavel':
+          inner = '<circle cx="9" cy="10.2" r="0.95" fill="currentColor" stroke="none"/><circle cx="15" cy="10.2" r="0.95" fill="currentColor" stroke="none"/><path d="M8.2 14.2H15.8Q12 19 8.2 14.2Z"/>';
+          break;
+        case 'grata':
+          inner = '<path d="M9 11.4C7.5 10.2 7.7 8.6 9 9.6C10.3 8.6 10.5 10.2 9 11.4ZM15 11.4C13.5 10.2 13.7 8.6 15 9.6C16.3 8.6 16.5 10.2 15 11.4Z"/><path d="M8.8 15Q12 17.6 15.2 15"/>';
+          break;
+        case 'carente':
+          inner = '<circle cx="8.8" cy="10.2" r="0.95" fill="currentColor" stroke="none"/><circle cx="15.2" cy="10.2" r="0.95" fill="currentColor" stroke="none"/><path d="M9.2 14.8Q12 16.8 14.8 14.8"/><path d="M17.2 14.6C16.3 13.8 16.4 12.8 17.2 13.4C18 12.8 18.1 13.8 17.2 14.6Z"/>';
+          break;
+        case 'confiante':
+          inner = '<path d="M6.8 9.5H10.8L10.4 12H7.2ZM13.2 9.5H17.2L16.8 12H13.6ZM10.8 10.1H13.2M9 15.4Q12.5 17 15.2 14.3"/>';
+          break;
+        case 'focada':
+          inner = '<path d="M7.2 9.2L10.8 9.6M16.8 9.2L13.2 9.6M9.4 15.4H14.6"/><circle cx="9" cy="11.3" r="0.9" fill="currentColor" stroke="none"/><circle cx="15" cy="11.3" r="0.9" fill="currentColor" stroke="none"/>';
+          break;
+        case 'energizada':
+          inner = '<path d="M9 8.4V11.6M7.4 10H10.6M15 8.4V11.6M13.4 10H16.6M8.2 14.4Q12 18 15.8 14.4"/>';
+          break;
+        case 'criativa':
+          inner = '<path d="M7.4 10.2Q9 8.6 10.6 10.2M9 14.8Q12 17.2 15 14.8M17.5 6.2V8.4M16.4 7.3H18.6"/><circle cx="15" cy="10.3" r="0.95" fill="currentColor" stroke="none"/>';
+          break;
+        case 'empolgada':
+          inner = '<path d="M7.4 10.6Q9 8.2 10.6 10.6M13.4 10.6Q15 8.2 16.6 10.6M8.6 14H15.4Q12 18.8 8.6 14Z"/>';
+          break;
+        case 'sensivel':
+          inner = '<circle cx="9" cy="10.4" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10.4" r="1" fill="currentColor" stroke="none"/><path d="M7.4 8.4Q8.8 7.6 10.2 8.2M16.6 8.4Q15.2 7.6 13.8 8.2M9.4 16Q12 14.6 14.6 16"/>';
+          break;
+        case 'emotiva':
+          inner = '<circle cx="9" cy="10.2" r="1.2"/><circle cx="15" cy="10.2" r="1.2"/><path d="M15.8 12.2L16.2 13.8M9.2 15Q12 16.8 14.8 15"/>';
+          break;
+        case 'vulneravel':
+          inner = '<path d="M7.4 10.4Q9 11.6 10.4 10.4M13.6 10.4Q15 11.6 16.6 10.4M9.8 15.8Q12 14.4 14.2 15.8"/>';
+          break;
+        case 'introspectiva':
+          inner = '<circle cx="9.4" cy="9.6" r="0.95" fill="currentColor" stroke="none"/><circle cx="15.2" cy="9.6" r="0.95" fill="currentColor" stroke="none"/><path d="M9.4 15.2Q12 15.6 14.4 14.8"/>';
+          break;
+        case 'nostalgica':
+          inner = '<path d="M7.5 10.2Q9 9.4 10.4 10.2M13.6 10.2Q15 9.4 16.5 10.2M9.2 15.4Q12 16.4 14.6 14.8"/>';
+          break;
+        case 'irritada':
+          inner = '<path d="M7.4 8.4L10.6 9.8M16.6 8.4L13.4 9.8M9 16.2Q12 14.5 15 16.2"/><circle cx="9" cy="11.3" r="0.85" fill="currentColor" stroke="none"/><circle cx="15" cy="11.3" r="0.85" fill="currentColor" stroke="none"/>';
+          break;
+        case 'impaciente':
+          inner = '<path d="M7.4 8.8L10.6 9.8M16.6 8.8L13.4 9.8M10 15.4H14.6M15.2 15.4Q17 15.2 17.8 14.2"/><circle cx="9" cy="11.2" r="0.85" fill="currentColor" stroke="none"/><circle cx="15" cy="11.2" r="0.85" fill="currentColor" stroke="none"/>';
+          break;
+        case 'ansiosa':
+          inner = '<circle cx="8.8" cy="10.2" r="1.2"/><circle cx="15.2" cy="10.2" r="1.2"/><path d="M8 15.6Q9.5 14.4 11 15.6Q12.5 16.8 14 15.6Q15 14.8 16 15.6M17.6 7.6L18.2 9.4"/>';
+          break;
+        case 'sobrecarregada':
+          inner = '<path d="M7.8 9.2L10.2 11.6M10.2 9.2L7.8 11.6M13.8 9.2L16.2 11.6M16.2 9.2L13.8 11.6"/><circle cx="12" cy="15.6" r="1.5"/>';
+          break;
+        case 'triste':
+          inner = '<circle cx="9" cy="10.8" r="0.9" fill="currentColor" stroke="none"/><circle cx="15" cy="10.8" r="0.9" fill="currentColor" stroke="none"/><path d="M8.6 12.2L8.4 13.9M8.8 16.4Q12 13.8 15.2 16.4"/>';
+          break;
+        default:
+          inner = '<path d="M7.5 10.5H10.5M13.5 10.5H16.5M9.2 15.6Q12 14.8 14.8 15.8"/>';
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/>${inner}</svg>`;
+    }
+
+    function renderSymptomEmojiSvg(key, size = 21) {
+      let inner = '';
+      switch (key) {
+        case 'safada':
+          inner = '<path d="M6.8 6.4Q5.6 3.2 8.4 4.6M17.2 6.4Q18.4 3.2 15.6 4.6"/><path d="M7.4 11.4Q9 9.8 10.6 11.4"/><path d="M13.4 9.4Q15 8.2 16.6 9.2"/><circle cx="15" cy="11.4" r="0.95" fill="currentColor" stroke="none"/><path d="M8.6 15.6Q12.8 17.8 16 14.2"/>';
+          break;
+        case 'energia_alta':
+        case 'pele_radiante':
+          inner = '<path d="M9 9.2V12.2M7.5 10.7H10.5M15 9.2V12.2M13.5 10.7H16.5M8.6 15.2Q12 18.2 15.4 15.2"/>';
+          break;
+        case 'cansaco':
+        case 'sonolencia':
+        case 'insonia':
+          inner = '<path d="M7.4 11.2Q9 12.4 10.6 11.2M13.4 11.2Q15 12.4 16.6 11.2"/><circle cx="12" cy="16" r="1.3"/>';
+          break;
+        case 'inchaco':
+        case 'apetite_elevado':
+          inner = '<circle cx="9" cy="11.2" r="0.9" fill="currentColor" stroke="none"/><circle cx="15" cy="11.2" r="0.9" fill="currentColor" stroke="none"/><path d="M7 14.4Q5.8 15.4 7.4 16.2M17 14.4Q18.2 15.4 16.6 16.2M10.4 15.6H13.6"/>';
+          break;
+        case 'colica_uterina':
+        case 'dor_lombar':
+        case 'dor_ovulatoria':
+        case 'enxaqueca':
+          inner = '<path d="M7.6 9.8L10.2 11.2L7.6 12.6M16.4 9.8L13.8 11.2L16.4 12.6M9 16Q12 14.6 15 16"/>';
+          break;
+        case 'ondas_calor':
+          inner = '<circle cx="9" cy="11" r="0.9" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r="0.9" fill="currentColor" stroke="none"/><path d="M17.8 7.8L18.4 9.8M9.4 15.8Q12 14.2 14.6 15.8"/>';
+          break;
+        case 'tontura':
+        case 'nevoa_mental':
+        case 'nausea':
+          inner = '<circle cx="8.8" cy="11" r="1.4"/><circle cx="15.2" cy="11" r="1.4"/><path d="M8.8 15.8Q10.4 14.8 12 15.8Q13.6 16.8 15.2 15.8"/>';
+          break;
+        default:
+          inner = '<circle cx="9" cy="11" r="0.9" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r="0.9" fill="currentColor" stroke="none"/><path d="M9.2 15.2Q12 17 14.8 15.2"/>';
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12.6" r="8.6"/>${inner}</svg>`;
+    }
+
+    function renderIntimacyHeartSvg(orgasmCount, size = 14) {
+      const multi = orgasmCount > 1;
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 24 26" fill="none" style="overflow:visible;" aria-label="${multi ? 'Relação com múltiplos orgasmos' : 'Relação registrada'}">
+          ${multi ? '<circle cx="12" cy="10.5" r="10" fill="rgba(224,93,134,0.18)" class="anim-heart-multi"/>' : ''}
+          <path class="${multi ? 'anim-heart-multi' : ''}" d="M12 18.2C6 14 4 10.4 4 7.4A4.2 4.2 0 0 1 12 5.6A4.2 4.2 0 0 1 20 7.4C20 10.4 18 14 12 18.2Z" fill="#E05D86"/>
+          <circle cx="12" cy="17.8" r="1.4" fill="#FFFFFF" class="anim-drip-1"/>
+          <circle cx="15.2" cy="13.2" r="1.15" fill="#FFFFFF" class="anim-drip-2"/>
+        </svg>
+      `;
+    }
+
+    function renderSereneWomanHeartSvg() {
+      return `
+        <svg width="112" height="112" viewBox="0 0 100 100" fill="none" stroke="var(--ink-dark)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="animation: emojiFloat 2.6s ease-in-out infinite;">
+          <circle cx="52" cy="54" r="44" fill="rgba(224,93,134,0.14)" stroke="none"/>
+          <circle cx="40" cy="15" r="7.5"/>
+          <path d="M37 22C31 26 32 37 40 40M41 21C53 20 58 29 55 38"/>
+          <path d="M55 28L57.5 32.5Q56 35.5 54.5 39.5Q51 42.5 45 41.5"/>
+          <path d="M50 31.5Q52.2 33 54 31.5M51.5 36.8Q53.8 37.6 55.2 36.4"/>
+          <path d="M42 41.5C31 48 28 68 33 88M50 42C56 47 59 53 64 57C73 64 71 80 60 88M37 52C35 64 39 75 51 77Q55 77.5 57 75.5"/>
+          <path class="anim-heart-multi" d="M58 72.8C50 67.5 52.2 61 58 65.5C63.8 61 66 67.5 58 72.8Z" fill="rgba(224,93,134,0.24)" stroke="#E05D86"/>
+        </svg>
+      `;
+    }
+
+    /* ========================================================================
        3. STATE & PHYSIOLOGY ENGINE
        ======================================================================== */
     const PRESETS = {
-      editorial: { ivory: '#FDF8F1', amber: '#D88B30', coral: '#E86480', teal: '#22B5C4', moss: '#3B3F2D', radius: 22, glow: 72 },
+      editorial: { ivory: '#FDF6F8', amber: '#E57F54', coral: '#E05D86', teal: '#4C8EDB', moss: '#3B3F2D', radius: 22, glow: 72 },
       moss:      { ivory: '#F5F2EA', amber: '#DF9336', coral: '#D96B78', teal: '#3BA3AD', moss: '#2E3322', radius: 20, glow: 55 },
-      flo:       { ivory: '#FFF7FA', amber: '#E86480', coral: '#EE6080', teal: '#24B7C9', moss: '#2C2C30', radius: 24, glow: 65 }
+      flo:       { ivory: '#FFF5F8', amber: '#E57F54', coral: '#E05D86', teal: '#4C8EDB', moss: '#2C2C30', radius: 24, glow: 68 }
     };
 
     const state = {
       view: 'prototype',
       zoom: 0.75,
       selectedArtboard: '01',
-      cycleDay: 18,
+      cycleDay: 8,
       partnerRole: false,
       suppressed: false,
       tokens: { ...PRESETS.editorial, storyRing: true, mossPhases: false },
@@ -1200,17 +1607,29 @@
       proto: {
         screen: 'home',
         calMode: 'logged',
-        selectedCalDay: 18,
+        selectedCalDay: 14,
         periodDays: [1, 2, 3, 4, 5],
+        intimacyDays: { 10: 1, 14: 2 },
+        dayLogs: {
+          2:  { moods: ['sensivel'], symptoms: ['colica', 'cansaco'], desire: 'baixo' },
+          10: { moods: ['feliz'], symptoms: ['safada'], desire: 'alto' },
+          14: { moods: ['feliz', 'calma'], symptoms: ['safada', 'terna'], desire: 'alto' }
+        },
         activeTips: ['Yoga', 'Magnésio', 'Encontro'],
         sheetTab: 'moods',
         moods: new Set(['sensivel', 'calma']),
-        symptoms: new Set(['inchaco', 'mamas_sensiveis', 'apetite_elevado']),
-        wishes: new Set(['carinho', 'doce', 'desejo_receptivo']),
+        symptoms: new Set(['safada', 'inchaco']),
+        wishes: new Set(['carinho', 'doce']),
         desire: 'baixo',
         colicPain: 4,
         isolatedHormone: null,
         sheet: null,
+        sentNudges: [],
+        lastNudgePreset: null,
+        menstrualCheckInOpen: false,
+        menstrualCheckInRevealed: false,
+        menstrualCheckInDismissedForPhase: false,
+        menstrualCheckInFeeling: 'calma',
         aiHistory: [
           { from: 'ai', text: 'Olá! Acompanhando seu ciclo com fisiologia neuroendócrina. Pergunte sobre hormônios, humor, muco cervical, desejos alimentares ou libido.' }
         ]
@@ -1218,13 +1637,23 @@
     };
 
     function getPhaseMeta(day) {
+      const isFertileWindow = !state.suppressed && day >= 10 && day <= 13;
       if (day <= 5) {
         return {
           key: 'menstruation',
           name: 'Menstruação',
-          heroTitle: `Menstruação: Dia ${day}`,
-          color: 'var(--accent-coral)',
+          heroTitle: 'Menstruação',
+          color: '#E05D86',
+          softAccent: '#EA7499',
+          ink: '#A82C54',
+          bg: '#FDECF2',
+          glow: 'rgba(245, 172, 196, 0.72)',
+          container: '#FDEAF0',
+          shellTop: '#FEF7FA',
+          shellBot: '#FDEAF0',
           wash: 'coral-wash',
+          energy: 54,
+          libidoLabel: 'Suave',
           hormoneCopy: 'Estrogênio e progesterona estão na base mínima enquanto o FSH começa a subir para recrutar novos folículos. Prostaglandinas estimulam a renovação endometrial.',
           manageTitle: 'Neuroquímica, sintomas e libido na menstruação',
           manageCopy: 'Com menor estímulo serotoninérgico, o corpo pede pausa, calor local e ferro/magnésio. A libido varia entre recolhida pelo desconforto ou desperta pelo alívio da tensão pré-menstrual.',
@@ -1234,13 +1663,47 @@
           nodeIndex: 0
         };
       }
+      if (isFertileWindow) {
+        return {
+          key: 'fertile',
+          name: 'Período Fértil',
+          heroTitle: 'Período Fértil',
+          color: '#D94A6A',
+          softAccent: '#E56883',
+          ink: '#A32645',
+          bg: '#FDE9EE',
+          glow: 'rgba(242, 158, 176, 0.72)',
+          container: '#FDE9EE',
+          shellTop: '#FEF6F8',
+          shellBot: '#FDE9EE',
+          wash: 'coral-wash',
+          energy: 88,
+          libidoLabel: 'Alta',
+          hormoneCopy: 'Estradiol em forte subida rumo ao pico ovulatório aumenta a vascularização, a lubrificação cervical fértil e a receptividade sensorial.',
+          manageTitle: 'Janela fértil, vitalidade e desejo em ascensão',
+          manageCopy: 'Sensibilidade corporal, energia social e libido espontânea aumentam progressivamente nos dias que antecedem a ovulação.',
+          phaseDesc: 'Janela fértil ativa: alta sintonia afetiva, disposição luminosa e conexão sensorial.',
+          partnerCopy: 'Momento de alta conexão e magnetismo a dois — valorize presença e carinho espontâneo.',
+          img: FLO_LIVELY_REFS[1].img,
+          nodeIndex: 1
+        };
+      }
       if (day <= 12) {
         return {
           key: 'follicular',
           name: 'Fase Folicular',
           heroTitle: 'Fase Folicular',
-          color: 'var(--accent-amber)',
+          color: '#E57F54',
+          softAccent: '#EB946E',
+          ink: '#A84C28',
+          bg: '#FDF1EB',
+          glow: 'rgba(247, 183, 155, 0.74)',
+          container: '#FDF1EB',
+          shellTop: '#FEFAF7',
+          shellBot: '#FDF1EB',
           wash: '',
+          energy: 84,
+          libidoLabel: 'Crescente',
           hormoneCopy: 'O FSH amadurece o folículo dominante e o estradiol sobe dia após dia, estimulando serotonina e dopamina enquanto a progesterona permanece baixa.',
           manageTitle: 'Clareza mental, pele e libido ascendente',
           manageCopy: 'Subida do estrogênio amplia foco verbal, criatividade, qualidade do sono e síntese de colágeno. Muco evolui para hidratado/cremoso e o desejo retorna com leveza.',
@@ -1255,8 +1718,17 @@
           key: 'ovulation',
           name: 'Ovulação',
           heroTitle: 'Ovulação',
-          color: 'var(--accent-teal)',
+          color: '#4C8EDB',
+          softAccent: '#66A0E3',
+          ink: '#285C9E',
+          bg: '#EDF4FD',
+          glow: 'rgba(158, 200, 247, 0.70)',
+          container: '#EBF3FC',
+          shellTop: '#F7FAFE',
+          shellBot: '#EBF3FC',
           wash: 'teal-wash',
+          energy: 92,
+          libidoLabel: 'Alta',
           hormoneCopy: 'Ápice de estradiol dispara o pico agudo de LH (liberação do óvulo em 24–36h), acompanhado de pulso de FSH e pico fisiológico de testosterona.',
           manageTitle: 'Pico vital, muco clara de ovo e libido espontânea',
           manageCopy: 'Sinergia entre estradiol e testosterona gera pico natural de libido espontânea, lubrificação ("clara de ovo"), pele radiante (glow) e possível fisgada pélvica unilateral.',
@@ -1270,9 +1742,18 @@
         key: 'luteal',
         name: 'Fase Lútea',
         heroTitle: 'Fase Lútea',
-        color: 'var(--accent-amber)',
+        color: '#D47686',
+        softAccent: '#DF8E9B',
+        ink: '#993F52',
+        bg: '#FCEEF2',
+        glow: 'rgba(240, 183, 196, 0.71)',
+        container: '#FCEEF2',
+        shellTop: '#FEF8FA',
+        shellBot: '#FCEEF2',
         wash: '',
-        hormoneCopy: 'O corpo lúteo eleva a progesterona (pico ~Dia 21) com segunda onda de estrogênio (+0,3 a 0,5 °C na temperatura basal). Nos dias finais, a queda hormonal desencadeia a TPM.',
+        energy: 74,
+        libidoLabel: 'Responsiva',
+        hormoneCopy: 'O corpo lúteo eleva a progesterona (pico ~Dia 21) com segunda onda de estrogênio. Nos dias finais, a queda hormonal desencadeia a TPM.',
         manageTitle: 'GABA, serotonina, desejos metabólicos e libido responsiva',
         manageCopy: 'O metabolismo basal sobe 5–10% (gerando vontade real de cacau/carboidrato). Na queda pré-menstrual, menor serotonina favorece sensibilidade e retenção; a libido torna-se responsiva (pede descanso, segurança e preliminar sem pressão).',
         phaseDesc: 'Outono interno: ritmo acolhedor. Carboidratos complexos, magnésio e higiene do sono suavizam a TPM.',
@@ -1280,6 +1761,19 @@
         img: FLO_LIVELY_REFS[4].img,
         nodeIndex: 3
       };
+    }
+
+    function applyPhaseColors(day) {
+      const p = getPhaseMeta(day);
+      const r = document.documentElement;
+      r.style.setProperty('--phase-primary', p.color);
+      r.style.setProperty('--phase-soft', p.softAccent);
+      r.style.setProperty('--phase-ink', p.ink);
+      r.style.setProperty('--phase-bg', p.bg);
+      r.style.setProperty('--phase-glow', p.glow);
+      r.style.setProperty('--phase-container', p.container);
+      r.style.setProperty('--phase-shell-top', p.shellTop);
+      r.style.setProperty('--phase-shell-bot', p.shellBot);
     }
 
     function computePrecedenceSuggestion(day) {
@@ -1384,9 +1878,9 @@
         const cy = toY(hormoneValue(s.key, currentDay)).toFixed(1);
 
         paths += `
-          <path d="${dFull}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linecap="round" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} opacity="${opFade}"/>
-          <path d="${dActive}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linecap="round" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} opacity="${opFull}"/>
-          <circle cx="${cx}" cy="${cy}" r="4.2" fill="${s.color}" stroke="#FFFFFF" stroke-width="1.5" opacity="${opFull}"/>
+          <path class="anim-chart-unfurl" pathLength="100" d="${dFull}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linecap="round" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} opacity="${opFade}"/>
+          <path class="anim-chart-unfurl" pathLength="100" d="${dActive}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linecap="round" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} opacity="${opFull}"/>
+          <circle cx="${cx}" cy="${cy}" r="4.2" fill="${s.color}" stroke="#FFFFFF" stroke-width="1.5" opacity="${opFull}" style="transition: cx 0.6s var(--ios-spring), cy 0.6s var(--ios-spring);"/>
         `;
       });
 
@@ -1449,23 +1943,40 @@
       return { k: key, l: key, i: 'lotus' };
     }
 
-    /* ARTBOARD 01: HOJE (DASHBOARD HÍBRIDO AURA × FLO) */
+    /* ARTBOARD 01: HOJE (GOLDEN PHASE HERO WIDGET + EMOJI GRIDS + INTIMACY HEARTS) */
+    function cubicBezierPoint(t, p0, p1, p2, p3) {
+      const mt = 1 - t;
+      return {
+        x: mt * mt * mt * p0.x + 3 * mt * mt * t * p1.x + 3 * mt * t * t * p2.x + t * t * t * p3.x,
+        y: mt * mt * mt * p0.y + 3 * mt * mt * t * p1.y + 3 * mt * t * t * p2.y + t * t * t * p3.y
+      };
+    }
+
     function renderScreenHome(isProto = false) {
       const day = state.cycleDay;
       const phase = getPhaseMeta(day);
-      const pct = (day - 1) / 27;
-      const thumbX = 18 + pct * 228;
-      const thumbY = 18 - Math.sin(pct * Math.PI * 1.45) * 8;
+      const pct = Math.max(0.02, Math.min(1, (day - 1) / 27));
+      const estPct = Math.round(hormoneValue('estrogen', day) * 100);
+      const progPct = Math.round(hormoneValue('progesterone', day) * 100);
+      const nextIn = Math.max(1, 29 - day);
+
+      // Cubic Bezier S-Wave inside Hero Card (300 x 40)
+      const p0 = { x: 10, y: 22.4 }, p1 = { x: 88, y: 4.0 }, p2 = { x: 192, y: 36.8 }, p3 = { x: 290, y: 14.4 };
+      const thumb = cubicBezierPoint(pct, p0, p1, p2, p3);
+      let activeSPath = `M ${p0.x} ${p0.y}`;
+      for (let step = 1; step <= 26; step++) {
+        const pt = cubicBezierPoint((pct * step) / 26, p0, p1, p2, p3);
+        activeSPath += ` L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+      }
 
       const startDay = Math.max(1, Math.min(22, day - 3));
-      const dows = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+      const dows = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
       const weekDays = dows.map((dow, i) => ({ dow, n: startDay + i }));
 
-      const activeBadges = [
-        ...Array.from(state.proto.moods).slice(0, 2),
-        ...Array.from(state.proto.symptoms).slice(0, 2),
-        ...Array.from(state.proto.wishes).slice(0, 2)
-      ].map(findCatalogItem);
+      const moodBadges = Array.from(state.proto.moods).slice(0, 2).map(k => ({ ...findCatalogItem(k), kind: 'mood' }));
+      const symBadges = Array.from(state.proto.symptoms).slice(0, 2).map(k => ({ ...findCatalogItem(k), kind: 'symptom' }));
+      const wishBadges = Array.from(state.proto.wishes).slice(0, 2).map(k => ({ ...findCatalogItem(k), kind: 'wish' }));
+      const activeBadges = [...moodBadges, ...symBadges, ...wishBadges].slice(0, 8);
 
       const partnerBlocked = state.partnerRole && (state.api.paused || !state.api.permissions.fases);
 
@@ -1476,56 +1987,115 @@
             <button type="button" class="app-icon-btn" ${isProto ? 'data-act="nav" data-screen="settings"' : ''} aria-label="Casal e Configurações">${ICONS.wavesMenu}</button>
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="font-size:12.5px; font-weight:700;">${state.partnerRole ? 'Visão Parceiro' : 'Dezembro'}</span>
-              <button type="button" class="app-icon-btn" ${isProto ? 'data-act="nav" data-screen="calendar"' : ''} aria-label="Calendário">${ICONS.calendar}</button>
-              <button type="button" class="app-icon-btn" ${isProto ? 'data-act="nav" data-screen="settings"' : ''} aria-label="Avisos discretos">${ICONS.bell}<span class="coral-dot"></span></button>
+              <button type="button" class="app-icon-btn" ${isProto ? 'data-act="nav" data-screen="calendar"' : ''} aria-label="Abrir Calendário">${ICONS.calendar}</button>
+              <button type="button" class="app-icon-btn" ${isProto ? 'data-act="sheet" data-sheet="nudge"' : ''} title="Cutucar e enviar indiretas" aria-label="Cutucar e enviar indiretas">${ICONS.bell}<span class="coral-dot"></span></button>
             </div>
           </div>
 
           <div class="app-scroll">
             ${partnerBlocked ? `
               <div class="editorial-card" style="margin-top:10px;background:#FBF1E3;">
-                <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Privacidade Opt-in Ativa (CA02)</div>
+                <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Privacidade do Casal Ativa</div>
                 <p style="font-size:11.5px;color:var(--ink-muted);line-height:1.45;">
                   ${state.api.paused ? 'Compartilhamento em Modo Pausa temporário pela titular.' : 'A titular ainda não liberou a categoria Fases para visualização.'}
                 </p>
               </div>
             ` : `
-              <!-- Flo 7-Day Week Strip -->
-              <div class="week-strip">
-                ${weekDays.map(w => {
-                  const isSel = w.n === day;
-                  const isPer = w.n <= 5;
-                  const isFert = !state.suppressed && w.n >= 11 && w.n <= 15;
-                  return `
-                    <button type="button" class="w-day ${isSel ? 'is-selected' : ''} ${isPer ? 'is-period' : ''} ${isFert ? 'is-fertile' : ''}" ${isProto ? `data-act="setday" data-day="${w.n}"` : ''}>
-                      <span class="w-dow">${w.dow}</span>
-                      <span class="w-num">${w.n}</span>
-                      ${isPer ? '<span class="w-underline-coral"></span>' : '<span style="height:2px;"></span>'}
-                    </button>
-                  `;
-                }).join('')}
-              </div>
+              <!-- GoldenPhaseHeroWidget integrated into soft Aura × Flo Light Design -->
+              <div class="gh-hero-wrap">
+                <div class="gh-hero-shell">
+                  <div class="gh-hero-inner">
+                    <svg class="gh-ribbons-bg" viewBox="0 0 320 156" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                      <path class="anim-unfurl anim-ribbon-a" d="M -20 112 C 76 34, 198 146, 340 56" stroke="${phase.softAccent}" stroke-opacity="0.24" stroke-width="1.6" stroke-linecap="round"/>
+                      <path class="anim-unfurl anim-ribbon-b" d="M -20 134 C 92 64, 218 160, 340 84" stroke="#FFFFFF" stroke-opacity="0.78" stroke-width="1.3" stroke-linecap="round"/>
+                      <path class="anim-unfurl anim-ribbon-a" d="M 36 -8 C 134 56, 236 12, 336 44" stroke="${phase.softAccent}" stroke-opacity="0.16" stroke-width="1.1" stroke-linecap="round"/>
+                    </svg>
 
-              <!-- Editorial Serif Hero + Organic Wave Slider -->
-              <div class="hero-block">
-                <div class="hero-serif-title" style="color:${phase.color};">${phase.heroTitle}</div>
-                <div class="hero-sub">
-                  Dia ${day} de 28 · ${state.suppressed ? 'Janela fértil oculta (CA05)' : 'Próximo ciclo em ' + Math.max(1, 29 - day) + ' dias'}
+                    <div class="gh-hero-top">
+                      <div>
+                        <div class="gh-kicker">
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="2.8" fill="${phase.color}"/><circle cx="6" cy="6" r="5.1" stroke="${phase.color}" stroke-opacity="0.4" stroke-width="1.1"/></svg>
+                          <span>${phase.heroTitle}</span>
+                        </div>
+                        <div class="gh-day-row">
+                          <span class="gh-day-num">${day}</span>
+                          <span class="gh-day-ord">º dia</span>
+                        </div>
+                        <div class="gh-sub">
+                          Dia ${day} de 28 · ${state.suppressed ? 'Janela oculta' : 'Próx. em ' + nextIn + 'd'}
+                        </div>
+                      </div>
+
+                      <div class="gh-stats-2x2">
+                        <div>
+                          <div class="gh-stat-lbl">Estrogênio</div>
+                          <div class="gh-stat-val">${estPct}%</div>
+                        </div>
+                        <div>
+                          <div class="gh-stat-lbl">Progesterona</div>
+                          <div class="gh-stat-val">${progPct}%</div>
+                        </div>
+                        <div>
+                          <div class="gh-stat-lbl">Energia</div>
+                          <div class="gh-stat-val">${phase.energy}%</div>
+                        </div>
+                        <div>
+                          <div class="gh-stat-lbl">Libido</div>
+                          <div class="gh-stat-val">${phase.libidoLabel}</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="gh-wave-stage" ${isProto ? 'data-act="wave-click"' : ''} title="Toque para avançar no ciclo">
+                      <svg width="100%" height="40" viewBox="0 0 300 40" fill="none">
+                        <path class="anim-unfurl anim-ribbon-a" d="M 14 15 C 94 34, 198 6, 288 22" stroke="${phase.color}" stroke-opacity="0.20" stroke-width="1.2" stroke-linecap="round"/>
+                        <path class="anim-unfurl anim-ribbon-b" d="M 18 30 C 102 12, 206 35, 284 12" stroke="#FFFFFF" stroke-opacity="0.68" stroke-width="1.1" stroke-linecap="round"/>
+                        <path class="anim-unfurl" d="M 10 22.4 C 88 4, 192 36.8, 290 14.4" stroke="${phase.color}" stroke-opacity="0.22" stroke-width="3.8" stroke-linecap="round"/>
+                        <path class="anim-unfurl" d="${activeSPath}" stroke="${phase.color}" stroke-width="4.2" stroke-linecap="round"/>
+                        <circle class="anim-pearl-halo" cx="${thumb.x.toFixed(1)}" cy="${thumb.y.toFixed(1)}" r="11" fill="${phase.color}" opacity="0.22"/>
+                        <circle cx="${thumb.x.toFixed(1)}" cy="${thumb.y.toFixed(1)}" r="6.4" fill="#FFFFFF" stroke="${phase.color}" stroke-width="2"/>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <!-- 7-Day Dock inside Shell (changes phase on screen ONLY, never opens calendar) -->
+                  <div class="gh-week-dock">
+                    ${weekDays.map(w => {
+                      const isSel = w.n === day;
+                      const isPer = w.n <= 5;
+                      const isOvu = !state.suppressed && w.n === 14;
+                      const isFert = !state.suppressed && w.n >= 10 && w.n <= 15;
+                      const orgasmCnt = state.proto.intimacyDays[w.n] || 0;
+                      let markerSvg = '';
+                      if (orgasmCnt > 0) {
+                        markerSvg = renderIntimacyHeartSvg(orgasmCnt, 13);
+                      } else if (isOvu) {
+                        markerSvg = '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="none" stroke="#4C8EDB" stroke-width="1.6"/><circle cx="6" cy="6" r="1.8" fill="#4C8EDB"/></svg>';
+                      } else if (isFert) {
+                        markerSvg = '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="none" stroke="#D94A6A" stroke-width="1.5" stroke-dasharray="2.4 2"/></svg>';
+                      } else if (isPer) {
+                        markerSvg = '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="3.2" fill="#E05D86"/></svg>';
+                      } else {
+                        markerSvg = `<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="${isSel ? 3 : 2.2}" fill="${isSel ? phase.color : 'rgba(112,98,102,0.34)'}"/></svg>`;
+                      }
+                      return `
+                        <button type="button" class="gh-dock-day ${isSel ? 'is-selected' : ''}" ${isProto ? `data-act="setday" data-day="${w.n}"` : ''}>
+                          <span class="gh-dock-num">${w.n}</span>
+                          ${markerSvg}
+                          <span class="gh-dock-dow">${w.dow}</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
                 </div>
-                <div class="wave-wrap" ${isProto ? 'data-act="wave-click"' : ''} title="Toque para avançar no ciclo">
-                  <svg width="264" height="36" viewBox="0 0 264 36" fill="none">
-                    <path d="M18 22 Q 82 6, 138 18 T 246 14" stroke="#EFE1CE" stroke-width="5" stroke-linecap="round"/>
-                    <path d="M18 22 Q 82 6, ${thumbX.toFixed(1)} ${thumbY.toFixed(1)}" stroke="${phase.color}" stroke-width="5.2" stroke-linecap="round"/>
-                    <circle cx="${thumbX.toFixed(1)}" cy="${thumbY.toFixed(1)}" r="10" fill="#FFFFFF" stroke="${phase.color}" stroke-width="2" style="filter:drop-shadow(0 3px 8px rgba(138,102,58,0.22));"/>
-                  </svg>
-                </div>
-                <button type="button" class="hero-cta-pill" ${isProto ? 'data-act="sheet" data-sheet="symptoms"' : ''}>
-                  ${day <= 5 ? 'Editar fluxo e sintomas' : 'Registrar humor, sintomas e libido'}
+
+                <button type="button" class="hero-cta-pill" style="margin-top:9px; border-color: color-mix(in srgb, var(--phase-soft) 30%, transparent);" ${isProto ? 'data-act="sheet" data-sheet="symptoms"' : ''}>
+                  ${day <= 5 ? 'Editar datas da menstruação' : 'Registrar humor, sintomas e libido'}
                 </button>
               </div>
             `}
 
-            <!-- 4x3 Botanical Minimalist Daily Tips Grid -->
+            <!-- 4x3 Botanical Minimalist Daily Tips Grid (subtle pastel tints) -->
             <div class="tips-section">
               <div class="section-kicker">Dicas e rituais para hoje</div>
               <div class="tips-grid">
@@ -1550,33 +2120,45 @@
               <span class="ai-placeholder">Pergunte sobre hormônios, humor ou libido...</span>
             </button>
 
-            <!-- Padrões de Sintomas, Humor & Libido Card -->
-            <div class="editorial-card" ${isProto ? 'data-act="sheet" data-sheet="symptoms"' : ''} style="cursor:pointer;">
+            <!-- Cardless Open "Humor, Sintomas & Libido Hoje" with 4-Column Thin-Stroke Emojis -->
+            <div class="mood-open-section" ${isProto ? 'data-act="sheet" data-sheet="symptoms"' : ''}>
               <div style="display:flex; align-items:center; justify-content:space-between;">
                 <div style="display:flex; align-items:center; gap:8px;">
                   ${ICONS.pulseSearch}
-                  <span style="font-size:13px; font-weight:700;">Humor, Sintomas &amp; Libido Hoje</span>
+                  <span style="font-size:13.5px; font-weight:700;">Humor, Sintomas &amp; Libido Hoje</span>
                 </div>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9A9287" stroke-width="1.8"><polyline points="9 6 15 12 9 18"/></svg>
               </div>
-              <p style="font-size:11px; color:var(--ink-muted); margin-top:4px;">${computePrecedenceSuggestion(day)}</p>
-              <div class="sym-chip-row">
-                ${activeBadges.map(b => `<span class="sym-pill">${ICONS[b.i.trim()] || ICONS.lotus}<span>${b.l}</span></span>`).join('')}
+              <p style="font-size:11px; color:var(--ink-muted); margin-top:4px; line-height:1.45;">${computePrecedenceSuggestion(day)}</p>
+              <div class="emoji-grid-4">
+                ${activeBadges.map(b => {
+                  const iconSvg = b.kind === 'mood'
+                    ? renderMoodEmojiSvg(b.k, 20)
+                    : b.kind === 'symptom'
+                      ? renderSymptomEmojiSvg(b.k, 20)
+                      : `<span style="width:20px;height:20px;display:inline-flex;">${ICONS[b.i.trim()] || ICONS.lotus}</span>`;
+                  return `
+                    <div class="emoji-cell" style="cursor:pointer;">
+                      <div class="emoji-circle soft-halo">${iconSvg}</div>
+                      <span class="emoji-lbl">${b.l}</span>
+                    </div>
+                  `;
+                }).join('')}
               </div>
             </div>
 
-            <!-- Flo Quick-Log '+' + Double-Ring Story Cards with Real Flo & Lively Imagery -->
+            <!-- Flo Quick-Log '+' + Double-Ring Story Cards -->
             <div class="insights-row">
               <button type="button" class="quick-log-card" ${isProto ? 'data-act="sheet" data-sheet="symptoms"' : ''}>
-                <span style="font-size:10.5px; font-weight:700; line-height:1.2; color:var(--ink-dark);">Check-in (68 opções)</span>
-                <div class="plus-teal-btn">+</div>
+                <span style="font-size:10.5px; font-weight:700; line-height:1.2; color:var(--ink-dark);">Check-in (69 opções)</span>
+                <div class="plus-teal-btn" style="background:var(--phase-primary);">+</div>
               </button>
 
               <button type="button" class="story-ring" ${isProto ? 'data-act="nav" data-screen="body"' : ''}>
-                <div class="story-card-inner" style="background:linear-gradient(155deg, #FFF7EC, #F6E2C8);">
+                <div class="story-card-inner" style="background:linear-gradient(155deg, #FFFFFF, var(--phase-container));">
                   <img class="story-bg-img" src="${phase.img}" alt="${phase.name}" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
-                  <span style="font-size:9px; font-weight:700; color:var(--accent-amber-ink); text-transform:uppercase; position:relative; z-index:2;">Flo &amp; Lively</span>
-                  <span class="font-serif" style="font-size:15.5px; font-weight:600; line-height:1.15; color:var(--ink-dark); position:relative; z-index:2;">Hormônios na ${phase.name}</span>
+                  <span style="font-size:9px; font-weight:700; color:var(--phase-ink); text-transform:uppercase; position:relative; z-index:2;">Guia Diário</span>
+                  <span class="font-serif" style="font-size:15.5px; font-weight:600; line-height:1.15; color:var(--ink-dark); position:relative; z-index:2;">Seu corpo na ${phase.name}</span>
                 </div>
               </button>
 
@@ -1609,6 +2191,10 @@
       const activeNode = nodes[phase.nodeIndex];
       const curveStrokeFuture = isMoss ? 'rgba(255,255,255,0.82)' : 'rgba(255,255,255,0.94)';
 
+      const sCurveD = 'M 194 50 C 220 102, 220 162, 186 234 C 152 306, 148 360, 182 426';
+      const activePctMap = [0, 24, 50, 74, 100];
+      const activePct = activePctMap[phase.nodeIndex] ?? 50;
+
       return `
         <div class="app-body ${isMoss ? 'phase-screen-moss' : 'phase-screen-cream'}">
           <div class="app-topbar">
@@ -1624,15 +2210,15 @@
           <div class="app-scroll">
             <div class="scurve-container">
               <svg width="343" height="450" viewBox="0 0 343 450" fill="none" style="position:absolute; inset:0;" aria-hidden="true">
-                <path d="M 194 50 C 220 102, 220 162, 186 234 C 152 306, 148 360, 182 426" stroke="${curveStrokeFuture}" stroke-width="2.6" stroke-linecap="round"/>
-                <path d="M 194 50 C 220 102, 220 162, ${activeNode.x} ${activeNode.y}" stroke="var(--accent-amber)" stroke-width="3.6" stroke-linecap="round"/>
+                <path class="anim-chart-unfurl" pathLength="100" d="${sCurveD}" stroke="${curveStrokeFuture}" stroke-width="2.6" stroke-linecap="round"/>
+                <path pathLength="100" d="${sCurveD}" stroke="var(--phase-primary)" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="${activePct} 100" style="transition: stroke-dasharray 1.2s cubic-bezier(0.22, 1, 0.36, 1);"/>
                 ${nodes.map((n, i) => {
                   const isAct = i === phase.nodeIndex;
                   const isPast = i < phase.nodeIndex;
                   if (isAct) {
-                    return `<circle cx="${n.x}" cy="${n.y}" r="11" fill="#FFFFFF" style="filter:drop-shadow(0 0 12px rgba(216,139,48,0.65));"/>`;
+                    return `<circle class="anim-pearl-halo" cx="${n.x}" cy="${n.y}" r="18" fill="${phase.color}" opacity="0.28"/><circle cx="${n.x}" cy="${n.y}" r="11" fill="#FFFFFF" stroke="${phase.color}" stroke-width="2"/>`;
                   }
-                  return `<circle cx="${n.x}" cy="${n.y}" r="${isPast ? 5.5 : 4.2}" fill="${isPast ? 'var(--accent-amber)' : '#FFFFFF'}" opacity="${i === 4 ? 0.55 : 0.95}"/>`;
+                  return `<circle cx="${n.x}" cy="${n.y}" r="${isPast ? 5.5 : 4.2}" fill="${isPast ? phase.color : '#FFFFFF'}" opacity="${i === 4 ? 0.55 : 0.95}"/>`;
                 }).join('')}
               </svg>
 
@@ -1737,33 +2323,146 @@
       `;
     }
 
-    /* ARTBOARD 05: CALENDÁRIO DO CICLO (FLO + EDITORIAL + RF06 ACESSÍVEL) */
+    function getCalendarDayLog(day) {
+      if (!state.proto.dayLogs[day]) {
+        if (day === state.cycleDay) {
+          state.proto.dayLogs[day] = {
+            moods: Array.from(state.proto.moods),
+            symptoms: Array.from(state.proto.symptoms),
+            desire: state.proto.desire || 'medio'
+          };
+        } else {
+          state.proto.dayLogs[day] = { moods: [], symptoms: [], desire: 'medio' };
+        }
+      }
+      return state.proto.dayLogs[day];
+    }
+
+    function getCalendarRecommendations(day) {
+      const log = getCalendarDayLog(day);
+      const m = getPhaseMeta(day);
+      const syms = new Set(log.symptoms || []);
+      const moods = new Set(log.moods || []);
+      const desire = log.desire || 'medio';
+      const orgasms = state.proto.intimacyDays[day] || 0;
+
+      const rituals = new Set();
+      let headline = `Cuidados recomendados · ${m.name}`;
+      let copy = m.phaseDesc;
+      let partnerHint = m.partnerCopy;
+
+      if (syms.has('colica') || syms.has('dor_cabeca') || state.proto.periodDays.includes(day)) {
+        rituals.add('Chá morno');
+        rituals.add('Magnésio');
+        rituals.add('Sono cedo');
+        headline = 'Alívio físico e aconchego';
+        copy = 'Para cólica ou desconforto, priorize calor local, chá morno, magnésio na alimentação e descanso sem culpa.';
+        partnerHint = 'Ofereça bolsa térmica, chá quente e diminua cobranças de rotina.';
+      }
+      if (syms.has('inchaco') || syms.has('cansaco') || moods.has('cansada')) {
+        rituals.add('Hidratar');
+        rituals.add('Alongar');
+        rituals.add('Abacate');
+        if (!syms.has('colica')) {
+          headline = 'Desinchar e restaurar energia';
+          copy = 'Hidratação fracionada, alongamento leve e gorduras boas ajudam a reduzir retenção e fadiga.';
+        }
+      }
+      if (moods.has('sensivel') || moods.has('ansiosa')) {
+        rituals.add('Chá morno');
+        rituals.add('Autocuidado');
+        rituals.add('Yoga');
+        if (!syms.has('colica')) {
+          headline = 'Acolhimento emocional';
+          copy = 'Respiração lenta, yoga suave e um tempo de silêncio ajudam a acalmar a oscilação emocional.';
+          partnerHint = 'Escuta ativa, abraço demorado e carinho sem pressa.';
+        }
+      }
+      if (syms.has('safada') || desire === 'alto') {
+        rituals.add('Encontro');
+        rituals.add('Movimento');
+        rituals.add('Hidratar');
+        headline = 'Desejo e conexão em alta';
+        copy = orgasms >= 2
+          ? 'Dia marcado por conexão intensa! Hidrate-se bem e aproveite o bem-estar pós-intimidade.'
+          : 'Libido elevada e corpo receptivo: ótimo momento para encontro a dois, toque sem pressa e sintonia.';
+        partnerHint = 'Clima leve, presença total e atenção aos detalhes que ela gosta.';
+      }
+      if (rituals.size === 0) {
+        rituals.add('Yoga');
+        rituals.add('Hidratar');
+        rituals.add('Ômega 3');
+        rituals.add('Caminhada');
+      }
+      return {
+        headline,
+        copy,
+        partnerHint,
+        rituals: Array.from(rituals).slice(0, 4)
+      };
+    }
+
+    /* ARTBOARD 05: CALENDÁRIO DO CICLO (FLO + EDITORIAL + CORAÇÃO DE INTIMIDADE) */
     function renderScreenCalendar(isProto = false) {
       const mode = state.proto.calMode;
       const pDays = state.proto.periodDays;
+      const selDay = state.proto.selectedCalDay;
+      const selOrgasms = state.proto.intimacyDays[selDay] || 0;
+      const selLog = getCalendarDayLog(selDay);
+      const selRec = getCalendarRecommendations(selDay);
+      const calMoodOpts = [
+        { k: 'calma', l: 'Calma' },
+        { k: 'feliz', l: 'Feliz' },
+        { k: 'sensivel', l: 'Sensível' },
+        { k: 'ansiosa', l: 'Ansiosa' },
+        { k: 'safada', l: 'Safada' },
+        { k: 'cansada', l: 'Cansada' }
+      ];
+      const calSymOpts = [
+        { k: 'colica', l: 'Cólica' },
+        { k: 'inchaco', l: 'Inchaço' },
+        { k: 'dor_cabeca', l: 'Cabeça' },
+        { k: 'cansaco', l: 'Cansaço' },
+        { k: 'safada', l: 'Safada' },
+        { k: 'terna', l: 'Terna' }
+      ];
+
       let cells = '<div></div><div></div>';
       for (let d = 1; d <= 30; d++) {
         let cls = '';
-        const isFert = !state.suppressed && d >= 11 && d <= 15;
+        const isOvu = !state.suppressed && d === 14;
+        const isFert = !state.suppressed && d >= 10 && d <= 15;
         if (mode === 'logged') {
           if (pDays.includes(d)) cls = 'period-solid';
+          else if (isOvu) cls = 'ovulation-ring';
           else if (isFert) cls = 'fertile-ring';
         } else {
           if (pDays.includes(d) || d === 29 || d === 30) cls = 'period-dashed';
+          else if (isOvu) cls = 'ovulation-ring';
           else if (isFert) cls = 'fertile-ring';
         }
-        if (d === state.proto.selectedCalDay) cls += ' selected-day';
+        if (d === selDay) cls += ' selected-day';
 
-        let shapeSvg = '';
-        if (pDays.includes(d)) shapeSvg = '<circle cx="4" cy="4" r="2.6" fill="var(--accent-coral)"/>';
-        else if (d === 14 && !state.suppressed) shapeSvg = '<circle cx="4" cy="4" r="2.8" fill="none" stroke="var(--accent-teal)" stroke-width="1.3"/><circle cx="4" cy="4" r="1.1" fill="var(--accent-teal)"/>';
-        else if (isFert) shapeSvg = '<polygon points="4,0.8 7.2,4 4,7.2 0.8,4" fill="var(--accent-teal)"/>';
-        else if (d >= 24 && d <= 28) shapeSvg = '<polygon points="4,1 7.2,6.8 0.8,6.8" fill="var(--accent-amber)"/>';
+        const orgasms = state.proto.intimacyDays[d] || 0;
+        const dLog = state.proto.dayLogs[d];
+        const hasMoodOrSym = dLog && ((dLog.moods && dLog.moods.length > 0) || (dLog.symptoms && dLog.symptoms.length > 0));
+        let indicatorHtml = '';
+        if (orgasms > 0) {
+          indicatorHtml = `<div style="height:11px;display:flex;align-items:center;justify-content:center;">${renderIntimacyHeartSvg(orgasms, 11)}</div>`;
+        } else {
+          let shapeSvg = '';
+          if (pDays.includes(d)) shapeSvg = '<circle cx="4" cy="4" r="2.6" fill="var(--accent-coral)"/>';
+          else if (isOvu) shapeSvg = '<circle cx="4" cy="4" r="2.8" fill="none" stroke="var(--accent-teal)" stroke-width="1.3"/><circle cx="4" cy="4" r="1.1" fill="var(--accent-teal)"/>';
+          else if (isFert) shapeSvg = '<polygon points="4,0.8 7.2,4 4,7.2 0.8,4" fill="var(--phase-fertile)"/>';
+          else if (hasMoodOrSym) shapeSvg = '<circle cx="4" cy="4" r="2.3" fill="var(--phase-primary)"/>';
+          else if (d >= 24 && d <= 28) shapeSvg = '<polygon points="4,1 7.2,6.8 0.8,6.8" fill="var(--phase-luteal)"/>';
+          indicatorHtml = `<div style="height:11px;display:flex;align-items:center;justify-content:center;"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">${shapeSvg}</svg></div>`;
+        }
 
         cells += `
           <button type="button" class="cal-cell" ${isProto ? `data-act="cal-day" data-day="${d}"` : ''}>
             <span class="cal-circle ${cls}">${d}</span>
-            <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">${shapeSvg}</svg>
+            ${indicatorHtml}
           </button>
         `;
       }
@@ -1772,7 +2471,7 @@
         <div class="app-body">
           <div class="ambient-glow coral-wash"></div>
           <div class="app-topbar">
-            <span class="font-serif" style="font-size:22px; font-weight:600;">Dezembro 2026</span>
+            <span class="font-serif" style="font-size:22px; font-weight:700;">Dezembro 2026</span>
             <div style="display:inline-flex; background:#EFE7DC; padding:2px; border-radius:99px;">
               <button type="button" style="border:none; background:${mode === 'logged' ? '#FFF' : 'transparent'}; color:${mode === 'logged' ? 'var(--ink-dark)' : 'var(--ink-muted)'}; font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:99px; cursor:pointer;" ${isProto ? 'data-act="cal-mode" data-mode="logged"' : ''}>Registrado</button>
               <button type="button" style="border:none; background:${mode === 'predicted' ? '#FFF' : 'transparent'}; color:${mode === 'predicted' ? 'var(--ink-dark)' : 'var(--ink-muted)'}; font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:99px; cursor:pointer;" ${isProto ? 'data-act="cal-mode" data-mode="predicted"' : ''}>Previsão</button>
@@ -1787,18 +2486,89 @@
               <div class="cal-grid">${cells}</div>
             </div>
 
-            <div class="editorial-card" style="padding:12px 15px;">
-              <div style="font-size:11.5px; font-weight:700;">Dia ${state.proto.selectedCalDay} de Dezembro</div>
-              <div style="font-size:11px; color:var(--ink-muted); margin-top:2px;">
-                ${pDays.includes(state.proto.selectedCalDay) ? 'Menstruação registrada · Toque para desmarcar' : 'Toque em qualquer data para registrar ou remover menstruação'}
+            <!-- Registro completo do Dia Selecionado (Humor, Sensações, Libido & Intimidade) -->
+            <div class="editorial-card" style="padding:13px 15px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="font-size:12.5px; font-weight:700; color:var(--ink-dark);">Dia ${selDay} de Dezembro</div>
+                <button type="button" class="sheet-chip ${pDays.includes(selDay) ? 'active' : ''}" style="padding:4px 10px; font-size:10px;" ${isProto ? `data-act="toggle-period-day" data-day="${selDay}"` : ''}>
+                  ${pDays.includes(selDay) ? 'Menstruação ativa' : 'Marcar menstruação'}
+                </button>
               </div>
-              <div style="font-size:10px; color:var(--ink-muted); margin-top:5px;">Estimativa estatística; não serve como método contraceptivo.</div>
+
+              <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-muted); margin-top:11px; margin-bottom:6px;">Humor do dia</div>
+              <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:4px;">
+                ${calMoodOpts.map(m => {
+                  const on = (selLog.moods || []).includes(m.k);
+                  return `
+                    <button type="button" class="emoji-grid-item ${on ? 'active' : ''}" style="padding:4px 2px;" ${isProto ? `data-act="cal-toggle-mood" data-day="${selDay}" data-k="${m.k}"` : ''}>
+                      <div class="emoji-grid-icon" style="width:28px;height:28px;">${renderMoodEmojiSvg(m.k, 22)}</div>
+                      <span class="emoji-grid-label" style="font-size:9px;">${m.l}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-muted); margin-top:10px; margin-bottom:6px;">Sensações &amp; Sintomas</div>
+              <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:4px;">
+                ${calSymOpts.map(s => {
+                  const on = (selLog.symptoms || []).includes(s.k);
+                  return `
+                    <button type="button" class="emoji-grid-item ${on ? 'active' : ''}" style="padding:4px 2px;" ${isProto ? `data-act="cal-toggle-sym" data-day="${selDay}" data-k="${s.k}"` : ''}>
+                      <div class="emoji-grid-icon" style="width:28px;height:28px;">${renderSymptomEmojiSvg(s.k, 22)}</div>
+                      <span class="emoji-grid-label" style="font-size:9px;">${s.l}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-muted); margin-top:10px; margin-bottom:5px;">Libido</div>
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                ${[
+                  { k: 'baixo', l: 'Baixa' },
+                  { k: 'medio', l: 'Média' },
+                  { k: 'alto', l: 'Alta' }
+                ].map(opt => `
+                  <button type="button" class="sheet-chip ${selLog.desire === opt.k ? 'active' : ''}" style="padding:4px 10px; font-size:10px;" ${isProto ? `data-act="cal-set-desire" data-day="${selDay}" data-desire="${opt.k}"` : ''}>${opt.l}</button>
+                `).join('')}
+              </div>
+
+              <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-muted); margin-top:10px; margin-bottom:5px;">Relação íntima</div>
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                <button type="button" class="sheet-chip ${selOrgasms === 0 ? 'active' : ''}" style="padding:4px 9px; font-size:10px;" ${isProto ? `data-act="set-intimacy" data-day="${selDay}" data-cnt="0"` : ''}>Sem registro</button>
+                <button type="button" class="sheet-chip ${selOrgasms === 1 ? 'active' : ''}" style="padding:4px 9px; font-size:10px;" ${isProto ? `data-act="set-intimacy" data-day="${selDay}" data-cnt="1"` : ''}>Teve sexo</button>
+                <button type="button" class="sheet-chip ${selOrgasms >= 2 ? 'active' : ''}" style="padding:4px 9px; font-size:10px;" ${isProto ? `data-act="set-intimacy" data-day="${selDay}" data-cnt="2"` : ''}>2+ orgasmos</button>
+              </div>
+            </div>
+
+            <!-- Recomendações baseadas nos sintomas do dia (igual à tela inicial) -->
+            <div class="editorial-card" style="padding:13px 15px;">
+              <div style="display:flex; align-items:center; gap:7px;">
+                ${ICONS.sparkle}
+                <span style="font-size:12.5px; font-weight:700; color:var(--ink-dark);">${selRec.headline}</span>
+              </div>
+              <p style="font-size:11px; color:var(--ink-muted); line-height:1.45; margin-top:5px;">${selRec.copy}</p>
+              <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:10px;">
+                ${selRec.rituals.map(rName => {
+                  const t = TIPS_DATA.find(x => x.id === rName) || TIPS_DATA[0];
+                  const isOn = state.proto.activeTips.includes(t.id);
+                  return `
+                    <button type="button" class="tip-cell ${isOn ? 'active' : ''}" ${isProto ? `data-act="tip" data-id="${t.id}"` : ''}>
+                      <div class="tip-circle"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${t.svg}</svg></div>
+                      <span class="tip-label">${t.id}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <div style="margin-top:9px; padding:8px 10px; border-radius:12px; background:var(--phase-container); font-size:10.5px; color:var(--phase-ink); line-height:1.4;">
+                <strong>Para o casal:</strong> ${selRec.partnerHint}
+              </div>
             </div>
 
             <div style="display:flex; flex-wrap:wrap; gap:10px 14px; padding:2px 20px 14px; font-size:10px; font-weight:600; color:var(--ink-muted);">
-              <span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;background:var(--accent-coral);display:inline-block;"></i>Menstruação</span>
-              <span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;border:1.5px dotted var(--accent-coral);display:inline-block;"></i>Previsão</span>
-              ${state.suppressed ? '' : '<span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;border:1.5px dotted var(--accent-teal);display:inline-block;"></i>Janela Fértil</span>'}
+              <span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;background:var(--accent-coral);display:inline-block;"></i>Menstruada</span>
+              ${state.suppressed ? '' : '<span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;border:1.5px dotted var(--phase-fertile);display:inline-block;"></i>Período Fértil</span>'}
+              ${state.suppressed ? '' : '<span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;border:1.6px solid var(--accent-teal);display:inline-block;"></i>Ovulando</span>'}
+              <span style="display:inline-flex; align-items:center; gap:5px;">${renderIntimacyHeartSvg(1, 10)}Sexo / 2+ Orgasmos</span>
             </div>
           </div>
 
@@ -1822,7 +2592,7 @@
         <div class="app-body">
           <div class="app-topbar">
             <button type="button" class="app-icon-btn" ${isProto ? 'data-act="nav" data-screen="home"' : ''} aria-label="Voltar">${ICONS.back}</button>
-            <span style="font-size:14px; font-weight:700;">Casal, Privacidade &amp; LGPD</span>
+            <span style="font-size:14px; font-weight:700;">Casal &amp; Privacidade</span>
             <span style="width:32px;"></span>
           </div>
 
@@ -1844,7 +2614,7 @@
                 <button type="button" style="border:1px solid #4A4D40; background:#2B2D24; color:#F4F1EA; font-size:10.5px; font-weight:700; padding:5px 10px; border-radius:99px; cursor:pointer;" ${isProto ? 'data-act="gen-invite"' : ''}>
                   Gerar Convite 24h
                 </button>
-                <span style="background:linear-gradient(135deg, var(--accent-coral), var(--accent-amber)); color:#161412; font-size:10px; font-weight:800; padding:4px 10px; border-radius:99px;">LGPD Art. 11</span>
+                <span style="background:linear-gradient(135deg, var(--accent-coral), var(--accent-amber)); color:#161412; font-size:10px; font-weight:800; padding:4px 10px; border-radius:99px;">Privado a Dois</span>
               </div>
             </div>
 
@@ -1855,7 +2625,7 @@
             </div>
 
             <div class="editorial-card">
-              <div style="font-size:12.5px; font-weight:700; margin-bottom:2px;">Compartilhamento Opt-in (CA02 / CA03)</div>
+              <div style="font-size:12.5px; font-weight:700; margin-bottom:2px;">Compartilhamento entre o Casal</div>
               <p style="font-size:10.5px; color:var(--ink-muted); margin-bottom:8px;">Tudo nasce desligado. Revogação ocorre sem notificar o parceiro.</p>
               ${Object.entries(permLabels).map(([k, label]) => `
                 <div style="display:flex; align-items:center; justify-content:space-between; padding:7px 0; border-top:1px solid #F4EDE2;">
@@ -1869,7 +2639,7 @@
             </div>
 
             <div class="editorial-card" style="background:#25221E; color:#FDF8F1;">
-              <div style="font-size:11px; font-weight:700; color:var(--accent-amber); margin-bottom:4px;">Aviso Discreto na Tela Bloqueada (CA09)</div>
+              <div style="font-size:11px; font-weight:700; color:var(--accent-amber); margin-bottom:4px;">Aviso Discreto na Tela Bloqueada</div>
               <div style="font-size:11.5px; opacity:0.92;">"Ciclo a Dois · Nova fase do ciclo prevista em breve. Confira o app."</div>
             </div>
           </div>
@@ -1880,12 +2650,13 @@
     }
 
     /* ========================================================================
-       6. PROTOTYPE OVERLAYS (68-OPTION LOGGER & PHYSIOLOGY ASSISTANT)
+       6. PROTOTYPE OVERLAYS (4-COL EMOJI LOGGER, NUDGES, AI & 1s MENSTRUAL MODAL)
        ======================================================================== */
     function renderSymptomLoggerSheet() {
       const tab = state.proto.sheetTab;
       const groups = CATALOG[tab] || CATALOG.moods;
       const totalSelected = state.proto.moods.size + state.proto.symptoms.size + state.proto.wishes.size;
+      const isEmojiGrid = tab === 'moods' || tab === 'symptoms';
 
       return `
         <div class="phone-overlay ${state.proto.sheet === 'symptoms' ? 'open' : ''}" id="overlaySym">
@@ -1895,41 +2666,162 @@
               <div class="font-serif" style="font-size:22px; font-weight:600;">Check-in do Dia ${state.cycleDay}</div>
               <button type="button" style="border:none; background:#EFE7DC; width:27px; height:27px; border-radius:50%; cursor:pointer; font-weight:700;" data-act="close-sheet">✕</button>
             </div>
-            <p style="font-size:11px; color:var(--ink-muted); margin-bottom:9px;">68 opções clínicas com ícones vetoriais · Sincronia offline-first + Postgres RLS</p>
+            <p style="font-size:11px; color:var(--ink-muted); margin-bottom:9px;">Ícones de emoji em traço fino exclusivos · Sincronia offline-first + Postgres RLS</p>
 
             <div class="ios-segmented">
               <button type="button" class="ios-seg-btn ${tab === 'moods' ? 'active' : ''}" data-act="sheet-tab" data-tab="moods">Humor (21)</button>
-              <button type="button" class="ios-seg-btn ${tab === 'symptoms' ? 'active' : ''}" data-act="sheet-tab" data-tab="symptoms">Sintomas (24)</button>
+              <button type="button" class="ios-seg-btn ${tab === 'symptoms' ? 'active' : ''}" data-act="sheet-tab" data-tab="symptoms">Sintomas (25)</button>
               <button type="button" class="ios-seg-btn ${tab === 'libido' ? 'active' : ''}" data-act="sheet-tab" data-tab="libido">Libido &amp; Desejos</button>
             </div>
 
             ${groups.map(g => `
-              <div class="cat-kicker">${g.group}</div>
-              <div class="sheet-chip-wrap">
-                ${g.items.map(item => {
-                  const isActive = g.isDesireLevel
-                    ? state.proto.desire === item.k
-                    : (tab === 'moods' ? state.proto.moods.has(item.k) : tab === 'symptoms' ? state.proto.symptoms.has(item.k) : state.proto.wishes.has(item.k));
-                  const tone = tab === 'moods' ? 'amber' : tab === 'libido' ? 'teal' : '';
-                  const actAttr = g.isDesireLevel
-                    ? `data-act="set-desire" data-val="${item.k}"`
-                    : `data-act="toggle-cat" data-set="${tab === 'libido' ? 'wishes' : tab}" data-val="${item.k}"`;
-                  return `
-                    <button type="button" class="sheet-chip ${isActive ? 'active ' + tone : ''}" ${actAttr}>
-                      ${ICONS[item.i.trim()] || ICONS.lotus}
-                      <span>${item.l}</span>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
+              <div class="cat-kicker" style="color:${tab === 'symptoms' ? 'var(--accent-coral-ink)' : 'var(--phase-ink)'};">${g.group}</div>
+              ${isEmojiGrid ? `
+                <div class="emoji-grid-4" style="margin-bottom:8px;">
+                  ${g.items.map(item => {
+                    const isActive = tab === 'moods' ? state.proto.moods.has(item.k) : state.proto.symptoms.has(item.k);
+                    const emojiSvg = tab === 'moods' ? renderMoodEmojiSvg(item.k, 21) : renderSymptomEmojiSvg(item.k, 21);
+                    return `
+                      <button type="button" class="emoji-cell ${isActive ? 'is-selected' : ''} ${tab === 'symptoms' ? 'coral-tone' : ''}" data-act="toggle-cat" data-set="${tab}" data-val="${item.k}">
+                        <div class="emoji-circle">${emojiSvg}</div>
+                        <span class="emoji-lbl">${item.l}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `
+                <div class="sheet-chip-wrap">
+                  ${g.items.map(item => {
+                    const isActive = g.isDesireLevel ? state.proto.desire === item.k : state.proto.wishes.has(item.k);
+                    const actAttr = g.isDesireLevel
+                      ? `data-act="set-desire" data-val="${item.k}"`
+                      : `data-act="toggle-cat" data-set="wishes" data-val="${item.k}"`;
+                    return `
+                      <button type="button" class="sheet-chip ${isActive ? 'active teal' : ''}" ${actAttr}>
+                        ${ICONS[item.i.trim()] || ICONS.lotus}
+                        <span>${item.l}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              `}
             `).join('')}
 
-            <button type="button" style="width:100%; border:none; background:var(--accent-coral); color:#FFF; font-size:12.5px; font-weight:700; padding:12px; border-radius:99px; cursor:pointer; margin-top:8px;" data-act="save-sync-sheet">
+            <button type="button" style="width:100%; border:none; background:var(--phase-primary); color:#FFF; font-size:12.5px; font-weight:700; padding:12px; border-radius:99px; cursor:pointer; margin-top:8px;" data-act="save-sync-sheet">
               Salvar e Sincronizar (${totalSelected} selecionados)
             </button>
           </div>
         </div>
       `;
+    }
+
+    function renderPartnerNudgeSheet() {
+      const presets = [
+        'Cutucar com carinho',
+        'Tô no clima hoje...',
+        'Precisando de chamego sem pressa',
+        'Saudade de você hoje',
+        'Chamego no sofá hoje à noite?',
+        'Hoje quero espaço e descanso'
+      ];
+      return `
+        <div class="phone-overlay ${state.proto.sheet === 'nudge' ? 'open' : ''}" id="overlayNudge">
+          <div class="sheet-panel">
+            <div class="sheet-bar"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <div class="font-serif" style="font-size:22px; font-weight:600;">Cutucar e enviar indiretas</div>
+              <button type="button" style="border:none; background:#EFE7DC; width:27px; height:27px; border-radius:50%; cursor:pointer; font-weight:700;" data-act="close-sheet">✕</button>
+            </div>
+            <p style="font-size:11px; color:var(--ink-muted); line-height:1.45; margin-bottom:10px;">
+              Envie um sinal rápido ou indireta carinhosa para o(a) parceiro(a). Na tela bloqueada aparece apenas em Modo Discreto.
+            </p>
+
+            <div class="cat-kicker" style="color:var(--accent-coral-ink);">Toques rápidos</div>
+            <div class="sheet-chip-wrap" style="margin-bottom:10px;">
+              ${presets.map(txt => `
+                <button type="button" class="sheet-chip ${state.proto.lastNudgePreset === txt ? 'active' : ''}" data-act="send-nudge" data-msg="${txt}">${txt}</button>
+              `).join('')}
+            </div>
+
+            <div class="cat-kicker" style="color:var(--accent-coral-ink);">Ou escreva sua indireta</div>
+            <div class="ai-input-row" style="margin-bottom:10px;">
+              <input class="ai-input" id="customNudgeInput" placeholder="Ex.: passa aqui mais cedo hoje..." />
+              <button type="button" class="ai-send-btn" style="background:var(--accent-coral);" data-act="send-custom-nudge">Cutucar</button>
+            </div>
+
+            ${state.proto.sentNudges.length > 0 ? `
+              <div class="cat-kicker" style="color:var(--ink-muted);">Enviados agora</div>
+              ${state.proto.sentNudges.slice(0, 3).map(n => `
+                <div style="background:#FDF2F6; border-radius:12px; padding:8px 11px; margin-bottom:6px;">
+                  <div style="font-size:11.5px; font-weight:600; color:var(--accent-coral-ink);">${n.msg}</div>
+                  <div style="font-size:10px; color:var(--ink-muted); margin-top:1px;">Tela bloqueada: "${n.discreet}"</div>
+                </div>
+              `).join('')}
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMenstrualCheckInModal() {
+      if (!state.proto.menstrualCheckInOpen) return '';
+      const isMenstrual = state.cycleDay <= 5;
+      const daysUntil = Math.max(1, 29 - state.cycleDay);
+      const sel = state.proto.menstrualCheckInFeeling;
+      return `
+        <div class="checkin-modal-backdrop" id="menstrualModal">
+          <div class="checkin-modal-card">
+            ${renderSereneWomanHeartSvg()}
+            <div class="font-serif" style="font-size:22px; font-weight:600; color:var(--accent-coral); margin-top:4px;">
+              ${isMenstrual ? 'Seu período começou' : 'Seu período está bem próximo'}
+            </div>
+            <div style="font-size:11px; color:var(--ink-muted); margin-top:3px;">
+              ${isMenstrual ? 'Um momento de acolhimento e cuidado com o seu corpo.' : 'Previsão para os próximos ' + daysUntil + ' dias.'}
+            </div>
+
+            <div class="checkin-followup ${state.proto.menstrualCheckInRevealed ? 'revealed' : ''}" id="checkinFollowupBox">
+              <div style="font-size:12px; font-weight:700; color:var(--ink-dark); margin-bottom:7px;">Você está mesmo nesse período?</div>
+              <div style="display:flex; justify-content:center; gap:8px; margin-bottom:11px;">
+                <button type="button" class="sheet-chip active" data-act="checkin-yes">Sim, estou</button>
+                <button type="button" class="sheet-chip" data-act="checkin-dismiss">Ainda não</button>
+              </div>
+
+              <div style="font-size:11.5px; font-weight:600; color:var(--ink-dark);">Como você está se sentindo?</div>
+              <div class="checkin-emojis-3">
+                <button type="button" class="checkin-emoji-btn ${sel === 'calma' ? 'active' : ''}" data-act="checkin-feel" data-feel="calma">
+                  <div class="checkin-emoji-orb" style="animation: emojiFloat 2.3s ease-in-out infinite;">${renderMoodEmojiSvg('calma', 23)}</div>
+                  <span style="font-size:10.5px; font-weight:${sel === 'calma' ? 700 : 500}; color:${sel === 'calma' ? 'var(--accent-coral)' : 'var(--ink-muted)'};">Calma</span>
+                </button>
+                <button type="button" class="checkin-emoji-btn ${sel === 'sensivel' ? 'active' : ''}" data-act="checkin-feel" data-feel="sensivel">
+                  <div class="checkin-emoji-orb" style="animation: emojiTilt 2.5s ease-in-out infinite;">${renderMoodEmojiSvg('sensivel', 23)}</div>
+                  <span style="font-size:10.5px; font-weight:${sel === 'sensivel' ? 700 : 500}; color:${sel === 'sensivel' ? 'var(--accent-coral)' : 'var(--ink-muted)'};">Sensível</span>
+                </button>
+                <button type="button" class="checkin-emoji-btn ${sel === 'cansaco' ? 'active' : ''}" data-act="checkin-feel" data-feel="cansaco">
+                  <div class="checkin-emoji-orb" style="animation: emojiFloat 2.7s ease-in-out 0.35s infinite;">${renderSymptomEmojiSvg('cansaco', 23)}</div>
+                  <span style="font-size:10.5px; font-weight:${sel === 'cansaco' ? 700 : 500}; color:${sel === 'cansaco' ? 'var(--accent-coral)' : 'var(--ink-muted)'};">Cansada</span>
+                </button>
+              </div>
+
+              <button type="button" style="width:100%; border:none; background:var(--accent-coral); color:#FFF; font-size:12px; font-weight:700; padding:11px; border-radius:999px; cursor:pointer;" data-act="checkin-confirm">
+                Confirmar e registrar
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    let checkInTimer = null;
+    function openMenstrualCheckIn() {
+      state.proto.menstrualCheckInOpen = true;
+      state.proto.menstrualCheckInRevealed = false;
+      renderPrototype();
+      clearTimeout(checkInTimer);
+      checkInTimer = setTimeout(() => {
+        state.proto.menstrualCheckInRevealed = true;
+        const box = document.getElementById('checkinFollowupBox');
+        if (box) box.classList.add('revealed');
+      }, 1000);
     }
 
     function renderAssistantSheet() {
@@ -1974,7 +2866,7 @@
         { id: '03', name: 'Minha Fase (Musgo)', html: renderScreenPhases(true, false), dark: true },
         { id: '04', name: 'Meu Corpo (Hormônios)', html: renderScreenBody(false), dark: false },
         { id: '05', name: 'Calendário', html: renderScreenCalendar(false), dark: false },
-        { id: '06', name: 'Casal & LGPD', html: renderScreenSettings(false), dark: false }
+        { id: '06', name: 'Casal & Privacidade', html: renderScreenSettings(false), dark: false }
       ];
       stage.innerHTML = list.map(b => `
         <div class="artboard-col ${state.selectedArtboard === b.id ? 'selected' : ''}" data-ab="${b.id}">
@@ -2011,7 +2903,10 @@
       else if (state.proto.screen === 'calendar') html = renderScreenCalendar(true);
       else html = renderScreenSettings(true);
 
-      mount.innerHTML = shellPhone(html + renderAssistantSheet() + renderSymptomLoggerSheet(), darkStatus);
+      mount.innerHTML = shellPhone(
+        html + renderAssistantSheet() + renderSymptomLoggerSheet() + renderPartnerNudgeSheet() + renderMenstrualCheckInModal(),
+        darkStatus
+      );
       document.querySelectorAll('.proto-qbtn').forEach(b => b.classList.toggle('active', b.dataset.pscreen === state.proto.screen));
       bindProtoEvents();
     }
@@ -2048,8 +2943,80 @@
           else if (act === 'cal-day') {
             const d = Number(el.dataset.day);
             state.proto.selectedCalDay = d;
+            renderPrototype();
+          }
+          else if (act === 'cal-toggle-mood') {
+            const d = Number(el.dataset.day);
+            const k = el.dataset.k;
+            const log = getCalendarDayLog(d);
+            const idx = log.moods.indexOf(k);
+            if (idx >= 0) log.moods.splice(idx, 1); else log.moods.push(k);
+            renderPrototype();
+          }
+          else if (act === 'cal-toggle-sym') {
+            const d = Number(el.dataset.day);
+            const k = el.dataset.k;
+            const log = getCalendarDayLog(d);
+            const idx = log.symptoms.indexOf(k);
+            if (idx >= 0) log.symptoms.splice(idx, 1); else log.symptoms.push(k);
+            renderPrototype();
+          }
+          else if (act === 'cal-set-desire') {
+            const d = Number(el.dataset.day);
+            const log = getCalendarDayLog(d);
+            log.desire = el.dataset.desire;
+            renderPrototype();
+          }
+          else if (act === 'toggle-period-day') {
+            const d = Number(el.dataset.day);
             const i = state.proto.periodDays.indexOf(d);
             if (i >= 0) state.proto.periodDays.splice(i, 1); else state.proto.periodDays.push(d);
+            renderPrototype();
+          }
+          else if (act === 'set-intimacy') {
+            const d = Number(el.dataset.day);
+            const cnt = Number(el.dataset.cnt);
+            if (cnt <= 0) delete state.proto.intimacyDays[d];
+            else state.proto.intimacyDays[d] = cnt;
+            showToast(cnt >= 2 ? `Dia ${d}: coração pulsando (2+ orgasmos)` : cnt === 1 ? `Dia ${d}: relação registrada` : `Dia ${d}: registro removido`);
+            renderPrototype();
+          }
+          else if (act === 'send-nudge') {
+            const msg = el.dataset.msg;
+            state.proto.lastNudgePreset = msg;
+            state.proto.sentNudges.unshift({ msg, discreet: 'Você recebeu um sinal carinhoso' });
+            showToast('Cutucada enviada em Modo Discreto');
+            renderPrototype();
+          }
+          else if (act === 'send-custom-nudge') {
+            const inp = document.getElementById('customNudgeInput');
+            if (inp && inp.value.trim()) {
+              const msg = inp.value.trim();
+              state.proto.lastNudgePreset = msg;
+              state.proto.sentNudges.unshift({ msg, discreet: 'Você recebeu um sinal carinhoso' });
+              showToast('Indireta enviada em Modo Discreto');
+              renderPrototype();
+            }
+          }
+          else if (act === 'checkin-feel') {
+            state.proto.menstrualCheckInFeeling = el.dataset.feel;
+            renderPrototype();
+          }
+          else if (act === 'checkin-dismiss') {
+            state.proto.menstrualCheckInOpen = false;
+            state.proto.menstrualCheckInDismissedForPhase = true;
+            renderPrototype();
+          }
+          else if (act === 'checkin-yes' || act === 'checkin-confirm') {
+            const feel = state.proto.menstrualCheckInFeeling;
+            if (feel === 'cansaco') state.proto.symptoms.add('cansaco');
+            else state.proto.moods.add(feel);
+            if (act === 'checkin-confirm') {
+              state.proto.menstrualCheckInOpen = false;
+              state.proto.menstrualCheckInDismissedForPhase = true;
+              showToast('Período confirmado e humor registrado');
+              syncSymptomsToPostgres();
+            }
             renderPrototype();
           }
           else if (act === 'sheet') { state.proto.sheet = el.dataset.sheet; renderPrototype(); }
@@ -2120,14 +3087,14 @@
       `).join('');
 
       const swatches = [
-        { name: 'Ivory Editorial', hex: state.tokens.ivory },
-        { name: 'Âmbar / Ouro', hex: state.tokens.amber },
-        { name: 'Coral Flo', hex: state.tokens.coral },
-        { name: 'Turquesa Ovulação', hex: state.tokens.teal },
+        { name: 'Ivory Rosado', hex: state.tokens.ivory },
+        { name: 'Folicular (Salmão)', hex: '#E57F54' },
+        { name: 'Menstruada (Rosa)', hex: '#E05D86' },
+        { name: 'Período Fértil (Verm. Rosado)', hex: '#D94A6A' },
+        { name: 'Ovulando (Azul)', hex: '#4C8EDB' },
+        { name: 'Fase Lútea (Malva)', hex: '#D47686' },
         { name: 'Musgo Noturno', hex: state.tokens.moss },
-        { name: 'Estrogênio', hex: '#EE5A28' },
-        { name: 'Progesterona', hex: '#D8902E' },
-        { name: 'Testosterona', hex: '#2B55D4' }
+        { name: 'Tinta Editorial', hex: '#262022' }
       ];
       const grid = document.getElementById('tokensSwatches');
       grid.innerHTML = swatches.map(s => `
@@ -2165,7 +3132,7 @@
       try {
         const res = await fetch('/health');
         const json = await res.json();
-        document.getElementById('apiHealthBadge').textContent = `Rust + Postgres RLS · LGPD v${json.lgpd_consent_version}`;
+        document.getElementById('apiHealthBadge').textContent = `Rust + Postgres · Modo Casal`;
       } catch {
         document.getElementById('apiHealthBadge').textContent = 'Modo Local Offline';
       }
@@ -2293,7 +3260,7 @@
         headers: { 'authorization': `Bearer ${state.api.titularToken}` }
       });
       logRls('GET /api/v1/me/export', res.status, await res.json());
-      showToast('Portabilidade JSON LGPD gerada');
+      showToast('Resumo JSON exportado');
     }
 
     async function downloadClinicalPdf() {
@@ -2343,7 +3310,12 @@
     }
 
     function setGlobalCycleDay(day) {
+      const prevNear = state.cycleDay <= 5 || state.cycleDay >= 27;
       state.cycleDay = Math.max(1, Math.min(28, day));
+      const nowNear = state.cycleDay <= 5 || state.cycleDay >= 27;
+      if (!nowNear) state.proto.menstrualCheckInDismissedForPhase = false;
+
+      applyPhaseColors(state.cycleDay);
       const p = getPhaseMeta(state.cycleDay);
       document.getElementById('cycleDaySlider').value = state.cycleDay;
       document.getElementById('inspDayBadge').textContent = `Dia ${state.cycleDay}`;
@@ -2354,6 +3326,11 @@
         const d = Number(b.dataset.setday);
         b.classList.toggle('active', getPhaseMeta(d).key === p.key);
       });
+
+      if (nowNear && !prevNear && !state.proto.menstrualCheckInDismissedForPhase) {
+        openMenstrualCheckIn();
+        return;
+      }
 
       renderPrototype();
       if (state.view === 'artboards') renderArtboards();
@@ -2411,6 +3388,18 @@
 
       document.getElementById('cycleDaySlider').addEventListener('input', (e) => setGlobalCycleDay(Number(e.target.value)));
       document.querySelectorAll('.phase-chip-btn').forEach(b => b.addEventListener('click', () => setGlobalCycleDay(Number(b.dataset.setday))));
+      document.getElementById('btnTriggerCheckin')?.addEventListener('click', () => {
+        state.proto.screen = 'home';
+        if (state.cycleDay > 5 && state.cycleDay < 27) {
+          state.cycleDay = 28;
+          applyPhaseColors(28);
+          document.getElementById('cycleDaySlider').value = 28;
+          document.getElementById('inspDayBadge').textContent = 'Dia 28';
+          document.getElementById('inspPhaseName').textContent = getPhaseMeta(28).name;
+          document.getElementById('inspCycleDayLabel').textContent = '28 / 28';
+        }
+        openMenstrualCheckIn();
+      });
 
       document.getElementById('togglePartnerRole').addEventListener('change', (e) => {
         state.partnerRole = e.target.checked;
@@ -2450,7 +3439,7 @@
 
       checkHealth();
       applyTokens();
-      setGlobalCycleDay(18);
+      setGlobalCycleDay(8);
     }
 
     window.addEventListener('DOMContentLoaded', init);

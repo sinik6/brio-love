@@ -138,7 +138,7 @@ fun CouplePermissionsScreen(controller: BrioAppController) {
                                 .padding(horizontal = 11.dp, vertical = 4.dp),
                         ) {
                             Text(
-                                text = "LGPD Art. 11",
+                                text = "Privado a Dois",
                                 fontFamily = LocalBrioUi.current,
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.ExtraBold,

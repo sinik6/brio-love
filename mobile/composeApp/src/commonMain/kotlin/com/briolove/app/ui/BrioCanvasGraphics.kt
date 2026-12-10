@@ -2,6 +2,7 @@ package com.briolove.app.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -722,13 +723,13 @@ fun EditorialAuraWaveHero(
     LaunchedEffect(Unit) {
         heroEnterAnim.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = 1050, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)),
         )
     }
     LaunchedEffect(targetPct) {
         animatedPctAnim.animateTo(
             targetValue = targetPct,
-            animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = 1400, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)),
         )
     }
     val heroEnter = heroEnterAnim.value
@@ -738,7 +739,7 @@ fun EditorialAuraWaveHero(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 4200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "breath",
@@ -1027,16 +1028,17 @@ fun GoldenPhaseHeroWidget(
     val progress = ((cycleDay - 1).toFloat() / (totalDays - 1).coerceAtLeast(1).toFloat()).coerceIn(0.02f, 1f)
     val heroEnterAnim = remember { Animatable(0f) }
     val animatedPctAnim = remember { Animatable(0f) }
+    val silkEase = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
     LaunchedEffect(Unit) {
         heroEnterAnim.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = 1650, easing = silkEase),
         )
     }
     LaunchedEffect(progress) {
         animatedPctAnim.animateTo(
             targetValue = progress,
-            animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = 1950, easing = silkEase),
         )
     }
     val heroEnter = heroEnterAnim.value
@@ -1046,7 +1048,7 @@ fun GoldenPhaseHeroWidget(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 6400, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "breath",
@@ -1469,8 +1471,8 @@ fun GoldenPhaseHeroWidget(
 
 /**
  * Indicador de coração para dias com relação sexual registrada.
- * Quando `hasMultiOrgasm` é true (> 1 orgasmo), o coração pulsa suavemente e
- * deixa escorrer gotículas peroladas brancas bem sutis pela ponta inferior.
+ * Sempre deixa escorrer gotículas brancas sutis (como suor) quando houve sexo;
+ * quando `hasMultiOrgasm` é true (> 1 orgasmo), o coração também pulsa suavemente.
  */
 @Composable
 fun IntimacyHeartIndicator(
@@ -1481,10 +1483,10 @@ fun IntimacyHeartIndicator(
 ) {
     val infinite = rememberInfiniteTransition(label = "intimacyHeart")
     val pulse by infinite.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.15f,
+        initialValue = 0.94f,
+        targetValue = 1.14f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 950, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 1950, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "heartPulse",
@@ -1493,10 +1495,10 @@ fun IntimacyHeartIndicator(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 3900, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart,
         ),
-        label = "whiteDrip",
+        label = "whiteSweatDrip",
     )
 
     Canvas(modifier = modifier.size(size)) {
@@ -1504,13 +1506,13 @@ fun IntimacyHeartIndicator(
         val h = this.size.height
         val scale = if (hasMultiOrgasm) pulse else 1f
         val cx = w * 0.5f
-        val cy = h * 0.44f
-        val hs = (w * 0.34f) * scale
+        val cy = h * 0.42f
+        val hs = (w * 0.33f) * scale
 
         if (hasMultiOrgasm) {
             drawCircle(
-                color = tint.copy(alpha = 0.18f),
-                radius = w * 0.44f * scale,
+                color = tint.copy(alpha = 0.16f),
+                radius = w * 0.43f * scale,
                 center = Offset(cx, cy),
             )
         }
@@ -1523,26 +1525,25 @@ fun IntimacyHeartIndicator(
         }
         drawPath(heart, color = tint)
 
-        // Gotículas brancas peroladas bem sutis escorrendo quando > 1 orgasmo
-        if (hasMultiOrgasm) {
-            val tipY = cy + hs * 0.80f
-            val drop1Y = tipY + drip * (h * 0.34f)
-            val drop1Alpha = (1f - drip).coerceIn(0f, 1f) * 0.78f
-            drawCircle(
-                color = Color.White.copy(alpha = drop1Alpha),
-                radius = (w * 0.085f) * (0.65f + (1f - drip) * 0.35f),
-                center = Offset(cx, drop1Y),
-            )
+        // Gotículas brancas bem sutis escorrendo como suor sempre que houve sexo
+        val tipY = cy + hs * 0.72f
+        val drop1Y = tipY + drip * (h * 0.34f)
+        val drop1Alpha = (1f - drip).coerceIn(0f, 1f) * 0.76f
+        drawCircle(
+            color = Color.White.copy(alpha = drop1Alpha),
+            radius = (w * 0.075f) * (0.68f + (1f - drip) * 0.32f),
+            center = Offset(cx, drop1Y),
+        )
 
-            val drip2 = (drip + 0.48f) % 1f
-            val drop2Y = tipY + drip2 * (h * 0.30f)
-            val drop2Alpha = (1f - drip2).coerceIn(0f, 1f) * 0.58f
-            drawCircle(
-                color = Color.White.copy(alpha = drop2Alpha),
-                radius = (w * 0.065f) * (0.65f + (1f - drip2) * 0.35f),
-                center = Offset(cx + w * 0.04f, drop2Y),
-            )
-        }
+        val drip2 = (drip + 0.48f) % 1f
+        val drop2X = cx + w * 0.14f
+        val drop2Y = (cy + hs * 0.25f) + drip2 * (h * 0.36f)
+        val drop2Alpha = (1f - drip2).coerceIn(0f, 1f) * 0.62f
+        drawCircle(
+            color = Color.White.copy(alpha = drop2Alpha),
+            radius = (w * 0.062f) * (0.68f + (1f - drip2) * 0.32f),
+            center = Offset(drop2X, drop2Y),
+        )
     }
 }
 
@@ -2485,11 +2486,11 @@ fun HormoneCurveCanvas(
     val baselineColor = semantic.subtleBorder
     val reveal = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        reveal.animateTo(1f, tween(durationMillis = 900, easing = FastOutSlowInEasing))
+        reveal.animateTo(1f, tween(durationMillis = 2000, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)))
     }
     val animDay by animateFloatAsState(
         targetValue = activeDay.coerceIn(1, 28).toFloat(),
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessVeryLow),
         label = "hormoneCanvasDay",
     )
 
@@ -2606,7 +2607,7 @@ fun AuraSereneWomanHeartIllustration(
         initialValue = 0.90f,
         targetValue = 1.14f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 1650, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "heartScale",
@@ -2615,7 +2616,7 @@ fun AuraSereneWomanHeartIllustration(
         initialValue = -2f,
         targetValue = 2f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2600, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 3400, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "womanFloat",
@@ -2733,7 +2734,7 @@ fun AuraAnimatedCheckInEmoji(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600 + phaseOffsetMs, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 2200 + phaseOffsetMs, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "animPhase",

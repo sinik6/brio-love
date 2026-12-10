@@ -1,11 +1,15 @@
 package com.briolove.app.screens
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -192,16 +196,21 @@ private fun PhaseSCurve(
     val curveStroke = if (moss) Color(0xD9FFFFFF) else Color(0xEBFFFFFF)
     val containerHeight = 495.dp
     val reveal = remember { Animatable(0f) }
-    LaunchedEffect(activeIdx) {
-        reveal.snapTo(0f)
-        reveal.animateTo(1f, tween(durationMillis = 1050, easing = FastOutSlowInEasing))
+    LaunchedEffect(Unit) {
+        reveal.animateTo(1f, tween(durationMillis = 1900, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)))
     }
+    val targetFraction = listOf(0.0f, 0.24f, 0.50f, 0.74f, 1.0f).getOrElse(activeIdx) { 0.5f }
+    val activeFraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessVeryLow),
+        label = "phaseSCurveActive",
+    )
     val infiniteTransition = rememberInfiniteTransition(label = "phaseSCurvePulse")
     val pulse by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 4600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "nodePulse",
@@ -233,20 +242,11 @@ private fun PhaseSCurve(
                 style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round),
             )
 
-            // Trecho ativo âmbar até o nó atual — animado na entrada
-            val active = PHASE_NODES[activeIdx]
-            if (activeIdx > 0) {
-                val activePath = Path().apply {
-                    moveTo(192f * u, 55f * v)
-                    cubicTo(
-                        218f * u, 110f * v,
-                        218f * u, 175f * v,
-                        active.x * u, active.y * v,
-                    )
-                }
-                val activeMeasure = PathMeasure().apply { setPath(activePath, false) }
+            // Trecho ativo âmbar seguindo exatamente a mesma curva S (sem cortar caminho)
+            val activeStop = fullMeasure.length * activeFraction * reveal.value
+            if (activeStop > 1f) {
                 val drawnActive = Path()
-                activeMeasure.getSegment(0f, activeMeasure.length * reveal.value, drawnActive, true)
+                fullMeasure.getSegment(0f, activeStop, drawnActive, true)
                 drawPath(
                     path = drawnActive,
                     color = BrioPalette.AccentAmber,

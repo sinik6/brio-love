@@ -321,11 +321,7 @@ private val DarkScheme = darkColorScheme(
 )
 
 @Composable
-private fun brioSerifFamily(): FontFamily = FontFamily(
-    Font(Res.font.cormorant_garamond_400, FontWeight.Normal),
-    Font(Res.font.cormorant_garamond_500, FontWeight.Medium),
-    Font(Res.font.cormorant_garamond_600, FontWeight.SemiBold),
-)
+private fun brioSerifFamily(): FontFamily = brioUiFamily()
 
 @Composable
 private fun brioUiFamily(): FontFamily = FontFamily(
@@ -336,26 +332,51 @@ private fun brioUiFamily(): FontFamily = FontFamily(
 
 @Composable
 private fun brioTypography(serif: FontFamily, ui: FontFamily): Typography = Typography(
-    // Hero phase title: 36sp/600 (CSS .hero-serif-title), warm amber
-    headlineLarge = TextStyle(
-        fontFamily = serif,
-        fontWeight = FontWeight.SemiBold,
+    displayLarge = TextStyle(
+        fontFamily = ui,
+        fontWeight = FontWeight.Light,
+        fontSize = 46.sp,
+        lineHeight = 50.sp,
+        letterSpacing = (-0.5).sp,
+    ),
+    displayMedium = TextStyle(
+        fontFamily = ui,
+        fontWeight = FontWeight.Normal,
         fontSize = 36.sp,
-        lineHeight = 38.sp,
+        lineHeight = 40.sp,
         letterSpacing = (-0.36).sp,
     ),
-    headlineMedium = TextStyle(
-        fontFamily = serif,
+    displaySmall = TextStyle(
+        fontFamily = ui,
         fontWeight = FontWeight.Medium,
         fontSize = 28.sp,
         lineHeight = 32.sp,
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = ui,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 26.sp,
+        lineHeight = 31.sp,
         letterSpacing = (-0.3).sp,
     ),
-    headlineSmall = TextStyle(
-        fontFamily = serif,
-        fontWeight = FontWeight.Medium,
+    headlineMedium = TextStyle(
+        fontFamily = ui,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 22.sp,
         lineHeight = 27.sp,
+        letterSpacing = (-0.2).sp,
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = ui,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 18.sp,
+        lineHeight = 23.sp,
+    ),
+    titleLarge = TextStyle(
+        fontFamily = ui,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 16.sp,
+        lineHeight = 21.sp,
     ),
     titleMedium = TextStyle(
         fontFamily = ui,

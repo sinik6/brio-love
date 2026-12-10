@@ -41,11 +41,18 @@ import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.ui.AuraEditorialCard
 import com.briolove.app.ui.AuraSegmentedPill
 import com.briolove.app.ui.AuraTopBar
+import com.briolove.app.ui.BotanicalTips4x3Grid
 import com.briolove.app.ui.IntimacyHeartIndicator
+import com.briolove.app.ui.MoodEmoji4ColumnGrid
+import com.briolove.app.ui.SymptomEmoji4ColumnGrid
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
 import com.briolove.shared.cycle.CalendarDayCell
 import com.briolove.shared.cycle.CalendarDayMarker
+import com.briolove.shared.cycle.ClinicalCycleTaxonomy
+import com.briolove.shared.cycle.DesireLevel
+import com.briolove.shared.cycle.FlowLevel
+import com.briolove.shared.intimacy.TriChoice
 
 private val MONTH_NAMES = listOf(
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -152,26 +159,213 @@ fun CalendarScreen(controller: BrioAppController) {
                 }
             }
 
-            AuraEditorialCard(
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 15.dp, vertical = 12.dp),
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-            ) {
-                Text(
-                    text = selected?.let { "Dia ${it.date.dayOfMonth} de ${MONTH_NAMES[it.date.monthNumber - 1]}" }
-                        ?: "Selecione um dia",
-                    fontFamily = LocalBrioUi.current,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = BrioPalette.InkDark,
-                )
-                Text(
-                    text = selected?.let { daySummary(it) } ?: "Toque em qualquer dia para ver os detalhes.",
-                    fontFamily = LocalBrioUi.current,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    color = BrioPalette.InkMuted,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
+            if (selected != null) {
+                val selDate = selected.date
+                val dayLog = controller.getDailyLogForDate(selDate)
+                val dayMoods = dayLog?.moods.orEmpty()
+                val daySymptoms = dayLog?.sensations.orEmpty()
+                val dayDesire = dayLog?.desire
+                val dayOrgasms = controller.orgasmCountOn(selDate)
+                val dayHasSex = controller.hasIntimacyOn(selDate)
+                val daySuggestions = controller.suggestionsForDate(selDate)
+                val dayRituals = controller.recommendedRitualsForDate(selDate)
+
+                val calMoodOptions = ClinicalCycleTaxonomy.moodOptions.take(8)
+                val calSymptomOptions = ClinicalCycleTaxonomy.symptomOptions.take(8)
+
+                AuraEditorialCard(
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 15.dp, vertical = 14.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "Dia ${selDate.dayOfMonth} de ${MONTH_NAMES[selDate.monthNumber - 1]}",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BrioPalette.InkDark,
+                        )
+                        val isMenstrual = CalendarDayMarker.LOGGED_MENSTRUATION in selected.markers
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (isMenstrual) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
+                                .clickable {
+                                    controller.recordCyclePeriod(selDate, selDate, FlowLevel.MEDIO)
+                                }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = if (isMenstrual) "Menstruação ativa" else "Marcar menstruação",
+                                fontFamily = LocalBrioUi.current,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isMenstrual) Color.White else BrioPalette.InkDark,
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = daySummary(selected),
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp,
+                        color = BrioPalette.InkMuted,
+                        modifier = Modifier.padding(top = 3.dp, bottom = 10.dp),
+                    )
+
+                    Text(
+                        text = "HUMOR DO DIA",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = BrioPalette.InkMuted,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                    MoodEmoji4ColumnGrid(
+                        options = calMoodOptions,
+                        selectedKeys = dayMoods,
+                        onToggle = { key ->
+                            val updated = if (key in dayMoods) dayMoods - key else dayMoods + key
+                            controller.saveCalendarDayLog(selDate, updated, daySymptoms, dayDesire)
+                        },
+                    )
+
+                    Text(
+                        text = "SENSAÇÕES & SINTOMAS",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = BrioPalette.InkMuted,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
+                    )
+                    SymptomEmoji4ColumnGrid(
+                        options = calSymptomOptions,
+                        selectedKeys = daySymptoms,
+                        onToggle = { key ->
+                            val updated = if (key in daySymptoms) daySymptoms - key else daySymptoms + key
+                            controller.saveCalendarDayLog(selDate, dayMoods, updated, dayDesire)
+                        },
+                    )
+
+                    Text(
+                        text = "LIBIDO",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = BrioPalette.InkMuted,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            DesireLevel.BAIXO to "Baixa",
+                            DesireLevel.MEDIO to "Média",
+                            DesireLevel.ALTO to "Alta",
+                        ).forEach { (level, label) ->
+                            val active = dayDesire == level
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(if (active) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
+                                    .clickable {
+                                        controller.saveCalendarDayLog(selDate, dayMoods, daySymptoms, level)
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontFamily = LocalBrioUi.current,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (active) Color.White else BrioPalette.InkDark,
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "RELAÇÃO ÍNTIMA",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        color = BrioPalette.InkMuted,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val sexActive = dayHasSex && dayOrgasms <= 1
+                        val multiActive = dayHasSex && dayOrgasms >= 2
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (sexActive) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
+                                .clickable {
+                                    controller.logIntimacyEvent(selDate, TriChoice.NAO_INFORMAR, emptyList(), TriChoice.SIM, 1)
+                                }
+                                .padding(horizontal = 11.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = "Teve sexo",
+                                fontFamily = LocalBrioUi.current,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (sexActive) Color.White else BrioPalette.InkDark,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (multiActive) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
+                                .clickable {
+                                    controller.logIntimacyEvent(selDate, TriChoice.NAO_INFORMAR, emptyList(), TriChoice.SIM, 2)
+                                }
+                                .padding(horizontal = 11.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = "2+ orgasmos",
+                                fontFamily = LocalBrioUi.current,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (multiActive) Color.White else BrioPalette.InkDark,
+                            )
+                        }
+                    }
+                }
+
+                AuraEditorialCard(
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 15.dp, vertical = 14.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                ) {
+                    Text(
+                        text = "Recomendações para o Dia ${selDate.dayOfMonth}",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrioPalette.InkDark,
+                    )
+                    val topSuggestion = daySuggestions.firstOrNull()
+                    if (topSuggestion != null) {
+                        Text(
+                            text = topSuggestion.titularText,
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.5.sp,
+                            lineHeight = 16.5.sp,
+                            color = BrioPalette.InkMuted,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                        )
+                    }
+                    BotanicalTips4x3Grid(
+                        activeTips = dayRituals.toSet(),
+                        onToggleTip = {},
+                    )
+                }
             }
 
             Row(

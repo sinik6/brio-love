@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.briolove.app.network.BackendApiClient
 import com.briolove.shared.cycle.CalendarDayCell
+import com.briolove.shared.cycle.CalendarDayMarker
 import com.briolove.shared.cycle.CycleAndDiaryRepository
 import com.briolove.shared.cycle.CycleRingUiState
 import com.briolove.shared.cycle.DailyLogEntry
@@ -33,6 +34,7 @@ import com.briolove.shared.notifications.DiscreetScheduler
 import com.briolove.shared.notifications.NotificationPreferences
 import com.briolove.shared.notifications.NotificationRecipient
 import com.briolove.shared.notifications.ScheduledNotification
+import com.briolove.shared.prediction.CyclePhase
 import com.briolove.shared.prediction.ContraceptiveRecord
 import com.briolove.shared.prediction.CyclePredictionResult
 import com.briolove.shared.prediction.CyclePredictor
@@ -118,6 +120,8 @@ class BrioAppController(
 
     // Diário & Notas
     var currentDailyLog by mutableStateOf<DailyLogEntry?>(null)
+        private set
+    var dailyLogRevision by mutableStateOf(0)
         private set
     val loggedDates = mutableStateListOf<LocalDate>()
     val privateNotes = mutableStateListOf<PrivateNoteEntry>()
@@ -315,7 +319,7 @@ class BrioAppController(
             return false
         }
         if (!lgpdConsentAccepted) {
-            banner = UiFeedbackBanner.Error("Aceite o consentimento destacado da LGPD (Art. 11) para prosseguir.")
+            banner = UiFeedbackBanner.Error("Confirme o termo de privacidade para continuar.")
             return false
         }
 
@@ -427,6 +431,7 @@ class BrioAppController(
         )
         currentDailyLog = entry
         if (today !in loggedDates) loggedDates.add(today)
+        dailyLogRevision++
 
         if (noteText.isNotBlank()) {
             val savedNote = repo.savePrivateNote(
@@ -441,6 +446,91 @@ class BrioAppController(
             privateNotes.add(0, savedNote)
         }
         banner = UiFeedbackBanner.Success("Diário salvo localmente e enfileirado para sincronização.")
+    }
+
+    fun getDailyLogForDate(date: LocalDate): DailyLogEntry? {
+        val _rev = dailyLogRevision
+        val uid = userId.ifEmpty { "local-owner" }
+        return if (date == today && currentDailyLog != null) {
+            currentDailyLog
+        } else {
+            repo.getDailyLog(uid, date)
+        }
+    }
+
+    fun saveCalendarDayLog(
+        date: LocalDate,
+        moods: List<String>,
+        sensations: List<String>,
+        desire: DesireLevel?,
+    ) {
+        val uid = userId.ifEmpty { "local-owner" }
+        val existing = repo.getDailyLog(uid, date)
+        val entry = DailyLogEntry(
+            id = existing?.id ?: UUID.randomUUID().toString(),
+            date = date,
+            moods = moods,
+            moodIntensity = existing?.moodIntensity ?: 3,
+            pains = existing?.pains ?: emptyMap(),
+            sensations = sensations,
+            desire = desire,
+            wishes = existing?.wishes ?: emptyList(),
+            basalTempCelsius = existing?.basalTempCelsius,
+            lhTest = existing?.lhTest,
+        )
+        repo.saveDailyLog(
+            ownerId = uid,
+            entry = entry,
+            mutationId = UUID.randomUUID().toString(),
+            nowIso = "${date}T14:00:00Z",
+        )
+        if (date == today) currentDailyLog = entry
+        if (date !in loggedDates) loggedDates.add(date)
+        dailyLogRevision++
+    }
+
+    fun suggestionsForDate(date: LocalDate): List<SuggestionItem> {
+        val log = getDailyLogForDate(date)
+        val dayCell = calendarGrid.days.firstOrNull { it.date == date }
+        val phase = when {
+            dayCell == null -> prediction.currentPhase
+            CalendarDayMarker.LOGGED_MENSTRUATION in dayCell.markers ||
+                CalendarDayMarker.PREDICTED_MENSTRUATION in dayCell.markers -> CyclePhase.MENSTRUAL
+            CalendarDayMarker.ESTIMATED_OVULATION in dayCell.markers -> CyclePhase.OVULATORY
+            CalendarDayMarker.FERTILE_WINDOW in dayCell.markers -> CyclePhase.FOLLICULAR
+            CalendarDayMarker.PMS_WINDOW in dayCell.markers -> CyclePhase.LUTEAL
+            else -> prediction.currentPhase
+        }
+        return SuggestionEngine.evaluate(
+            phase = phase,
+            dailyLog = log,
+            feedbackScores = suggestionFeedbackScores.toMap(),
+        )
+    }
+
+    fun recommendedRitualsForDate(date: LocalDate): List<String> {
+        val log = getDailyLogForDate(date)
+        val syms = log?.sensations?.map { it.trim().lowercase() }.orEmpty().toSet()
+        val moods = log?.moods?.map { it.trim().lowercase() }.orEmpty().toSet()
+        val desire = log?.desire
+        val rituals = linkedSetOf<String>()
+
+        if ("colica" in syms || "cólica" in syms || "dor_cabeca" in syms) {
+            rituals += listOf("Chá morno", "Magnésio", "Sono cedo")
+        }
+        if ("inchaco" in syms || "inchaço" in syms || "cansaco" in syms || "cansada" in moods) {
+            rituals += listOf("Hidratar", "Alongar", "Abacate")
+        }
+        if ("sensivel" in moods || "sensível" in moods || "ansiosa" in moods) {
+            rituals += listOf("Chá morno", "Autocuidado", "Yoga")
+        }
+        if ("safada" in syms || "safada" in moods || desire == DesireLevel.ALTO) {
+            rituals += listOf("Encontro", "Movimento", "Hidratar")
+        }
+        if (rituals.isEmpty()) {
+            rituals += listOf("Yoga", "Hidratar", "Ômega 3", "Caminhada")
+        }
+        return rituals.take(4)
     }
 
     fun voteSuggestion(ruleId: String, helped: Boolean) {
@@ -634,6 +724,6 @@ class BrioAppController(
         userName = ""
         userEmail = ""
         isAuthenticated = false
-        banner = UiFeedbackBanner.Success("Conta, vínculo e registros locais foram excluídos definitivamente (LGPD).")
+        banner = UiFeedbackBanner.Success("Conta, vínculo e registros locais foram excluídos definitivamente.")
     }
 }

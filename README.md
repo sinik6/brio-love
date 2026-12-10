@@ -305,3 +305,12 @@ python3 ~/.agents/skills/git-conventional-workflow/scripts/git_guard.py --check-
 | **T7 Extras** | Motor de sugestões do dia, curvas hormonais vs. exames e PDF clínico | `US08–US12`, `AC-07` | Concluído |
 | **T8 Lançamento** | Auditoria Zero-Trust/LGPD, `DELETE /me`, container hardening e beta | `AC-10` | Concluído |
 | **T9 Redesign** | App 100% idêntico à referência **Aura × Flo** (tokens estritos, 6 artboards, fontes embutidas, zero Material 3) | 9 pontos de auditoria Hoje + screenshots headless | Concluído |
+| **T10 Experiência & Calendário** | Paleta adaptativa por fase, tipografia uniforme (`Plus Jakarta Sans`), animações suaves, coração de intimidade, check-in menstrual e calendário interativo com humor/libido/sensações + recomendações por dia | Compose Desktop/KMP + Web Studio (`http://127.0.0.1:8090/`) | Concluído |
+
+### Detalhes da Atualização Visual & Interativa (T10)
+- **Tipografia Uniforme (`Plus Jakarta Sans`)**: unificada em `BrioTheme.kt` (Compose) e `backend/web/index.html` (CSS `--font-ui` / `--font-editorial`), eliminando misturas serif/sans-serif e fallbacks.
+- **Paleta Adaptativa por Fase**: Menstruação (rosa `#E05D86`), Fase Folicular (laranja salmão `#E57F54`), Período Fértil (vermelho rosado `#D94A6A`), Ovulação (azul `#4C8EDB`) e Fase Lútea (rosa malva `#D47686`), acompanhando o fundo ambiente e os componentes.
+- **Animações Suaves e Elegantes**: curvas cúbicas `cubic-bezier(0.22, 1, 0.36, 1)` desaceleradas para o card principal (`GoldenPhaseHeroWidget`), curva S contínua da tela **Fases**, gráficos hormonais (`HormoneCurveCanvas` / `HormoneSpline`), toggles animados e check-in menstrual (`1s` após abertura).
+- **Indicador de Intimidade**: coração nos dias com registro de relação sexual com gotículas sutis em branco; pulsa suavemente quando há 2+ orgasmos.
+- **Calendário Interativo**: seleção de qualquer dia com registro direto de menstruação, humor, sensações/sintomas (incluindo `safada`), libido, relação íntima e **Recomendações para o Dia** dinâmicas (baseadas no `SuggestionEngine` e rituais botânicos).
+- **Uso Pessoal (Casal)**: interface limpa de siglas corporativas/comerciais (`LGPD`, `Art. 11`, planos pagos) mantendo a privacidade local-first e o atalho de cutucar/enviar indiretas ao parceiro no ícone de notificação.

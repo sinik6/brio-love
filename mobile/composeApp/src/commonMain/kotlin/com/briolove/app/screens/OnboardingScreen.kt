@@ -215,7 +215,7 @@ fun OnboardingScreen(controller: BrioAppController) {
                     size = 22.dp,
                 )
                 Text(
-                    text = "Consentimento LGPD (Art. 5º, II e Art. 11)",
+                    text = "Privacidade do nosso espaço",
                     fontFamily = LocalBrioUi.current,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,

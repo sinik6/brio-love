@@ -711,10 +711,10 @@ fun AuraCheckIcon(size: Dp = 14.dp, tint: Color = BrioPalette.AccentTeal) {
 }
 
 /**
- * Toggle editorial animado inspirado em `Day to Night.json` (500ms, CubicBezier(0.87, 0, 0.13, 1)),
- * adaptado para o tema claro Aura × Flo:
- * - OFF (Dia): céu claro aquecido, sol dourado à esquerda com nuvens suaves à direita.
- * - ON (Noite serena): trilho teal/crepúsculo, lua marfim com crateras sutis à direita e estrelas cintilantes à esquerda.
+ * Toggle editorial animado inspirado na fluidez de `Day to Night.json` (500ms, CubicBezier(0.87, 0, 0.13, 1)),
+ * adaptado para o tema feminino e dinâmico do Brio Love (acompanha a cor da fase atual):
+ * - OFF: trilho marfim rosado suave, pérola à esquerda e pétalas/pontos de aura à direita.
+ * - ON: trilho na cor da fase atual, pérola deslizando e rotacionando para a direita com brilho editorial e brilhos cintilantes à esquerda.
  */
 @Composable
 fun AuraSoftToggle(
@@ -722,20 +722,20 @@ fun AuraSoftToggle(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val phaseColors = LocalBrioPhaseColors.current
     val progress by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
         animationSpec = tween(
             durationMillis = 500,
             easing = CubicBezierEasing(0.87f, 0f, 0.13f, 1f),
         ),
-        label = "dayToNightToggle",
+        label = "brioPhaseToggle",
     )
 
-    // Cores adaptadas para o tema claro Aura × Flo
-    val trackBg = lerp(Color(0xFFEAE3D8), BrioPalette.AccentTeal, progress)
-    val trackBorder = lerp(Color(0xFFD5C8B7), BrioPalette.AccentTealInk, progress)
-    val orbColor = lerp(Color(0xFFF6C65B), Color(0xFFF5F3EE), progress)
-    val orbShadeColor = lerp(Color(0xFFE09F3E), Color(0xFFD5CFC7), progress)
+    val trackBg = lerp(Color(0xFFF3EAEB), phaseColors.primary, progress)
+    val trackBorder = lerp(Color(0xFFE0D0D5), phaseColors.ink.copy(alpha = 0.72f), progress)
+    val orbColor = Color.White
+    val orbAccent = lerp(phaseColors.softAccent.copy(alpha = 0.40f), phaseColors.primary.copy(alpha = 0.65f), progress)
 
     Canvas(
         modifier = modifier
@@ -750,7 +750,7 @@ fun AuraSoftToggle(
         fun px(v: Float) = w * (v / 80f)
         fun py(v: Float) = h * (v / 40f)
 
-        // Trilho em pílula
+        // Trilho em pílula adaptado ao tema do app
         drawRoundRect(
             color = trackBg,
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f, h / 2f),
@@ -758,51 +758,27 @@ fun AuraSoftToggle(
         drawRoundRect(
             color = trackBorder,
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f, h / 2f),
-            style = Stroke(width = 1.2.dp.toPx()),
+            style = Stroke(width = 1.15.dp.toPx()),
         )
 
-        // Nuvens (visíveis no estado Dia/OFF, deslizam para esquerda e somem)
-        val cloudAlpha = (1f - progress * 1.15f).coerceIn(0f, 1f)
-        if (cloudAlpha > 0.01f) {
-            val cloudOffsetX = px(52.5f + (24.5f - 52.5f) * progress) - px(16.5f)
-            val cloudOffsetY = py(19.5f + (18.5f - 19.5f) * progress) - py(14.5f)
-            // Nuvem principal
-            drawCircle(
-                color = Color.White.copy(alpha = 0.92f * cloudAlpha),
-                radius = py(7.2f),
-                center = Offset(cloudOffsetX + px(14f), cloudOffsetY + py(16f)),
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = 0.92f * cloudAlpha),
-                radius = py(5.8f),
-                center = Offset(cloudOffsetX + px(21f), cloudOffsetY + py(17f)),
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = 0.92f * cloudAlpha),
-                radius = py(5.2f),
-                center = Offset(cloudOffsetX + px(8f), cloudOffsetY + py(17.5f)),
-            )
-            // Nuvem menor superior
-            drawCircle(
-                color = Color.White.copy(alpha = 0.78f * cloudAlpha),
-                radius = py(4.2f),
-                center = Offset(cloudOffsetX + px(25f), cloudOffsetY + py(6f)),
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = 0.78f * cloudAlpha),
-                radius = py(3.2f),
-                center = Offset(cloudOffsetX + px(29.5f), cloudOffsetY + py(6.8f)),
-            )
+        // Pontos suaves de aura / pétalas (visíveis no estado OFF, deslizam e somem ao ativar)
+        val softDotsAlpha = (1f - progress * 1.18f).coerceIn(0f, 1f)
+        if (softDotsAlpha > 0.01f) {
+            val shiftX = px(52.5f + (24.5f - 52.5f) * progress) - px(16.5f)
+            val dotColor = phaseColors.softAccent.copy(alpha = 0.42f * softDotsAlpha)
+            drawCircle(dotColor, radius = py(4.6f), center = Offset(shiftX + px(14f), py(21f)))
+            drawCircle(Color.White.copy(alpha = 0.85f * softDotsAlpha), radius = py(3.2f), center = Offset(shiftX + px(22f), py(15f)))
+            drawCircle(dotColor, radius = py(2.4f), center = Offset(shiftX + px(8f), py(13f)))
         }
 
-        // Estrelas (visíveis no estado Noite/ON, entram deslizando para a esquerda)
-        val starAlpha = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
-        if (starAlpha > 0.01f) {
+        // Brilhos editoriais 4 pontas (visíveis no estado ON, entram deslizando à esquerda)
+        val sparkleAlpha = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+        if (sparkleAlpha > 0.01f) {
             val starShiftX = px(47.5f + (26f - 47.5f) * progress) - px(20f)
             val starShiftY = py(18.5f + (20f - 18.5f) * progress) - py(16f)
-            val starColor = Color(0xFFFFF8E8).copy(alpha = starAlpha)
+            val starColor = Color(0xFFFFF8F2).copy(alpha = sparkleAlpha)
 
-            fun drawFourPointStar(cx: Float, cy: Float, r: Float) {
+            fun drawFourPointSparkle(cx: Float, cy: Float, r: Float) {
                 val p = Path().apply {
                     moveTo(cx, cy - r)
                     quadraticTo(cx, cy, cx + r, cy)
@@ -814,21 +790,19 @@ fun AuraSoftToggle(
                 drawPath(p, color = starColor)
             }
 
-            drawFourPointStar(starShiftX + px(23.5f), starShiftY + py(16f), py(3.2f))
-            drawFourPointStar(starShiftX + px(9.5f), starShiftY + py(8.5f), py(2.1f))
-            drawFourPointStar(starShiftX + px(35f), starShiftY + py(25f), py(1.8f))
+            drawFourPointSparkle(starShiftX + px(23.5f), starShiftY + py(16f), py(3.4f))
+            drawFourPointSparkle(starShiftX + px(9.5f), starShiftY + py(9f), py(2.2f))
+            drawFourPointSparkle(starShiftX + px(35f), starShiftY + py(25f), py(1.9f))
             drawCircle(starColor, radius = py(1.1f), center = Offset(starShiftX + px(14f), starShiftY + py(27f)))
-            drawCircle(starColor, radius = py(0.9f), center = Offset(starShiftX + px(32f), starShiftY + py(9f)))
         }
 
-        // Orbe (Sol -> Lua) deslizando de x=19 para x=61 e rotacionando -90° -> 0°
+        // Pérola central deslizando de x=19 para x=61 e rotacionando -90° -> 0°
         val orbCx = px(19f + (61f - 19f) * progress)
         val orbCy = py(20f)
         val orbR = py(14.5f)
 
-        // Sombra suave da orbe no tema claro
         drawCircle(
-            color = Color(0x228A663A),
+            color = phaseColors.ink.copy(alpha = 0.14f),
             radius = orbR + 1.dp.toPx(),
             center = Offset(orbCx, orbCy + 1.dp.toPx()),
         )
@@ -836,24 +810,25 @@ fun AuraSoftToggle(
         rotate(degrees = -90f + 90f * progress, pivot = Offset(orbCx, orbCy)) {
             drawCircle(color = orbColor, radius = orbR, center = Offset(orbCx, orbCy))
 
-            // Crescente de sombra interna sutil (Sol aquecido -> Lua marfim)
+            // Arco interno sutil na cor da fase
             drawArc(
-                color = orbShadeColor.copy(alpha = 0.55f),
+                color = orbAccent,
                 startAngle = 35f,
                 sweepAngle = 155f,
                 useCenter = false,
-                topLeft = Offset(orbCx - orbR * 0.78f, orbCy - orbR * 0.78f),
-                size = Size(orbR * 1.56f, orbR * 1.56f),
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
+                topLeft = Offset(orbCx - orbR * 0.72f, orbCy - orbR * 0.72f),
+                size = Size(orbR * 1.44f, orbR * 1.44f),
+                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round),
             )
 
-            // Crateras da lua ("Holes") aparecem suavemente ao ir para ON
-            val craterAlpha = ((progress - 0.35f) / 0.65f).coerceIn(0f, 1f)
-            if (craterAlpha > 0.01f) {
-                val holeColor = Color(0xFFC8C2B8).copy(alpha = craterAlpha)
-                drawCircle(holeColor, radius = py(2.2f), center = Offset(orbCx - px(3.5f), orbCy - py(4f)))
-                drawCircle(holeColor, radius = py(1.6f), center = Offset(orbCx + px(4f), orbCy + py(2.5f)))
-                drawCircle(holeColor, radius = py(1.1f), center = Offset(orbCx - px(1.5f), orbCy + py(5.2f)))
+            // Núcleo sutil da pérola aparece ao ativar
+            val dotAlpha = ((progress - 0.35f) / 0.65f).coerceIn(0f, 1f)
+            if (dotAlpha > 0.01f) {
+                drawCircle(
+                    color = phaseColors.primary.copy(alpha = dotAlpha * 0.85f),
+                    radius = py(3.2f),
+                    center = Offset(orbCx, orbCy),
+                )
             }
         }
     }

@@ -228,7 +228,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                     },
                 )
                 AuraSettingsRow(
-                    label = "Exportar dados (LGPD)",
+                    label = "Exportar resumo do ciclo",
                     onClick = { scope.launch { controller.exportClinicalReport("json") } },
                     divider = false,
                 )
@@ -252,7 +252,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                     .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 22.dp),
             ) {
                 Text(
-                    text = "Exclusão definitiva (LGPD)",
+                    text = "Apagar dados da conta",
                     fontFamily = LocalBrioUi.current,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -374,7 +374,7 @@ private fun PremiumCard(controller: BrioAppController) {
                         .padding(horizontal = 11.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        text = "Aura Premium",
+                        text = "Nosso Espaço",
                         fontFamily = LocalBrioUi.current,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold,
