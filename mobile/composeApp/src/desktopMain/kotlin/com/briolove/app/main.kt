@@ -7,8 +7,11 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.briolove.app.network.BackendApiClient
+import com.briolove.app.resources.Res
+import com.briolove.app.resources.brio_logo
 import com.briolove.app.state.BrioAppController
 import com.briolove.shared.db.BrioDatabase
+import org.jetbrains.compose.resources.painterResource
 import java.io.File
 
 fun main() {
@@ -31,6 +34,7 @@ fun main() {
             onCloseRequest = ::exitApplication,
             state = windowState,
             title = "Ciclo a Dois — KMP Compose Multiplatform",
+            icon = painterResource(Res.drawable.brio_logo),
             resizable = false,
         ) {
             val controller = remember {

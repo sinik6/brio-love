@@ -1387,6 +1387,7 @@ fun GoldenPhaseHeroWidget(
                         if (hasSex) {
                             IntimacyHeartIndicator(
                                 hasMultiOrgasm = orgasmCount > 1,
+                                hasOverTwoOrgasms = orgasmCount > 2,
                                 size = 14.dp,
                                 tint = BrioPalette.PhaseMenstrual,
                             )
@@ -1472,11 +1473,13 @@ fun GoldenPhaseHeroWidget(
 /**
  * Indicador de coração para dias com relação sexual registrada.
  * Sempre deixa escorrer gotículas brancas sutis (como suor) quando houve sexo;
- * quando `hasMultiOrgasm` é true (> 1 orgasmo), o coração também pulsa suavemente.
+ * quando `hasMultiOrgasm` é true (> 1 orgasmo), o coração pulsa suavemente;
+ * quando `hasOverTwoOrgasms` é true (> 2 orgasmos), anima gotículas brancas viscosas no lobo direito e na ponta inferior.
  */
 @Composable
 fun IntimacyHeartIndicator(
     hasMultiOrgasm: Boolean,
+    hasOverTwoOrgasms: Boolean = false,
     size: Dp = 14.dp,
     tint: Color = BrioPalette.PhaseMenstrual,
     modifier: Modifier = Modifier,
@@ -1495,21 +1498,21 @@ fun IntimacyHeartIndicator(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3900, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 3600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart,
         ),
-        label = "whiteSweatDrip",
+        label = "whiteViscousDrip",
     )
 
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
-        val scale = if (hasMultiOrgasm) pulse else 1f
+        val scale = if (hasMultiOrgasm || hasOverTwoOrgasms) pulse else 1f
         val cx = w * 0.5f
         val cy = h * 0.42f
         val hs = (w * 0.33f) * scale
 
-        if (hasMultiOrgasm) {
+        if (hasMultiOrgasm || hasOverTwoOrgasms) {
             drawCircle(
                 color = tint.copy(alpha = 0.16f),
                 radius = w * 0.43f * scale,
@@ -1523,27 +1526,74 @@ fun IntimacyHeartIndicator(
             cubicTo(cx + hs * 0.95f, cy - hs * 1.0f, cx + hs * 1.25f, cy + hs * 0.05f, cx, cy + hs * 0.85f)
             close()
         }
-        drawPath(heart, color = tint)
-
-        // Gotículas brancas bem sutis escorrendo como suor sempre que houve sexo
-        val tipY = cy + hs * 0.72f
-        val drop1Y = tipY + drip * (h * 0.34f)
-        val drop1Alpha = (1f - drip).coerceIn(0f, 1f) * 0.76f
-        drawCircle(
-            color = Color.White.copy(alpha = drop1Alpha),
-            radius = (w * 0.075f) * (0.68f + (1f - drip) * 0.32f),
-            center = Offset(cx, drop1Y),
+        drawPath(
+            path = heart,
+            brush = Brush.radialGradient(
+                colors = listOf(tint.copy(alpha = 0.88f), tint, Color(0xFFB3284F)),
+                center = Offset(cx - hs * 0.25f, cy - hs * 0.35f),
+                radius = hs * 1.8f,
+            ),
         )
 
-        val drip2 = (drip + 0.48f) % 1f
-        val drop2X = cx + w * 0.14f
-        val drop2Y = (cy + hs * 0.25f) + drip2 * (h * 0.36f)
-        val drop2Alpha = (1f - drip2).coerceIn(0f, 1f) * 0.62f
-        drawCircle(
-            color = Color.White.copy(alpha = drop2Alpha),
-            radius = (w * 0.062f) * (0.68f + (1f - drip2) * 0.32f),
-            center = Offset(drop2X, drop2Y),
-        )
+        // Somente quando houve mais de 2 orgasmos: animação inspirada no GIF (escorrendo no lobo superior direito e na ponta)
+        if (hasOverTwoOrgasms) {
+            // 1) Gota viscosa deslizando pelo lobo superior direito
+            val rightProgress = ((drip - 0.12f) / 0.88f).coerceIn(0f, 1f)
+            if (rightProgress > 0f) {
+                val startX = cx + hs * 0.46f
+                val startY = cy - hs * 0.62f
+                val endY = startY + rightProgress * (hs * 1.15f)
+                val trailAlpha = (1f - (rightProgress * 0.35f)).coerceIn(0f, 0.94f)
+                val rightDrip = Path().apply {
+                    moveTo(startX - hs * 0.18f, startY)
+                    quadraticTo(startX + hs * 0.18f, startY - hs * 0.08f, startX + hs * 0.24f, startY + hs * 0.12f)
+                    cubicTo(
+                        startX + hs * 0.26f,
+                        (startY + endY) * 0.5f,
+                        startX + hs * 0.16f,
+                        endY,
+                        startX + hs * 0.04f,
+                        endY,
+                    )
+                    cubicTo(
+                        startX - hs * 0.08f,
+                        endY,
+                        startX - hs * 0.05f,
+                        (startY + endY) * 0.55f,
+                        startX - hs * 0.18f,
+                        startY,
+                    )
+                    close()
+                }
+                drawPath(rightDrip, color = Color(0xFFFDFBFB).copy(alpha = trailAlpha))
+            }
+
+            // 2) Poça branca na ponta inferior que alonga e pinga
+            val tipY = cy + hs * 0.82f
+            val stretch = kotlin.math.sin(drip * kotlin.math.PI).toFloat().coerceAtLeast(0f)
+            val tipPool = Path().apply {
+                moveTo(cx - hs * 0.36f, tipY - hs * 0.24f)
+                quadraticTo(cx, tipY - hs * 0.02f, cx + hs * 0.36f, tipY - hs * 0.24f)
+                cubicTo(
+                    cx + hs * 0.24f,
+                    tipY + hs * 0.08f,
+                    cx + hs * 0.12f,
+                    tipY + hs * (0.28f + stretch * 0.55f),
+                    cx,
+                    tipY + hs * (0.30f + stretch * 0.62f),
+                )
+                cubicTo(
+                    cx - hs * 0.12f,
+                    tipY + hs * (0.28f + stretch * 0.55f),
+                    cx - hs * 0.24f,
+                    tipY + hs * 0.08f,
+                    cx - hs * 0.36f,
+                    tipY - hs * 0.24f,
+                )
+                close()
+            }
+            drawPath(tipPool, color = Color(0xFFFAF7F8).copy(alpha = 0.92f))
+        }
     }
 }
 

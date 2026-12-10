@@ -1,0 +1,57 @@
+{
+  "slug": "t13-modular-open-peeps-avatars",
+  "title": "Sistema Modular de Avatares Customizáveis e Ícones Editoriais (Open Peeps)",
+  "stack": ["frontend", "backend"],
+  "spec_path": ".specs/t13-modular-open-peeps-avatars/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :shared:jvmTest :composeApp:desktopTest --no-daemon"
+  ],
+  "tasks": [
+    {
+      "id": "T13_TDD_RED_AVATAR",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever testes unitários (AC-01..AC-03) para serialização de AvatarConfig, cobertura de assets/paletas e customizador.",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/avatar/AvatarConfigTest.kt",
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/AvatarCustomizerUiTest.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03"]
+    },
+    {
+      "id": "T13_BUILD_SHARED_AVATAR",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Implementar AvatarConfig, enums de camadas, paletas foscas, presets e codec JSON seguro em :shared.",
+      "depends_on": ["T13_TDD_RED_AVATAR"],
+      "owned_files": [
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/avatar/AvatarConfig.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/avatar/AvatarPalettes.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02"]
+    },
+    {
+      "id": "T13_BUILD_UI_AVATARS",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar renderizador em camadas Open Peeps e modal customizador no Compose (BrioAvatarCanvas) e no Preview Web (SVG 200x200).",
+      "depends_on": ["T13_BUILD_SHARED_AVATAR"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/BrioAvatarCanvas.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/PrivacyAccountScreen.kt",
+        "backend/web/index.html"
+      ],
+      "acceptance_refs": ["AC-02", "AC-03"]
+    },
+    {
+      "id": "T13_TDD_GREEN_VERIFY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Executar :shared:jvmTest e :composeApp:desktopTest validando AC-01..AC-03.",
+      "depends_on": ["T13_BUILD_UI_AVATARS"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03"]
+    }
+  ]
+}

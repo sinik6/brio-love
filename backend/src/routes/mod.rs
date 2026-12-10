@@ -26,9 +26,18 @@ use crate::{
 };
 
 const PREVIEW_HTML: &str = include_str!("../../web/index.html");
+const BRIO_LOGO_PNG: &[u8] = include_bytes!("../../web/brio-logo.png");
 
 async fn index_preview() -> Html<&'static str> {
     Html(PREVIEW_HTML)
+}
+
+async fn brio_logo_png() -> impl IntoResponse {
+    (
+        StatusCode::OK,
+        [(axum::http::header::CONTENT_TYPE, "image/png")],
+        BRIO_LOGO_PNG,
+    )
 }
 
 /// Endpoint exclusivo de desenvolvimento local para criar um casal de teste no PostgreSQL 17
@@ -162,6 +171,7 @@ async fn validate_onboarding(
 pub fn api_router(state: AppState) -> Router {
     Router::new()
         .route("/", get(index_preview))
+        .route("/brio-logo.png", get(brio_logo_png))
         .route("/health", get(health))
         .route("/api/v1/dev/bootstrap-couple", post(dev_bootstrap_couple))
         .route("/api/v1/onboarding/validate", post(validate_onboarding))

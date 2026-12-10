@@ -1,0 +1,68 @@
+{
+  "slug": "t12-adaptive-cycle-hormone-engine",
+  "title": "Motor Estatístico Adaptativo de Ciclo & Dinâmica Hormonal Normalizada",
+  "stack": ["backend", "frontend"],
+  "spec_path": ".specs/t12-adaptive-cycle-hormone-engine/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :shared:jvmTest :composeApp:desktopTest --no-daemon",
+    "cargo test --manifest-path backend/Cargo.toml"
+  ],
+  "tasks": [
+    {
+      "id": "T12_TDD_RED_ENGINES",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever testes unitários (AC-01..AC-05) para mediana móvel com outliers, segmentação lútea, normalização tF/tL, refinamento LH/TCB e avisos na UI.",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/prediction/AdaptiveCycleEngineTest.kt",
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/hormones/HormoneDynamicsEngineTest.kt",
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/AdaptiveEngineUiTest.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04", "AC-05"]
+    },
+    {
+      "id": "T12_BUILD_SHARED_ENGINES",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Implementar mediana móvel de 6 ciclos, filtro >2.5 sigma, lógica centrada na fase lútea, refinamento LH/TCB/muco e equações normalizadas tF/tL no :shared.",
+      "depends_on": ["T12_TDD_RED_ENGINES"],
+      "owned_files": [
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/prediction/CyclePredictionEngine.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/hormones/HormoneReferenceCurve.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04"]
+    },
+    {
+      "id": "T12_BUILD_UI_AND_WEB",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Conectar os novos motores no BrioAppController, gráficos Compose e Preview Web, garantindo avisos clínicos obrigatórios e supressão CA05.",
+      "depends_on": ["T12_BUILD_SHARED_ENGINES"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/HormonesAndReportScreen.kt",
+        "backend/web/index.html"
+      ],
+      "acceptance_refs": ["AC-03", "AC-05"]
+    },
+    {
+      "id": "T12_SEC_AUDIT",
+      "agent": "04-sec-lgpd-auditor",
+      "phase": "audit",
+      "summary": "Auditar supressão CA05, ausência de logs biomédicos e avisos informativos na UI.",
+      "depends_on": ["T12_BUILD_UI_AND_WEB"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-05"]
+    },
+    {
+      "id": "T12_TDD_GREEN_VERIFY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Executar suítes completas :shared:jvmTest, :composeApp:desktopTest e cargo test validando AC-01..AC-05.",
+      "depends_on": ["T12_SEC_AUDIT"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04", "AC-05"]
+    }
+  ]
+}

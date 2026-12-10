@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
 import com.briolove.app.network.BackendApiClient
 import com.briolove.shared.cycle.CalendarDayCell
 import com.briolove.shared.cycle.CalendarDayMarker
@@ -24,7 +25,13 @@ import com.briolove.shared.domain.LgpdConsentPolicy
 import com.briolove.shared.domain.ShareCategory
 import com.briolove.shared.hormones.HormoneCurveDataset
 import com.briolove.shared.hormones.HormoneReferenceCurve
+import com.briolove.shared.avatar.AvatarConfig
+import com.briolove.shared.avatar.AvatarPresets
 import com.briolove.shared.hormones.LabResultRecord
+import com.briolove.shared.importer.CycleHistoryImporter
+import com.briolove.shared.importer.ImportExecutionResult
+import com.briolove.shared.importer.ImportMergePolicy
+import com.briolove.shared.importer.ParsedImportBundle
 import com.briolove.shared.intimacy.FertileUnprotectedAlert
 import com.briolove.shared.intimacy.IntimacyEventRecord
 import com.briolove.shared.intimacy.IntimacyParticipantRecord
@@ -122,6 +129,22 @@ class BrioAppController(
     var currentDailyLog by mutableStateOf<DailyLogEntry?>(null)
         private set
     var dailyLogRevision by mutableStateOf(0)
+        private set
+    var pendingImportBundle by mutableStateOf<ParsedImportBundle?>(null)
+        private set
+    var lastImportResult by mutableStateOf<ImportExecutionResult?>(null)
+        private set
+    var importError by mutableStateOf<String?>(null)
+        private set
+    var titularAvatar by mutableStateOf(AvatarPresets.defaultTitular())
+        private set
+    var partnerAvatar by mutableStateOf(AvatarPresets.defaultPartner())
+        private set
+    var titularPhoto by mutableStateOf<ImageBitmap?>(null)
+        private set
+    var partnerPhoto by mutableStateOf<ImageBitmap?>(null)
+        private set
+    var coupleCoverPhoto by mutableStateOf<ImageBitmap?>(null)
         private set
     val loggedDates = mutableStateListOf<LocalDate>()
     val privateNotes = mutableStateListOf<PrivateNoteEntry>()
@@ -531,6 +554,97 @@ class BrioAppController(
             rituals += listOf("Yoga", "Hidratar", "Ômega 3", "Caminhada")
         }
         return rituals.take(4)
+    }
+
+    fun previewHistoryImport(fileName: String, rawContent: String) {
+        importError = null
+        lastImportResult = null
+        val uid = userId.ifEmpty { "local-owner" }
+        val existingCycleDates = cycles.map { it.startDate }.toSet()
+        val existingLogDates = loggedDates.toSet()
+        runCatching {
+            CycleHistoryImporter.parseAndPreview(
+                ownerId = uid,
+                fileName = fileName,
+                rawContent = rawContent,
+                existingCycleDates = existingCycleDates,
+                existingLogDates = existingLogDates,
+                today = today,
+            )
+        }.onSuccess { bundle ->
+            pendingImportBundle = bundle
+        }.onFailure { err ->
+            pendingImportBundle = null
+            importError = err.message ?: "Não foi possível ler o arquivo."
+        }
+    }
+
+    fun confirmHistoryImport(policy: ImportMergePolicy) {
+        val bundle = pendingImportBundle ?: return
+        val uid = userId.ifEmpty { "local-owner" }
+        val existingCycleDates = cycles.map { it.startDate }.toSet()
+        val existingLogDates = loggedDates.toSet()
+        val result = CycleHistoryImporter.commitImport(
+            ownerId = uid,
+            bundle = bundle,
+            policy = policy,
+            repo = repo,
+            existingCycleDates = existingCycleDates,
+            existingLogDates = existingLogDates,
+            referenceDate = today,
+            nowIso = "${today}T14:00:00Z",
+            onIntimacyImported = { ev ->
+                logIntimacyEvent(
+                    date = ev.date,
+                    condom = TriChoice.NAO_INFORMAR,
+                    methods = emptyList(),
+                    selfOrgasm = TriChoice.SIM,
+                    selfCount = ev.orgasmCount,
+                )
+            },
+        )
+        bundle.cycles.forEach { imported ->
+            if (policy == ImportMergePolicy.OVERWRITE_EXISTING || imported.startDate !in existingCycleDates) {
+                cycles.removeAll { it.startDate == imported.startDate }
+                cycles.add(imported)
+            }
+        }
+        cycles.sortBy { it.startDate }
+        bundle.dailyLogs.forEach { log ->
+            if (log.date !in loggedDates) loggedDates.add(log.date)
+            if (log.date == today) currentDailyLog = log
+        }
+        dailyLogRevision++
+        lastImportResult = result
+        pendingImportBundle = null
+        banner = UiFeedbackBanner.Success(
+            "Importado: ${result.importedCycles} ciclos, ${result.importedLogs} diários e ${result.importedIntimacy} relações.",
+        )
+    }
+
+    fun clearPendingImport() {
+        pendingImportBundle = null
+        importError = null
+    }
+
+    fun updateTitularAvatar(config: AvatarConfig) {
+        titularAvatar = config
+    }
+
+    fun updatePartnerAvatar(config: AvatarConfig) {
+        partnerAvatar = config
+    }
+
+    fun updateTitularPhoto(photo: ImageBitmap?) {
+        titularPhoto = photo
+    }
+
+    fun updatePartnerPhoto(photo: ImageBitmap?) {
+        partnerPhoto = photo
+    }
+
+    fun updateCoupleCoverPhoto(photo: ImageBitmap?) {
+        coupleCoverPhoto = photo
     }
 
     fun voteSuggestion(ruleId: String, helped: Boolean) {

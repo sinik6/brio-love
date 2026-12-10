@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ciclo a Dois — Aura × Flo Design System Híbrido</title>
+  <link rel="icon" type="image/png" href="/brio-logo.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -505,13 +506,17 @@
       0%, 100% { transform: scale(0.94); }
       50% { transform: scale(1.14); }
     }
-    @keyframes whiteDripA {
-      0% { transform: translateY(0) scale(1); opacity: 0.78; }
-      100% { transform: translateY(5.8px) scale(0.65); opacity: 0; }
+    @keyframes gifLobeSlide {
+      0%, 14% { transform: translateY(-2px) scaleY(0.22); opacity: 0; }
+      28% { transform: translateY(0) scaleY(0.55); opacity: 0.94; }
+      62% { transform: translateY(2.8px) scaleY(0.95); opacity: 0.96; }
+      90% { transform: translateY(5.6px) scaleY(1.08); opacity: 0.85; }
+      100% { transform: translateY(6.4px) scaleY(1.1); opacity: 0; }
     }
-    @keyframes whiteDripB {
-      0% { transform: translateY(0) scale(0.9); opacity: 0.62; }
-      100% { transform: translateY(5.0px) scale(0.55); opacity: 0; }
+    @keyframes gifTipPool {
+      0%, 100% { transform: translateY(0) scaleY(0.88); opacity: 0.88; }
+      45% { transform: translateY(1.8px) scaleY(1.38); opacity: 0.96; }
+      72% { transform: translateY(2.6px) scaleY(1.18); opacity: 0.92; }
     }
     @keyframes emojiFloat {
       0%, 100% { transform: translateY(-2.2px); }
@@ -528,8 +533,8 @@
     .anim-ribbon-b { animation: ribbonSwayB 7.2s ease-in-out infinite; }
     .anim-pearl-halo { animation: pearlBreath 5.4s ease-in-out infinite; }
     .anim-heart-multi { transform-box: fill-box; transform-origin: center; animation: heartBeatPulse 1.95s ease-in-out infinite; }
-    .anim-drip-1 { animation: whiteDripA 3.9s ease-out infinite; }
-    .anim-drip-2 { animation: whiteDripB 3.9s ease-out 1.9s infinite; }
+    .anim-gif-lobe { transform-box: fill-box; transform-origin: top center; animation: gifLobeSlide 3.6s ease-in-out infinite; }
+    .anim-gif-tip { transform-box: fill-box; transform-origin: top center; animation: gifTipPool 3.6s ease-in-out infinite; }
 
     /* GoldenPhaseHeroWidget integrated into soft Aura × Flo Light Design */
     .gh-hero-wrap { padding: 4px 14px 6px; position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; }
@@ -1009,6 +1014,89 @@
     .sheet-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
     .sheet-chip:active { transform: scale(0.93); }
     .sheet-chip.active { background: #FCEAF0; border-color: var(--accent-coral); color: var(--accent-coral-ink); font-weight: 700; }
+
+    /* Clean borderless emoji grid items (matching Home botanical tips) */
+    .jam-logo-btn {
+      position: relative;
+      overflow: visible !important;
+      width: 34px; height: 34px;
+    }
+    .jam-logo-img {
+      width: 26px; height: 26px;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.25s var(--ios-spring);
+    }
+    .jam-drip-svg {
+      position: absolute;
+      left: 3px; top: 18px;
+      width: 28px; height: 18px;
+      pointer-events: none;
+      opacity: 0;
+    }
+    @keyframes jamLogoSquish {
+      0% { transform: scale(1, 1); }
+      35% { transform: scale(1.14, 0.88); }
+      70% { transform: scale(0.96, 1.04); }
+      100% { transform: scale(1, 1); }
+    }
+    @keyframes jamDripFall1 {
+      0% { transform: translateY(-2px) scaleY(0.2); opacity: 0; }
+      25% { transform: translateY(0) scaleY(0.75); opacity: 0.95; }
+      85% { transform: translateY(7px) scaleY(1.18); opacity: 0.9; }
+      100% { transform: translateY(10px) scaleY(1.25); opacity: 0; }
+    }
+    @keyframes jamDripFall2 {
+      0% { transform: translateY(-2px) scaleY(0.2); opacity: 0; }
+      35% { transform: translateY(1px) scaleY(0.7); opacity: 0.9; }
+      90% { transform: translateY(5px) scaleY(1.05); opacity: 0.75; }
+      100% { transform: translateY(7px) scaleY(1.1); opacity: 0; }
+    }
+    .jam-logo-btn.jamming .jam-logo-img { animation: jamLogoSquish 0.52s var(--ios-spring); }
+    .jam-logo-btn.jamming .jam-drip-svg { opacity: 1; }
+    .jam-logo-btn.jamming .jam-drip-path-1 { transform-box: fill-box; transform-origin: top center; animation: jamDripFall1 0.56s ease-out forwards; }
+    .jam-logo-btn.jamming .jam-drip-path-2 { transform-box: fill-box; transform-origin: top center; animation: jamDripFall2 0.56s ease-out 0.06s forwards; }
+
+    .emoji-grid-item {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 2px;
+      border-radius: 14px;
+      cursor: pointer;
+      color: var(--ink-dark);
+      transition: transform 0.18s var(--ios-spring), background 0.2s ease;
+    }
+    .emoji-grid-item:active { transform: scale(0.93); }
+    .emoji-grid-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-dark);
+      background: rgba(255, 255, 255, 0.55);
+      transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .emoji-grid-item.active .emoji-grid-icon {
+      background: color-mix(in srgb, var(--phase-soft) 24%, #FFFFFF);
+      color: var(--phase-primary);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--phase-soft) 22%, transparent);
+    }
+    .emoji-grid-label {
+      font-size: 9.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      line-height: 1.1;
+    }
+    .emoji-grid-item.active .emoji-grid-label {
+      color: var(--phase-ink);
+      font-weight: 700;
+    }
     .sheet-chip.active.amber { background: var(--bg-apricot); border-color: var(--accent-amber); color: var(--accent-amber-ink); }
     .sheet-chip.active.teal { background: #E4F6F8; border-color: var(--accent-teal); color: var(--accent-teal-ink); }
 
@@ -1052,12 +1140,8 @@
        ======================================================================== -->
   <header class="studio-header">
     <div class="header-left">
-      <div class="studio-logo" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D88B30" stroke-width="1.8">
-          <circle cx="12" cy="12" r="8"/>
-          <path d="M12 4C15.5 7 15.5 17 12 20" stroke="#E86480"/>
-          <circle cx="12" cy="12" r="2.2" fill="#F2EFE9" stroke="none"/>
-        </svg>
+      <div class="studio-logo" aria-hidden="true" style="background:#FEF6F8; padding:2px; overflow:hidden;">
+        <img src="/brio-logo.png" alt="Ciclo a Dois" style="width:100%; height:100%; object-fit:contain;" />
       </div>
       <span class="studio-title">Ciclo a Dois — Aura × Flo</span>
       <span class="studio-pill" id="apiHealthBadge">Conectando Rust...</span>
@@ -1508,6 +1592,12 @@
         case 'triste':
           inner = '<circle cx="9" cy="10.8" r="0.9" fill="currentColor" stroke="none"/><circle cx="15" cy="10.8" r="0.9" fill="currentColor" stroke="none"/><path d="M8.6 12.2L8.4 13.9M8.8 16.4Q12 13.8 15.2 16.4"/>';
           break;
+        case 'safada':
+          inner = '<path d="M6.8 6.4Q5.6 3.2 8.4 4.6M17.2 6.4Q18.4 3.2 15.6 4.6"/><path d="M7.4 11.4Q9 9.8 10.6 11.4"/><path d="M13.4 9.4Q15 8.2 16.6 9.2"/><circle cx="15" cy="11.4" r="0.95" fill="currentColor" stroke="none"/><path d="M8.6 15.6Q12.8 17.8 16 14.2"/>';
+          break;
+        case 'cansada':
+          inner = '<path d="M7.4 11.2Q9 12.4 10.6 11.2M13.4 11.2Q15 12.4 16.6 11.2"/><circle cx="12" cy="16" r="1.3"/>';
+          break;
         default:
           inner = '<path d="M7.5 10.5H10.5M13.5 10.5H16.5M9.2 15.6Q12 14.8 14.8 15.8"/>';
       }
@@ -1533,11 +1623,16 @@
         case 'apetite_elevado':
           inner = '<circle cx="9" cy="11.2" r="0.9" fill="currentColor" stroke="none"/><circle cx="15" cy="11.2" r="0.9" fill="currentColor" stroke="none"/><path d="M7 14.4Q5.8 15.4 7.4 16.2M17 14.4Q18.2 15.4 16.6 16.2M10.4 15.6H13.6"/>';
           break;
+        case 'colica':
         case 'colica_uterina':
         case 'dor_lombar':
         case 'dor_ovulatoria':
+        case 'dor_cabeca':
         case 'enxaqueca':
           inner = '<path d="M7.6 9.8L10.2 11.2L7.6 12.6M16.4 9.8L13.8 11.2L16.4 12.6M9 16Q12 14.6 15 16"/>';
+          break;
+        case 'terna':
+          inner = '<path d="M9 11.4C7.5 10.2 7.7 8.6 9 9.6C10.3 8.6 10.5 10.2 9 11.4ZM15 11.4C13.5 10.2 13.7 8.6 15 9.6C16.3 8.6 16.5 10.2 15 11.4Z"/><path d="M8.8 15Q12 17.6 15.2 15"/>';
           break;
         case 'ondas_calor':
           inner = '<circle cx="9" cy="11" r="0.9" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r="0.9" fill="currentColor" stroke="none"/><path d="M17.8 7.8L18.4 9.8M9.4 15.8Q12 14.2 14.6 15.8"/>';
@@ -1555,12 +1650,23 @@
 
     function renderIntimacyHeartSvg(orgasmCount, size = 14) {
       const multi = orgasmCount > 1;
+      const overTwo = orgasmCount > 2;
+      const gradId = `h3d_${Math.round(size)}_${overTwo ? '3' : multi ? '2' : '1'}`;
       return `
-        <svg width="${size}" height="${size}" viewBox="0 0 24 26" fill="none" style="overflow:visible;" aria-label="${multi ? 'Relação com múltiplos orgasmos' : 'Relação registrada'}">
+        <svg width="${size}" height="${size}" viewBox="0 0 24 26" fill="none" style="overflow:visible;" aria-label="${overTwo ? 'Relação com mais de 2 orgasmos' : multi ? 'Relação com 2 orgasmos' : 'Relação registrada'}">
+          <defs>
+            <radialGradient id="${gradId}" cx="38%" cy="32%" r="72%">
+              <stop offset="0%" stop-color="#F68AA8"/>
+              <stop offset="55%" stop-color="#E05D86"/>
+              <stop offset="100%" stop-color="#A82A4F"/>
+            </radialGradient>
+          </defs>
           ${multi ? '<circle cx="12" cy="10.5" r="10" fill="rgba(224,93,134,0.18)" class="anim-heart-multi"/>' : ''}
-          <path class="${multi ? 'anim-heart-multi' : ''}" d="M12 18.2C6 14 4 10.4 4 7.4A4.2 4.2 0 0 1 12 5.6A4.2 4.2 0 0 1 20 7.4C20 10.4 18 14 12 18.2Z" fill="#E05D86"/>
-          <circle cx="12" cy="17.8" r="1.4" fill="#FFFFFF" class="anim-drip-1"/>
-          <circle cx="15.2" cy="13.2" r="1.15" fill="#FFFFFF" class="anim-drip-2"/>
+          <path class="${multi ? 'anim-heart-multi' : ''}" d="M12 18.2C6 14 4 10.4 4 7.4A4.2 4.2 0 0 1 12 5.6A4.2 4.2 0 0 1 20 7.4C20 10.4 18 14 12 18.2Z" fill="url(#${gradId})"/>
+          ${overTwo ? `
+            <path class="anim-gif-lobe" d="M14.2 3.8C16.2 3.4 18.2 4.2 18.8 6.2C19.2 8.2 18.6 10.6 17.8 11.8C17.2 12.6 16.3 12.2 16.4 11.2C16.6 9.4 16.8 6.8 14.2 4.6Z" fill="#FDFBFB"/>
+            <path class="anim-gif-tip" d="M8.9 15.8C10.5 17.4 13.5 17.4 15.1 15.8C14.1 18.2 13.0 19.6 12.0 21.8C11.0 19.6 9.9 18.2 8.9 15.8Z" fill="#FAF7F8"/>
+          ` : ''}
         </svg>
       `;
     }
@@ -1609,7 +1715,7 @@
         calMode: 'logged',
         selectedCalDay: 14,
         periodDays: [1, 2, 3, 4, 5],
-        intimacyDays: { 10: 1, 14: 2 },
+        intimacyDays: { 10: 1, 14: 3 },
         dayLogs: {
           2:  { moods: ['sensivel'], symptoms: ['colica', 'cansaco'], desire: 'baixo' },
           10: { moods: ['feliz'], symptoms: ['safada'], desire: 'alto' },
@@ -1630,6 +1736,20 @@
         menstrualCheckInRevealed: false,
         menstrualCheckInDismissedForPhase: false,
         menstrualCheckInFeeling: 'calma',
+        importPreview: null,
+        importPolicy: 'SKIP_EXISTING',
+        editingAvatarRole: null,
+        coverPhotoDataUrl: null,
+        titularAvatar: {
+          presetId: 'titular_padrao', bg: '#FDEAF0', skin: '#F2CCB2', hairColor: '#4A3228', outfitColor: '#E05D86',
+          faceShape: 'oval', hair: 'ondulado', expression: 'sorriso', beard: 'nenhuma', accessory: 'nenhum',
+          customPhotoDataUrl: null
+        },
+        partnerAvatar: {
+          presetId: 'parceiro_padrao', bg: '#EDF4FD', skin: '#DFAA85', hairColor: '#18181B', outfitColor: '#4C8EDB',
+          faceShape: 'quadrado', hair: 'topete', expression: 'tranquilo', beard: 'cavanhaque', accessory: 'oculos_redondo',
+          customPhotoDataUrl: null
+        },
         aiHistory: [
           { from: 'ai', text: 'Olá! Acompanhando seu ciclo com fisiologia neuroendócrina. Pergunte sobre hormônios, humor, muco cervical, desejos alimentares ou libido.' }
         ]
@@ -1654,11 +1774,11 @@
           wash: 'coral-wash',
           energy: 54,
           libidoLabel: 'Suave',
-          hormoneCopy: 'Estrogênio e progesterona estão na base mínima enquanto o FSH começa a subir para recrutar novos folículos. Prostaglandinas estimulam a renovação endometrial.',
-          manageTitle: 'Neuroquímica, sintomas e libido na menstruação',
-          manageCopy: 'Com menor estímulo serotoninérgico, o corpo pede pausa, calor local e ferro/magnésio. A libido varia entre recolhida pelo desconforto ou desperta pelo alívio da tensão pré-menstrual.',
-          phaseDesc: 'Inverno interno: energia voltada para dentro. Momento de acolhimento térmico, hidratação morna e zero cobrança.',
-          partnerCopy: 'Ofereça bolsa térmica, chá quente e assuma tarefas práticas da casa proativamente.',
+          hormoneCopy: 'Estrogênio e progesterona na base; FSH inicia o novo ciclo.',
+          manageTitle: 'Corpo e energia na menstruação',
+          manageCopy: 'Corpo pede pausa, calor local e alimentos com ferro e magnésio.',
+          phaseDesc: 'Energia voltada para dentro: acolhimento, chá morno e descanso.',
+          partnerCopy: 'Ofereça bolsa térmica, chá quente e menos cobranças.',
           img: FLO_LIVELY_REFS[0].img,
           nodeIndex: 0
         };
@@ -1679,11 +1799,11 @@
           wash: 'coral-wash',
           energy: 88,
           libidoLabel: 'Alta',
-          hormoneCopy: 'Estradiol em forte subida rumo ao pico ovulatório aumenta a vascularização, a lubrificação cervical fértil e a receptividade sensorial.',
-          manageTitle: 'Janela fértil, vitalidade e desejo em ascensão',
-          manageCopy: 'Sensibilidade corporal, energia social e libido espontânea aumentam progressivamente nos dias que antecedem a ovulação.',
-          phaseDesc: 'Janela fértil ativa: alta sintonia afetiva, disposição luminosa e conexão sensorial.',
-          partnerCopy: 'Momento de alta conexão e magnetismo a dois — valorize presença e carinho espontâneo.',
+          hormoneCopy: 'Estradiol em alta rumo à ovulação aumenta a sensibilidade.',
+          manageTitle: 'Janela fértil e desejo em alta',
+          manageCopy: 'Disposição social, energia e libido crescem perto da ovulação.',
+          phaseDesc: 'Janela fértil ativa: alta sintonia afetiva e conexão.',
+          partnerCopy: 'Valorize presença e carinho espontâneo.',
           img: FLO_LIVELY_REFS[1].img,
           nodeIndex: 1
         };
@@ -1704,11 +1824,11 @@
           wash: '',
           energy: 84,
           libidoLabel: 'Crescente',
-          hormoneCopy: 'O FSH amadurece o folículo dominante e o estradiol sobe dia após dia, estimulando serotonina e dopamina enquanto a progesterona permanece baixa.',
-          manageTitle: 'Clareza mental, pele e libido ascendente',
-          manageCopy: 'Subida do estrogênio amplia foco verbal, criatividade, qualidade do sono e síntese de colágeno. Muco evolui para hidratado/cremoso e o desejo retorna com leveza.',
-          phaseDesc: 'Primavera do ciclo: criatividade, otimismo e disposição física crescem junto com o estradiol.',
-          partnerCopy: 'Excelente janela para planejar passeios novos, projetos leves e conversas criativas a dois.',
+          hormoneCopy: 'Estradiol sobe dia após dia, elevando serotonina e disposição.',
+          manageTitle: 'Clareza mental e libido crescente',
+          manageCopy: 'Mais foco, sono melhor e desejo retornando com leveza.',
+          phaseDesc: 'Primavera do ciclo: criatividade e energia em alta.',
+          partnerCopy: 'Bom momento para passeios novos e conversas leves.',
           img: FLO_LIVELY_REFS[3].img,
           nodeIndex: 1
         };
@@ -1729,11 +1849,11 @@
           wash: 'teal-wash',
           energy: 92,
           libidoLabel: 'Alta',
-          hormoneCopy: 'Ápice de estradiol dispara o pico agudo de LH (liberação do óvulo em 24–36h), acompanhado de pulso de FSH e pico fisiológico de testosterona.',
-          manageTitle: 'Pico vital, muco clara de ovo e libido espontânea',
-          manageCopy: 'Sinergia entre estradiol e testosterona gera pico natural de libido espontânea, lubrificação ("clara de ovo"), pele radiante (glow) e possível fisgada pélvica unilateral.',
-          phaseDesc: 'Verão do ciclo: ápice de comunicação, magnetismo social e sensibilidade sensorial.',
-          partnerCopy: 'Clima favorável para romance, elogios genuínos e intimidade sem pressa — sempre em sintonia com ela.',
+          hormoneCopy: 'Pico de estradiol, LH e testosterona libera o óvulo.',
+          manageTitle: 'Pico vital e libido espontânea',
+          manageCopy: 'Energia máxima, pele radiante e desejo espontâneo em alta.',
+          phaseDesc: 'Verão do ciclo: comunicação fluida e magnetismo.',
+          partnerCopy: 'Clima ideal para romance, elogios e conexão sem pressa.',
           img: FLO_LIVELY_REFS[1].img,
           nodeIndex: 2
         };
@@ -1753,11 +1873,11 @@
         wash: '',
         energy: 74,
         libidoLabel: 'Responsiva',
-        hormoneCopy: 'O corpo lúteo eleva a progesterona (pico ~Dia 21) com segunda onda de estrogênio. Nos dias finais, a queda hormonal desencadeia a TPM.',
-        manageTitle: 'GABA, serotonina, desejos metabólicos e libido responsiva',
-        manageCopy: 'O metabolismo basal sobe 5–10% (gerando vontade real de cacau/carboidrato). Na queda pré-menstrual, menor serotonina favorece sensibilidade e retenção; a libido torna-se responsiva (pede descanso, segurança e preliminar sem pressão).',
-        phaseDesc: 'Outono interno: ritmo acolhedor. Carboidratos complexos, magnésio e higiene do sono suavizam a TPM.',
-        partnerCopy: 'Valide sentimentos sem minimizar, ofereça abraço longo, mimo reconfortante e tire pendências da frente.',
+        hormoneCopy: 'Progesterona domina e cai no fim do ciclo, gerando a TPM.',
+        manageTitle: 'Ritmo sereno e libido responsiva',
+        manageCopy: 'Mais vontade de doce/conforto e sensibilidade. Pede calma e carinho.',
+        phaseDesc: 'Outono interno: ritmo acolhedor, magnésio e sono em dia.',
+        partnerCopy: 'Valide sentimentos, dê abraço longo e ajude na rotina.',
         img: FLO_LIVELY_REFS[4].img,
         nodeIndex: 3
       };
@@ -1984,7 +2104,13 @@
         <div class="app-body">
           <div class="ambient-glow ${phase.wash}"></div>
           <div class="app-topbar">
-            <button type="button" class="app-icon-btn" ${isProto ? 'data-act="nav" data-screen="settings"' : ''} aria-label="Casal e Configurações">${ICONS.wavesMenu}</button>
+            <button type="button" class="app-icon-btn jam-logo-btn" ${isProto ? 'data-act="open-settings-jam"' : ''} aria-label="Casal e Configurações">
+              <img src="/brio-logo.png" alt="Configurações" class="jam-logo-img" />
+              <svg class="jam-drip-svg" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                <path class="jam-drip-path-1" d="M11 0 C11 5, 9.8 9, 11.4 13 C13 9, 12.2 5, 12.2 0 Z" fill="#C92446"/>
+                <path class="jam-drip-path-2" d="M16.2 0 C16.2 4, 15.3 7, 16.5 9.8 C17.6 7, 17 4, 17 0 Z" fill="#E0385C"/>
+              </svg>
+            </button>
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="font-size:12.5px; font-weight:700;">${state.partnerRole ? 'Visão Parceiro' : 'Dezembro'}</span>
               <button type="button" class="app-icon-btn" ${isProto ? 'data-act="nav" data-screen="calendar"' : ''} aria-label="Abrir Calendário">${ICONS.calendar}</button>
@@ -2355,17 +2481,17 @@
         rituals.add('Chá morno');
         rituals.add('Magnésio');
         rituals.add('Sono cedo');
-        headline = 'Alívio físico e aconchego';
-        copy = 'Para cólica ou desconforto, priorize calor local, chá morno, magnésio na alimentação e descanso sem culpa.';
-        partnerHint = 'Ofereça bolsa térmica, chá quente e diminua cobranças de rotina.';
+        headline = 'Alívio e aconchego';
+        copy = 'Calor local, chá morno e descanso leve aliviam o desconforto.';
+        partnerHint = 'Bolsa térmica, chá quente e menos cobranças.';
       }
       if (syms.has('inchaco') || syms.has('cansaco') || moods.has('cansada')) {
         rituals.add('Hidratar');
         rituals.add('Alongar');
         rituals.add('Abacate');
         if (!syms.has('colica')) {
-          headline = 'Desinchar e restaurar energia';
-          copy = 'Hidratação fracionada, alongamento leve e gorduras boas ajudam a reduzir retenção e fadiga.';
+          headline = 'Leveza e energia';
+          copy = 'Hidratação e alongamento suave ajudam a desinchar.';
         }
       }
       if (moods.has('sensivel') || moods.has('ansiosa')) {
@@ -2374,19 +2500,19 @@
         rituals.add('Yoga');
         if (!syms.has('colica')) {
           headline = 'Acolhimento emocional';
-          copy = 'Respiração lenta, yoga suave e um tempo de silêncio ajudam a acalmar a oscilação emocional.';
-          partnerHint = 'Escuta ativa, abraço demorado e carinho sem pressa.';
+          copy = 'Respiração lenta e silêncio acalmam o dia.';
+          partnerHint = 'Escuta ativa e carinho sem pressa.';
         }
       }
       if (syms.has('safada') || desire === 'alto') {
         rituals.add('Encontro');
         rituals.add('Movimento');
         rituals.add('Hidratar');
-        headline = 'Desejo e conexão em alta';
-        copy = orgasms >= 2
-          ? 'Dia marcado por conexão intensa! Hidrate-se bem e aproveite o bem-estar pós-intimidade.'
-          : 'Libido elevada e corpo receptivo: ótimo momento para encontro a dois, toque sem pressa e sintonia.';
-        partnerHint = 'Clima leve, presença total e atenção aos detalhes que ela gosta.';
+        headline = 'Desejo em alta';
+        copy = orgasms > 2
+          ? 'Conexão intensa hoje! Hidrate-se e aproveite o pós.'
+          : 'Libido alta: ótimo momento para encontro e toque sem pressa.';
+        partnerHint = 'Presença total e atenção aos detalhes.';
       }
       if (rituals.size === 0) {
         rituals.add('Yoga');
@@ -2432,15 +2558,11 @@
         let cls = '';
         const isOvu = !state.suppressed && d === 14;
         const isFert = !state.suppressed && d >= 10 && d <= 15;
-        if (mode === 'logged') {
-          if (pDays.includes(d)) cls = 'period-solid';
-          else if (isOvu) cls = 'ovulation-ring';
-          else if (isFert) cls = 'fertile-ring';
-        } else {
-          if (pDays.includes(d) || d === 29 || d === 30) cls = 'period-dashed';
-          else if (isOvu) cls = 'ovulation-ring';
-          else if (isFert) cls = 'fertile-ring';
-        }
+        const isPredPeriod = !pDays.includes(d) && (d === 29 || d === 30);
+        if (pDays.includes(d)) cls = 'period-solid';
+        else if (isPredPeriod) cls = 'period-dashed';
+        else if (isOvu) cls = 'ovulation-ring';
+        else if (isFert) cls = 'fertile-ring';
         if (d === selDay) cls += ' selected-day';
 
         const orgasms = state.proto.intimacyDays[d] || 0;
@@ -2472,10 +2594,7 @@
           <div class="ambient-glow coral-wash"></div>
           <div class="app-topbar">
             <span class="font-serif" style="font-size:22px; font-weight:700;">Dezembro 2026</span>
-            <div style="display:inline-flex; background:#EFE7DC; padding:2px; border-radius:99px;">
-              <button type="button" style="border:none; background:${mode === 'logged' ? '#FFF' : 'transparent'}; color:${mode === 'logged' ? 'var(--ink-dark)' : 'var(--ink-muted)'}; font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:99px; cursor:pointer;" ${isProto ? 'data-act="cal-mode" data-mode="logged"' : ''}>Registrado</button>
-              <button type="button" style="border:none; background:${mode === 'predicted' ? '#FFF' : 'transparent'}; color:${mode === 'predicted' ? 'var(--ink-dark)' : 'var(--ink-muted)'}; font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:99px; cursor:pointer;" ${isProto ? 'data-act="cal-mode" data-mode="predicted"' : ''}>Previsão</button>
-            </div>
+            <span style="font-size:10.5px; font-weight:600; color:var(--phase-ink); background:var(--phase-container); padding:4px 10px; border-radius:99px;">Ciclo + Previsão</span>
           </div>
 
           <div class="app-scroll" style="padding-top:6px;">
@@ -2496,26 +2615,26 @@
               </div>
 
               <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-muted); margin-top:11px; margin-bottom:6px;">Humor do dia</div>
-              <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:4px;">
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
                 ${calMoodOpts.map(m => {
                   const on = (selLog.moods || []).includes(m.k);
                   return `
-                    <button type="button" class="emoji-grid-item ${on ? 'active' : ''}" style="padding:4px 2px;" ${isProto ? `data-act="cal-toggle-mood" data-day="${selDay}" data-k="${m.k}"` : ''}>
-                      <div class="emoji-grid-icon" style="width:28px;height:28px;">${renderMoodEmojiSvg(m.k, 22)}</div>
-                      <span class="emoji-grid-label" style="font-size:9px;">${m.l}</span>
+                    <button type="button" class="emoji-grid-item ${on ? 'active' : ''}" ${isProto ? `data-act="cal-toggle-mood" data-day="${selDay}" data-k="${m.k}"` : ''}>
+                      <div class="emoji-grid-icon">${renderMoodEmojiSvg(m.k, 21)}</div>
+                      <span class="emoji-grid-label">${m.l}</span>
                     </button>
                   `;
                 }).join('')}
               </div>
 
               <div style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-muted); margin-top:10px; margin-bottom:6px;">Sensações &amp; Sintomas</div>
-              <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:4px;">
+              <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
                 ${calSymOpts.map(s => {
                   const on = (selLog.symptoms || []).includes(s.k);
                   return `
-                    <button type="button" class="emoji-grid-item ${on ? 'active' : ''}" style="padding:4px 2px;" ${isProto ? `data-act="cal-toggle-sym" data-day="${selDay}" data-k="${s.k}"` : ''}>
-                      <div class="emoji-grid-icon" style="width:28px;height:28px;">${renderSymptomEmojiSvg(s.k, 22)}</div>
-                      <span class="emoji-grid-label" style="font-size:9px;">${s.l}</span>
+                    <button type="button" class="emoji-grid-item ${on ? 'active' : ''}" ${isProto ? `data-act="cal-toggle-sym" data-day="${selDay}" data-k="${s.k}"` : ''}>
+                      <div class="emoji-grid-icon">${renderSymptomEmojiSvg(s.k, 21)}</div>
+                      <span class="emoji-grid-label">${s.l}</span>
                     </button>
                   `;
                 }).join('')}
@@ -2536,7 +2655,8 @@
               <div style="display:flex; gap:5px; flex-wrap:wrap;">
                 <button type="button" class="sheet-chip ${selOrgasms === 0 ? 'active' : ''}" style="padding:4px 9px; font-size:10px;" ${isProto ? `data-act="set-intimacy" data-day="${selDay}" data-cnt="0"` : ''}>Sem registro</button>
                 <button type="button" class="sheet-chip ${selOrgasms === 1 ? 'active' : ''}" style="padding:4px 9px; font-size:10px;" ${isProto ? `data-act="set-intimacy" data-day="${selDay}" data-cnt="1"` : ''}>Teve sexo</button>
-                <button type="button" class="sheet-chip ${selOrgasms >= 2 ? 'active' : ''}" style="padding:4px 9px; font-size:10px;" ${isProto ? `data-act="set-intimacy" data-day="${selDay}" data-cnt="2"` : ''}>2+ orgasmos</button>
+                <button type="button" class="sheet-chip ${selOrgasms === 2 ? 'active' : ''}" style="padding:4px 9px; font-size:10px;" ${isProto ? `data-act="set-intimacy" data-day="${selDay}" data-cnt="2"` : ''}>2 orgasmos</button>
+                <button type="button" class="sheet-chip ${selOrgasms > 2 ? 'active' : ''}" style="padding:4px 9px; font-size:10px;" ${isProto ? `data-act="set-intimacy" data-day="${selDay}" data-cnt="3"` : ''}>3+ orgasmos</button>
               </div>
             </div>
 
@@ -2566,9 +2686,10 @@
 
             <div style="display:flex; flex-wrap:wrap; gap:10px 14px; padding:2px 20px 14px; font-size:10px; font-weight:600; color:var(--ink-muted);">
               <span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;background:var(--accent-coral);display:inline-block;"></i>Menstruada</span>
-              ${state.suppressed ? '' : '<span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;border:1.5px dotted var(--phase-fertile);display:inline-block;"></i>Período Fértil</span>'}
-              ${state.suppressed ? '' : '<span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;border:1.6px solid var(--accent-teal);display:inline-block;"></i>Ovulando</span>'}
-              <span style="display:inline-flex; align-items:center; gap:5px;">${renderIntimacyHeartSvg(1, 10)}Sexo / 2+ Orgasmos</span>
+              <span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;border:1.5px dashed var(--accent-coral);display:inline-block;"></i>Prevista</span>
+              ${state.suppressed ? '' : '<span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;border:1.5px dotted var(--phase-fertile);display:inline-block;"></i>Fértil</span>'}
+              ${state.suppressed ? '' : '<span style="display:inline-flex; align-items:center; gap:5px;"><i style="width:8px;height:8px;border-radius:50%;border:1.6px solid var(--accent-teal);display:inline-block;"></i>Ovulação</span>'}
+              <span style="display:inline-flex; align-items:center; gap:5px;">${renderIntimacyHeartSvg(1, 10)}Sexo</span>
             </div>
           </div>
 
@@ -2578,6 +2699,147 @@
     }
 
     /* ARTBOARD 06: CASAL, PERMISSÕES OPT-IN, AVISOS DISCRETOS & CONTA LGPD */
+    const AVATAR_PALETTES = {
+      bg: ['#FDEAF0', '#FDF1EB', '#EDF4FD', '#F3EFEA', '#EBF5EE', '#F4ECF7'],
+      skin: ['#F9DFD0', '#F2CCB2', '#DFAA85', '#BA7D54', '#8E5536', '#5D3622'],
+      hairColor: ['#18181B', '#4A3228', '#7D5137', '#C88D4E', '#A64434', '#9A948D'],
+      outfitColor: ['#E05D86', '#E57F54', '#4C8EDB', '#3B3F2D', '#2A2725', '#D47686']
+    };
+
+    const AVATAR_PRESETS = [
+      { id: 'titular_padrao', label: 'Delicada', cfg: { bg: '#FDEAF0', skin: '#F2CCB2', hairColor: '#4A3228', outfitColor: '#E05D86', hair: 'ondulado', expression: 'sorriso', beard: 'nenhuma', accessory: 'nenhum' } },
+      { id: 'parceiro_padrao', label: 'Parceiro', cfg: { bg: '#EDF4FD', skin: '#DFAA85', hairColor: '#18181B', outfitColor: '#4C8EDB', hair: 'topete', expression: 'tranquilo', beard: 'cavanhaque', accessory: 'oculos_redondo' } },
+      { id: 'coque_fofo', label: 'Coque', cfg: { bg: '#FDF1EB', skin: '#F9DFD0', hairColor: '#7D5137', outfitColor: '#E57F54', hair: 'coque', expression: 'alegre', beard: 'nenhuma', accessory: 'oculos_redondo' } },
+      { id: 'crespo_sol', label: 'Crespo', cfg: { bg: '#EBF5EE', skin: '#8E5536', hairColor: '#18181B', outfitColor: '#3B3F2D', hair: 'crespo', expression: 'piscando', beard: 'nenhuma', accessory: 'fone' } },
+      { id: 'franja_serena', label: 'Franja', cfg: { bg: '#F4ECF7', skin: '#F9DFD0', hairColor: '#A64434', outfitColor: '#D47686', hair: 'franja', expression: 'sorriso', beard: 'nenhuma', accessory: 'oculos_quadrado' } }
+    ];
+
+    let _avClipSeq = 0;
+    function renderOpenPeepsAvatarSvg(cfg, size = 56) {
+      if (cfg && cfg.customPhotoDataUrl) {
+        return `<img src="${cfg.customPhotoDataUrl}" alt="Avatar" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(24,24,27,0.18);display:block;flex-shrink:0;" />`;
+      }
+      const cid = `avc_${++_avClipSeq}`;
+      const S = 'stroke="#18181B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"';
+      const expMap = {
+        sorriso: `<circle cx="85" cy="92" r="3.2" fill="#18181B"/><circle cx="115" cy="92" r="3.2" fill="#18181B"/><path d="M89 108Q100 117 111 108" fill="none" ${S}/>`,
+        tranquilo: `<path d="M79 92Q85 96 91 92M109 92Q115 96 121 92M92 109Q100 114 108 109" fill="none" ${S}/>`,
+        alegre: `<path d="M79 93Q85 87 91 93M109 93Q115 87 121 93" fill="none" ${S}/><path d="M87 106H113Q100 120 87 106Z" fill="#FFFFFF" ${S}/>`,
+        piscando: `<circle cx="85" cy="92" r="3.2" fill="#18181B"/><path d="M109 92Q115 87 121 92M90 108Q102 117 112 105" fill="none" ${S}/>`,
+        serio: `<circle cx="85" cy="92" r="3.2" fill="#18181B"/><circle cx="115" cy="92" r="3.2" fill="#18181B"/><line x1="92" y1="110" x2="108" y2="110" ${S}/>`
+      };
+      const beardMap = {
+        nenhuma: '',
+        bigode: `<path d="M86 104Q94 99 100 103Q106 99 114 104" fill="none" stroke="${cfg.hairColor}" stroke-width="4.6" stroke-linecap="round"/>`,
+        cavanhaque: `<path d="M88 115Q100 133 112 115Q100 123 88 115Z" fill="${cfg.hairColor}" ${S}/>`,
+        cheia: `<path d="M64 98C62 134 82 140 100 140C118 140 138 134 136 98Q122 114 100 116Q78 114 64 98Z" fill="${cfg.hairColor}" ${S}/>`
+      };
+      const headMap = {
+        oval: `<ellipse cx="100" cy="91" rx="38" ry="41" fill="${cfg.skin}" ${S}/>`,
+        redondo: `<path d="M59 92C59 48 141 48 141 92C141 129 120 135 100 135C80 135 59 129 59 92Z" fill="${cfg.skin}" ${S}/>`,
+        coracao: `<path d="M60 84C60 48 140 48 140 84C140 112 114 132 100 134C86 132 60 112 60 84Z" fill="${cfg.skin}" ${S}/>`,
+        quadrado: `<path d="M62 84C62 48 138 48 138 84L136 116Q134 131 114 133H86Q66 131 64 116Z" fill="${cfg.skin}" ${S}/>`
+      };
+      const hairMap = {
+        careca: '',
+        curto: `<path d="M62 86C58 42 142 42 138 86Q126 66 106 68L100 61L92 68Q74 66 62 86Z" fill="${cfg.hairColor}" ${S}/>`,
+        topete: `<path d="M62 84C58 42 102 22 136 44C148 53 142 72 137 84Q118 62 96 66Q74 64 62 84Z" fill="${cfg.hairColor}" ${S}/><path d="M82 52Q108 38 128 52" fill="none" stroke="rgba(24,24,27,0.3)" stroke-width="2.4" stroke-linecap="round"/>`,
+        crespo: `<circle cx="66" cy="62" r="19" fill="${cfg.hairColor}" ${S}/><circle cx="86" cy="47" r="21" fill="${cfg.hairColor}" ${S}/><circle cx="114" cy="47" r="21" fill="${cfg.hairColor}" ${S}/><circle cx="134" cy="62" r="19" fill="${cfg.hairColor}" ${S}/><circle cx="58" cy="82" r="14" fill="${cfg.hairColor}" ${S}/><circle cx="142" cy="82" r="14" fill="${cfg.hairColor}" ${S}/>`,
+        ondulado: `<path d="M56 136C44 96 54 38 100 38C146 38 156 96 144 136C133 116 138 82 124 68Q100 74 76 68C62 82 67 116 56 136Z" fill="${cfg.hairColor}" ${S}/><path d="M62 88Q54 104 62 120M138 88Q146 104 138 120" fill="none" stroke="rgba(24,24,27,0.3)" stroke-width="2.4" stroke-linecap="round"/>`,
+        coque: `<circle cx="100" cy="33" r="19" fill="${cfg.hairColor}" ${S}/><line x1="86" y1="46" x2="114" y2="46" stroke="#E05D86" stroke-width="4" stroke-linecap="round"/><path d="M62 84C60 46 140 46 138 84Q116 66 100 68Q84 66 62 84Z" fill="${cfg.hairColor}" ${S}/>`,
+        franja: `<path d="M59 124C50 82 62 40 100 40C138 40 150 82 141 124L134 80H114L106 72L98 80H66Z" fill="${cfg.hairColor}" ${S}/>`,
+        rabo_cavalo: `<path d="M130 64C158 60 164 98 148 126Q136 114 132 88Z" fill="${cfg.hairColor}" ${S}/><path d="M62 84C60 44 140 44 138 84Q118 64 100 66Q82 64 62 84Z" fill="${cfg.hairColor}" ${S}/><circle cx="132" cy="68" r="5" fill="#E05D86"/>`,
+        chanel: `<path d="M56 116C52 74 64 40 100 40C136 40 148 74 144 116Q136 118 132 102L130 74Q100 64 70 74L68 102Q64 118 56 116Z" fill="${cfg.hairColor}" ${S}/>`,
+        trancas: `<path d="M62 84C60 44 140 44 138 84Q116 66 100 68Q84 66 62 84Z" fill="${cfg.hairColor}" ${S}/><circle cx="64" cy="98" r="8.5" fill="${cfg.hairColor}" ${S}/><circle cx="64" cy="114" r="8.5" fill="${cfg.hairColor}" ${S}/><circle cx="64" cy="130" r="8.5" fill="${cfg.hairColor}" ${S}/><circle cx="136" cy="98" r="8.5" fill="${cfg.hairColor}" ${S}/><circle cx="136" cy="114" r="8.5" fill="${cfg.hairColor}" ${S}/><circle cx="136" cy="130" r="8.5" fill="${cfg.hairColor}" ${S}/>`,
+        black_power: `<circle cx="100" cy="68" r="48" fill="${cfg.hairColor}" ${S}/>`
+      };
+      const accMap = {
+        nenhum: '',
+        oculos_redondo: `<circle cx="84" cy="92" r="12" fill="none" ${S}/><circle cx="116" cy="92" r="12" fill="none" ${S}/><line x1="96" y1="92" x2="104" y2="92" ${S}/>`,
+        oculos_quadrado: `<rect x="71" y="82" width="24" height="18" rx="4" fill="none" ${S}/><rect x="105" y="82" width="24" height="18" rx="4" fill="none" ${S}/><line x1="95" y1="90" x2="105" y2="90" ${S}/>`,
+        fone: `<path d="M56 90C56 34 144 34 144 90" fill="none" stroke="#18181B" stroke-width="4.2" stroke-linecap="round"/><rect x="48" y="82" width="12" height="26" rx="6" fill="#3F3F46" ${S}/><rect x="140" y="82" width="12" height="26" rx="6" fill="#3F3F46" ${S}/>`
+      };
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 200 200" style="border-radius:50%; border:1.5px solid rgba(24,24,27,0.16); display:block;">
+          <defs><clipPath id="${cid}"><circle cx="100" cy="100" r="100"/></clipPath></defs>
+          <g clip-path="url(#${cid})">
+            <rect width="200" height="200" fill="${cfg.bg}"/>
+            <path d="M40 202C44 148 72 138 100 138C128 138 156 148 160 202Z" fill="${cfg.outfitColor}" ${S}/>
+            <path d="M86 120V144Q100 152 114 144V120Z" fill="${cfg.skin}" ${S}/>
+            <circle cx="62" cy="96" r="9" fill="${cfg.skin}" ${S}/>
+            <circle cx="138" cy="96" r="9" fill="${cfg.skin}" ${S}/>
+            ${headMap[cfg.faceShape || 'oval'] || headMap.oval}
+            <line x1="78" y1="80" x2="90" y2="79" stroke="#18181B" stroke-width="3" stroke-linecap="round"/>
+            <line x1="110" y1="79" x2="122" y2="80" stroke="#18181B" stroke-width="3" stroke-linecap="round"/>
+            ${expMap[cfg.expression] || expMap.sorriso}
+            ${beardMap[cfg.beard] || ''}
+            ${hairMap[cfg.hair] || ''}
+            ${accMap[cfg.accessory] || ''}
+          </g>
+        </svg>
+      `;
+    }
+
+    function renderAvatarCustomizerSheet() {
+      const role = state.proto.editingAvatarRole;
+      if (!role) return '';
+      const cfg = role === 'titular' ? state.proto.titularAvatar : state.proto.partnerAvatar;
+      const faces = [['oval','Oval'],['redondo','Redondo'],['coracao','Coração'],['quadrado','Marcante']];
+      const hairs = [['curto','Curto'],['topete','Topete'],['crespo','Crespo'],['ondulado','Ondulado'],['coque','Coque'],['franja','Franja'],['rabo_cavalo','Rabo de Cavalo'],['chanel','Chanel'],['trancas','Tranças'],['black_power','Black Power'],['careca','Careca']];
+      const exps = [['sorriso','Sorriso'],['tranquilo','Tranquilo'],['alegre','Alegre'],['piscando','Piscando'],['serio','Sério']];
+      const beards = [['nenhuma','Nenhuma'],['bigode','Bigode'],['cavanhaque','Cavanhaque'],['cheia','Cheia']];
+      const accs = [['nenhum','Nenhum'],['oculos_redondo','Óculos Red.'],['oculos_quadrado','Óculos Quad.'],['fone','Fone']];
+      const colorSections = [
+        ['bg', 'Cor de fundo'],
+        ['skin', 'Tom de pele'],
+        ['hairColor', 'Cor do cabelo e barba'],
+        ['outfitColor', 'Cor da roupa']
+      ];
+
+      return `
+        <div class="phone-overlay open" id="overlayAvatar">
+          <div class="sheet-panel">
+            <div class="sheet-bar"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-size:16px; font-weight:700;">${role === 'titular' ? 'Seu Avatar' : 'Avatar do Parceiro'}</span>
+              <button type="button" style="border:none; background:#EFE7DC; width:27px; height:27px; border-radius:50%; cursor:pointer; font-weight:700;" data-act="avatar-close">✕</button>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:center; gap:8px; margin:8px 0 12px;">
+              ${renderOpenPeepsAvatarSvg(cfg, 92)}
+              <div style="display:flex; gap:6px;">
+                <label style="border:1px solid #E3DACD; background:#F3ECE2; color:var(--ink-dark); font-size:11px; font-weight:600; padding:6px 12px; border-radius:999px; cursor:pointer;">
+                  ${cfg.customPhotoDataUrl ? 'Trocar foto' : 'Usar foto própria'}
+                  <input type="file" id="avatarPhotoInput" accept="image/*" style="display:none;" />
+                </label>
+                ${cfg.customPhotoDataUrl ? `<button type="button" style="border:none; background:#FCEAF0; color:var(--accent-coral-ink); font-size:11px; font-weight:600; padding:6px 12px; border-radius:999px; cursor:pointer;" data-act="avatar-clear-photo">Usar personagem</button>` : ''}
+              </div>
+            </div>
+            <div class="cat-kicker">Presets rápidos</div>
+            <div class="sheet-chip-wrap">
+              ${AVATAR_PRESETS.map(p => `<button type="button" class="sheet-chip ${cfg.presetId === p.id ? 'active' : ''}" data-act="avatar-preset" data-id="${p.id}">${p.label}</button>`).join('')}
+            </div>
+            <div class="cat-kicker">Formato de rosto</div>
+            <div class="sheet-chip-wrap">${faces.map(([k,l]) => `<button type="button" class="sheet-chip ${(cfg.faceShape || 'oval') === k ? 'active' : ''}" data-act="avatar-attr" data-key="faceShape" data-val="${k}">${l}</button>`).join('')}</div>
+            <div class="cat-kicker">Cabelo</div>
+            <div class="sheet-chip-wrap">${hairs.map(([k,l]) => `<button type="button" class="sheet-chip ${cfg.hair === k ? 'active' : ''}" data-act="avatar-attr" data-key="hair" data-val="${k}">${l}</button>`).join('')}</div>
+            <div class="cat-kicker">Expressão</div>
+            <div class="sheet-chip-wrap">${exps.map(([k,l]) => `<button type="button" class="sheet-chip ${cfg.expression === k ? 'active' : ''}" data-act="avatar-attr" data-key="expression" data-val="${k}">${l}</button>`).join('')}</div>
+            <div class="cat-kicker">Barba</div>
+            <div class="sheet-chip-wrap">${beards.map(([k,l]) => `<button type="button" class="sheet-chip ${cfg.beard === k ? 'active' : ''}" data-act="avatar-attr" data-key="beard" data-val="${k}">${l}</button>`).join('')}</div>
+            <div class="cat-kicker">Acessório</div>
+            <div class="sheet-chip-wrap">${accs.map(([k,l]) => `<button type="button" class="sheet-chip ${cfg.accessory === k ? 'active' : ''}" data-act="avatar-attr" data-key="accessory" data-val="${k}">${l}</button>`).join('')}</div>
+            ${colorSections.map(([ck, label]) => `
+              <div class="cat-kicker">${label}</div>
+              <div style="display:flex; gap:8px; margin-bottom:4px;">
+                ${AVATAR_PALETTES[ck].map(hex => `<button type="button" aria-label="${label} ${hex}" style="width:26px;height:26px;border-radius:50%;background:${hex};border:${cfg[ck] === hex ? '2.5px solid #18181B' : '1px solid rgba(24,24,27,0.2)'};box-shadow:${cfg[ck] === hex ? '0 0 0 2px #FFF inset' : 'none'};cursor:pointer;" data-act="avatar-color" data-key="${ck}" data-val="${hex}"></button>`).join('')}
+              </div>
+            `).join('')}
+            <button type="button" style="width:100%; border:none; background:#18181B; color:#FFF; font-size:12px; font-weight:700; padding:11px; border-radius:999px; cursor:pointer; margin-top:8px;" data-act="avatar-close">Salvar avatar</button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderScreenSettings(isProto = false) {
       const permLabels = {
         fases: 'Fases e previsões',
@@ -2597,23 +2859,35 @@
           </div>
 
           <div class="app-scroll">
-            <div class="premium-card-dark">
-              <svg width="136" height="136" viewBox="0 0 120 120" fill="none" style="position:absolute; right:8px; top:-14px; opacity:0.1;" aria-hidden="true">
-                <path d="M98 14C74 14 44 30 26 54C14 70 10 90 10 106L24 96C44 94 66 86 82 70C98 54 104 30 98 14Z" fill="#FFFFFF"/>
-              </svg>
+            <div class="premium-card-dark" style="overflow:hidden;">
+              ${state.proto.coverPhotoDataUrl ? `
+                <img src="${state.proto.coverPhotoDataUrl}" alt="Foto de capa" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0;" />
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(22,20,18,0.42) 0%, rgba(22,20,18,0.82) 100%); z-index:1;"></div>
+              ` : `
+                <svg width="136" height="136" viewBox="0 0 120 120" fill="none" style="position:absolute; right:8px; top:-14px; opacity:0.1;" aria-hidden="true">
+                  <path d="M98 14C74 14 44 30 26 54C14 70 10 90 10 106L24 96C44 94 66 86 82 70C98 54 104 30 98 14Z" fill="#FFFFFF"/>
+                </svg>
+              `}
               <div style="display:flex; align-items:center; gap:12px; position:relative; z-index:2;">
-                <div style="width:42px; height:42px; border-radius:50%; background:#31332A; border:1.5px solid #4A4D40; display:flex; align-items:center; justify-content:center;">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B6B3A8" stroke-width="1.5"><circle cx="9.2" cy="12" r="4.5"/><circle cx="14.8" cy="12" r="4.5"/></svg>
-                </div>
+                <button type="button" style="border:none; background:transparent; padding:0; cursor:pointer; border-radius:50%;" ${isProto ? `data-act="open-avatar-customizer" data-role="${state.partnerRole ? 'parceiro' : 'titular'}"` : ''} title="Editar avatar ou foto">
+                  ${renderOpenPeepsAvatarSvg(state.partnerRole ? state.proto.partnerAvatar : state.proto.titularAvatar, 46)}
+                </button>
                 <div>
-                  <div style="font-size:13px; font-weight:700;">${state.partnerRole ? 'Lucas · Visão Parceiro' : 'Ana · Titular dos Dados'}</div>
-                  <div style="font-size:10.5px; color:#A3A096; margin-top:2px;">${state.api.inviteCode ? 'Convite 24h: ' + state.api.inviteCode : 'SQLCipher Local + Postgres 17 RLS'}</div>
+                  <div style="font-size:13px; font-weight:700;">${state.partnerRole ? 'Lucas · Parceiro' : 'Ana · Titular'}</div>
+                  <div style="font-size:10.5px; color:#D0CCC2; margin-top:2px;">${state.api.inviteCode ? 'Convite 24h: ' + state.api.inviteCode : 'Toque no avatar para editar'}</div>
                 </div>
               </div>
-              <div style="display:flex; justify-content:space-between; align-items:center; position:relative; z-index:2; margin-top:10px;">
-                <button type="button" style="border:1px solid #4A4D40; background:#2B2D24; color:#F4F1EA; font-size:10.5px; font-weight:700; padding:5px 10px; border-radius:99px; cursor:pointer;" ${isProto ? 'data-act="gen-invite"' : ''}>
-                  Gerar Convite 24h
-                </button>
+              <div style="display:flex; justify-content:space-between; align-items:center; position:relative; z-index:2; margin-top:10px; gap:6px; flex-wrap:wrap;">
+                <div style="display:flex; gap:5px; align-items:center;">
+                  <button type="button" style="border:1px solid #4A4D40; background:rgba(43,45,36,0.86); color:#F4F1EA; font-size:10.5px; font-weight:700; padding:5px 10px; border-radius:99px; cursor:pointer;" ${isProto ? 'data-act="gen-invite"' : ''}>
+                    Convite 24h
+                  </button>
+                  <label style="border:1px solid #4A4D40; background:rgba(43,45,36,0.86); color:#F4F1EA; font-size:10.5px; font-weight:600; padding:5px 10px; border-radius:99px; cursor:pointer;">
+                    ${state.proto.coverPhotoDataUrl ? 'Trocar capa' : 'Foto de capa'}
+                    ${isProto ? '<input type="file" id="coverPhotoInput" accept="image/*" style="display:none;" />' : ''}
+                  </label>
+                  ${state.proto.coverPhotoDataUrl ? `<button type="button" style="border:none; background:rgba(22,20,18,0.65); color:#D0CCC2; font-size:10px; font-weight:600; padding:5px 8px; border-radius:99px; cursor:pointer;" ${isProto ? 'data-act="cover-clear"' : ''}>✕</button>` : ''}
+                </div>
                 <span style="background:linear-gradient(135deg, var(--accent-coral), var(--accent-amber)); color:#161412; font-size:10px; font-weight:800; padding:4px 10px; border-radius:99px;">Privado a Dois</span>
               </div>
             </div>
@@ -2636,6 +2910,48 @@
                   </label>
                 </div>
               `).join('')}
+            </div>
+
+            <div class="editorial-card" style="padding:13px 15px;">
+              <div style="font-size:12.5px; font-weight:700; margin-bottom:2px;">Avatares do Casal</div>
+              <p style="font-size:10.5px; color:var(--ink-muted); margin-bottom:10px;">Estilo editorial em camadas — toque para personalizar.</p>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <button type="button" style="border:none; background:#F9F4EE; border-radius:16px; padding:10px 6px; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer;" ${isProto ? 'data-act="open-avatar-customizer" data-role="titular"' : ''}>
+                  ${renderOpenPeepsAvatarSvg(state.proto.titularAvatar, 56)}
+                  <span style="font-size:11px; font-weight:600; color:var(--ink-dark);">Ela (Titular)</span>
+                </button>
+                <button type="button" style="border:none; background:#F9F4EE; border-radius:16px; padding:10px 6px; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer;" ${isProto ? 'data-act="open-avatar-customizer" data-role="parceiro"' : ''}>
+                  ${renderOpenPeepsAvatarSvg(state.proto.partnerAvatar, 56)}
+                  <span style="font-size:11px; font-weight:600; color:var(--ink-dark);">Ele (Parceiro)</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="editorial-card" style="padding:13px 15px;">
+              <div style="font-size:12.5px; font-weight:700; margin-bottom:2px;">Importar histórico (Flo)</div>
+              <p style="font-size:10.5px; color:var(--ink-muted); margin-bottom:9px; line-height:1.4;">No Flo: Configurações → Privacidade → Baixar dados (JSON).</p>
+              ${state.proto.importPreview ? `
+                <div style="background:var(--phase-container); border-radius:12px; padding:9px 11px; margin-bottom:8px; font-size:11px; color:var(--phase-ink);">
+                  <strong>Prévia (${state.proto.importPreview.format}):</strong>
+                  ${state.proto.importPreview.cycles} ciclos · ${state.proto.importPreview.logs} diários · ${state.proto.importPreview.intimacy} relações
+                </div>
+                <div style="display:flex; gap:5px; margin-bottom:8px;">
+                  <button type="button" class="sheet-chip ${state.proto.importPolicy === 'SKIP_EXISTING' ? 'active' : ''}" style="font-size:10px; padding:4px 9px;" ${isProto ? 'data-act="import-policy" data-policy="SKIP_EXISTING"' : ''}>Manter existentes</button>
+                  <button type="button" class="sheet-chip ${state.proto.importPolicy === 'OVERWRITE_EXISTING' ? 'active' : ''}" style="font-size:10px; padding:4px 9px;" ${isProto ? 'data-act="import-policy" data-policy="OVERWRITE_EXISTING"' : ''}>Substituir</button>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" style="flex:1; border:none; background:var(--accent-coral); color:#FFF; font-size:11px; font-weight:700; padding:9px; border-radius:999px; cursor:pointer;" ${isProto ? 'data-act="import-confirm"' : ''}>Confirmar importação</button>
+                  <button type="button" style="border:1px solid #E3DACD; background:#FFF; color:var(--ink-muted); font-size:11px; font-weight:600; padding:9px 12px; border-radius:999px; cursor:pointer;" ${isProto ? 'data-act="import-cancel"' : ''}>Cancelar</button>
+                </div>
+              ` : `
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <label style="flex:1; text-align:center; border:1px solid #E3DACD; background:#FFF; color:var(--ink-dark); font-size:11px; font-weight:600; padding:8px 10px; border-radius:999px; cursor:pointer;">
+                    Selecionar JSON do Flo
+                    <input type="file" id="floFileInput" accept=".json,.csv" style="display:none;" />
+                  </label>
+                  <button type="button" class="sheet-chip" style="font-size:10.5px; padding:7px 10px;" ${isProto ? 'data-act="import-sample-flo"' : ''}>Testar exemplo</button>
+                </div>
+              `}
             </div>
 
             <div class="editorial-card" style="background:#25221E; color:#FDF8F1;">
@@ -2904,15 +3220,112 @@
       else html = renderScreenSettings(true);
 
       mount.innerHTML = shellPhone(
-        html + renderAssistantSheet() + renderSymptomLoggerSheet() + renderPartnerNudgeSheet() + renderMenstrualCheckInModal(),
+        html + renderAssistantSheet() + renderSymptomLoggerSheet() + renderPartnerNudgeSheet() + renderMenstrualCheckInModal() + renderAvatarCustomizerSheet(),
         darkStatus
       );
       document.querySelectorAll('.proto-qbtn').forEach(b => b.classList.toggle('active', b.dataset.pscreen === state.proto.screen));
       bindProtoEvents();
     }
 
+    function parseFloImportText(rawText) {
+      const trimmed = (rawText || '').trim();
+      if (!trimmed) throw new Error('Arquivo vazio.');
+      const data = JSON.parse(trimmed);
+      const cyclesArr = data.cycles || data.periods || [];
+      const eventsArr = data.point_events || data.daily_events || data.days || [];
+      const periodDays = [];
+      const dayLogs = {};
+      const intimacyDays = {};
+
+      cyclesArr.forEach(c => {
+        const s = (c.start_date || c.period_start_date || '').slice(8, 10);
+        const e = (c.end_date || c.period_end_date || '').slice(8, 10);
+        const sDay = parseInt(s, 10);
+        const eDay = parseInt(e, 10) || sDay;
+        if (!isNaN(sDay)) {
+          for (let d = sDay; d <= Math.min(30, eDay); d++) periodDays.push(d);
+        }
+      });
+
+      const moodMap = { calm: 'calma', happy: 'feliz', sensitive: 'sensivel', anxious: 'ansiosa', tired: 'cansada', horny: 'safada' };
+      const symMap = { cramps: 'colica', bloating: 'inchaco', headache: 'dor_cabeca', fatigue: 'cansaco', horny: 'safada', tender_breasts: 'terna' };
+
+      let logsCount = 0;
+      let intimacyCount = 0;
+      eventsArr.forEach(ev => {
+        const dayNum = parseInt((ev.date || '').slice(8, 10), 10);
+        if (isNaN(dayNum) || dayNum < 1 || dayNum > 30) return;
+        const moods = (ev.moods || []).map(x => moodMap[String(x).toLowerCase()] || x).filter(Boolean);
+        const symptoms = (ev.symptoms || []).map(x => symMap[String(x).toLowerCase()] || x).filter(Boolean);
+        const desire = symptoms.includes('safada') || ev.desire === 'high' ? 'alto' : (ev.desire === 'low' ? 'baixo' : 'medio');
+        if (moods.length || symptoms.length) {
+          dayLogs[dayNum] = { moods, symptoms, desire };
+          logsCount++;
+        }
+        if (ev.sex || (ev.orgasms && ev.orgasms > 0)) {
+          intimacyDays[dayNum] = Math.max(1, Number(ev.orgasms) || 1);
+          intimacyCount++;
+        }
+      });
+
+      return {
+        format: 'Flo JSON',
+        cycles: cyclesArr.length,
+        logs: logsCount,
+        intimacy: intimacyCount,
+        periodDays: Array.from(new Set(periodDays)),
+        dayLogs,
+        intimacyDays
+      };
+    }
+
     function bindProtoEvents() {
       const mount = document.getElementById('protoMount');
+      const floInput = mount.querySelector('#floFileInput');
+      if (floInput) {
+        floInput.addEventListener('change', (ev) => {
+          const file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              state.proto.importPreview = parseFloImportText(String(reader.result || ''));
+              renderPrototype();
+            } catch (err) {
+              showToast('Arquivo inválido: selecione um JSON do Flo.');
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+      const avatarPhotoInput = mount.querySelector('#avatarPhotoInput');
+      if (avatarPhotoInput) {
+        avatarPhotoInput.addEventListener('change', (ev) => {
+          const file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const targetKey = state.proto.editingAvatarRole === 'titular' ? 'titularAvatar' : 'partnerAvatar';
+            state.proto[targetKey] = { ...state.proto[targetKey], customPhotoDataUrl: String(reader.result || '') };
+            renderPrototype();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      const coverPhotoInput = mount.querySelector('#coverPhotoInput');
+      if (coverPhotoInput) {
+        coverPhotoInput.addEventListener('change', (ev) => {
+          const file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.proto.coverPhotoDataUrl = String(reader.result || '');
+            showToast('Foto de capa atualizada');
+            renderPrototype();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
       mount.querySelectorAll('[data-act]').forEach(el => {
         const act = el.dataset.act;
         if (act === 'perm') {
@@ -2921,7 +3334,87 @@
         }
         el.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (act === 'nav') { state.proto.screen = el.dataset.screen; renderPrototype(); }
+          if (act === 'open-settings-jam') {
+            el.classList.remove('jamming');
+            void el.offsetWidth;
+            el.classList.add('jamming');
+            setTimeout(() => {
+              state.proto.screen = 'settings';
+              renderPrototype();
+            }, 440);
+          }
+          else if (act === 'open-avatar-customizer') {
+            state.proto.editingAvatarRole = el.dataset.role;
+            renderPrototype();
+          }
+          else if (act === 'avatar-close') {
+            state.proto.editingAvatarRole = null;
+            renderPrototype();
+          }
+          else if (act === 'avatar-clear-photo') {
+            const targetKey = state.proto.editingAvatarRole === 'titular' ? 'titularAvatar' : 'partnerAvatar';
+            state.proto[targetKey] = { ...state.proto[targetKey], customPhotoDataUrl: null };
+            renderPrototype();
+          }
+          else if (act === 'cover-clear') {
+            state.proto.coverPhotoDataUrl = null;
+            renderPrototype();
+          }
+          else if (act === 'avatar-preset') {
+            const found = AVATAR_PRESETS.find(p => p.id === el.dataset.id);
+            if (found) {
+              const targetKey = state.proto.editingAvatarRole === 'titular' ? 'titularAvatar' : 'partnerAvatar';
+              state.proto[targetKey] = { ...found.cfg, presetId: found.id };
+              renderPrototype();
+            }
+          }
+          else if (act === 'avatar-attr' || act === 'avatar-color') {
+            const targetKey = state.proto.editingAvatarRole === 'titular' ? 'titularAvatar' : 'partnerAvatar';
+            state.proto[targetKey] = { ...state.proto[targetKey], presetId: null, [el.dataset.key]: el.dataset.val };
+            renderPrototype();
+          }
+          else if (act === 'import-sample-flo') {
+            const sample = JSON.stringify({
+              cycles: [
+                { start_date: '2026-12-01', end_date: '2026-12-05', flow: 'medium' },
+                { start_date: '2026-11-02', end_date: '2026-11-06', flow: 'heavy' },
+                { start_date: '2026-10-03', end_date: '2026-10-07', flow: 'medium' }
+              ],
+              point_events: [
+                { date: '2026-12-02', moods: ['sensitive'], symptoms: ['cramps', 'fatigue'] },
+                { date: '2026-12-14', moods: ['happy'], symptoms: ['horny'], sex: true, orgasms: 3 }
+              ]
+            });
+            state.proto.importPreview = parseFloImportText(sample);
+            renderPrototype();
+          }
+          else if (act === 'import-policy') {
+            state.proto.importPolicy = el.dataset.policy;
+            renderPrototype();
+          }
+          else if (act === 'import-cancel') {
+            state.proto.importPreview = null;
+            renderPrototype();
+          }
+          else if (act === 'import-confirm') {
+            const prev = state.proto.importPreview;
+            if (prev) {
+              const overwrite = state.proto.importPolicy === 'OVERWRITE_EXISTING';
+              prev.periodDays.forEach(d => {
+                if (!state.proto.periodDays.includes(d)) state.proto.periodDays.push(d);
+              });
+              Object.entries(prev.dayLogs).forEach(([d, log]) => {
+                if (overwrite || !state.proto.dayLogs[d]) state.proto.dayLogs[d] = log;
+              });
+              Object.entries(prev.intimacyDays).forEach(([d, cnt]) => {
+                if (overwrite || !state.proto.intimacyDays[d]) state.proto.intimacyDays[d] = cnt;
+              });
+              showToast(`Importado do Flo: ${prev.cycles} ciclos, ${prev.logs} diários e ${prev.intimacy} relações!`);
+              state.proto.importPreview = null;
+              renderPrototype();
+            }
+          }
+          else if (act === 'nav') { state.proto.screen = el.dataset.screen; renderPrototype(); }
           else if (act === 'setday') { setGlobalCycleDay(Number(el.dataset.day)); }
           else if (act === 'wave-click') { setGlobalCycleDay(state.cycleDay >= 28 ? 1 : state.cycleDay + 3); }
           else if (act === 'toggle-tip') {
@@ -2978,7 +3471,7 @@
             const cnt = Number(el.dataset.cnt);
             if (cnt <= 0) delete state.proto.intimacyDays[d];
             else state.proto.intimacyDays[d] = cnt;
-            showToast(cnt >= 2 ? `Dia ${d}: coração pulsando (2+ orgasmos)` : cnt === 1 ? `Dia ${d}: relação registrada` : `Dia ${d}: registro removido`);
+            showToast(cnt > 2 ? `Dia ${d}: 3+ orgasmos (animação especial)` : cnt === 2 ? `Dia ${d}: 2 orgasmos` : cnt === 1 ? `Dia ${d}: relação registrada` : `Dia ${d}: registro removido`);
             renderPrototype();
           }
           else if (act === 'send-nudge') {

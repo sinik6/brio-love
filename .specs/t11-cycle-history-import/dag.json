@@ -1,0 +1,79 @@
+{
+  "slug": "t11-cycle-history-import",
+  "title": "Importação de Histórico de Ciclo (Flo, Clue e CSV/JSON)",
+  "stack": ["backend", "frontend"],
+  "spec_path": ".specs/t11-cycle-history-import/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :shared:jvmTest :composeApp:desktopTest --no-daemon",
+    "cargo test --manifest-path backend/Cargo.toml"
+  ],
+  "tasks": [
+    {
+      "id": "T11_TDD_RED_IMPORTER",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever testes unitários e de contrato (AC-01..AC-05) para parser Flo JSON, CSV, merge idempotente e endpoint de importação.",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/importer/CycleHistoryImporterTest.kt",
+        "backend/tests/t11_history_import_test.rs"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04", "AC-05"]
+    },
+    {
+      "id": "T11_BUILD_SHARED_IMPORTER",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Implementar CycleHistoryImporter, ExternalTaxonomyMapper, agrupamento de ciclos e persistência local no :shared.",
+      "depends_on": ["T11_TDD_RED_IMPORTER"],
+      "owned_files": [
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/importer/CycleHistoryImporter.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/importer/ExternalTaxonomyMapper.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-05"]
+    },
+    {
+      "id": "T11_BUILD_BACKEND_ENDPOINT",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Adicionar endpoint POST /api/v1/import/history no Axum com transação atômica, idempotência e bloqueio de papel parceiro.",
+      "depends_on": ["T11_TDD_RED_IMPORTER"],
+      "owned_files": [
+        "backend/src/routes/import_history.rs",
+        "backend/src/routes/mod.rs"
+      ],
+      "acceptance_refs": ["AC-03", "AC-04"]
+    },
+    {
+      "id": "T11_BUILD_UI_IMPORT",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Criar fluxo de seleção de arquivo, pré-visualização e confirmação de importação no Compose e no Preview Web.",
+      "depends_on": ["T11_BUILD_SHARED_IMPORTER", "T11_BUILD_BACKEND_ENDPOINT"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/PrivacyAccountScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt",
+        "backend/web/index.html"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-05"]
+    },
+    {
+      "id": "T11_SEC_AUDIT",
+      "agent": "04-sec-lgpd-auditor",
+      "phase": "audit",
+      "summary": "Auditar isolamento de conta, limite de 10MB e ausência de logs com dados pessoais.",
+      "depends_on": ["T11_BUILD_UI_IMPORT"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-04"]
+    },
+    {
+      "id": "T11_TDD_GREEN_VERIFY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Executar suítes KMP e Rust completas validando todos os critérios AC-01..AC-05.",
+      "depends_on": ["T11_SEC_AUDIT"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04", "AC-05"]
+    }
+  ]
+}

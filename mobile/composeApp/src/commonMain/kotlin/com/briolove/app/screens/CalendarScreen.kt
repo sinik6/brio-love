@@ -66,7 +66,6 @@ private val MONTH_NAMES = listOf(
 fun CalendarScreen(controller: BrioAppController) {
     val grid = controller.calendarGrid
     val monthLabel = "${MONTH_NAMES[grid.monthNumber - 1]} ${grid.year}"
-    var showLogged by remember { mutableStateOf(true) }
 
     val selected = controller.selectedCalendarDay
         ?: grid.days.firstOrNull { it.isToday }
@@ -95,13 +94,20 @@ fun CalendarScreen(controller: BrioAppController) {
                 )
             },
             right = {
-                AuraSegmentedPill(
-                    leftLabel = "Registrado",
-                    rightLabel = "Previsão",
-                    leftSelected = showLogged,
-                    onSelectLeft = { showLogged = true },
-                    onSelectRight = { showLogged = false },
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(BrioPalette.AccentCoralSoft)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        text = "Ciclo + Previsão",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrioPalette.AccentCoralInk,
+                    )
+                }
             },
         )
 
@@ -146,7 +152,6 @@ fun CalendarScreen(controller: BrioAppController) {
                                         CalendarDay(
                                             cell = cell,
                                             selected = selected?.date == cell.date,
-                                            modeLogged = showLogged,
                                             hasIntimacy = controller.hasIntimacyOn(cell.date) || CalendarDayMarker.INTIMACY_DISCREET in cell.markers,
                                             orgasmCount = controller.orgasmCountOn(cell.date),
                                             onClick = { controller.selectedCalendarDay = cell },
@@ -301,7 +306,8 @@ fun CalendarScreen(controller: BrioAppController) {
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val sexActive = dayHasSex && dayOrgasms <= 1
-                        val multiActive = dayHasSex && dayOrgasms >= 2
+                        val twoActive = dayHasSex && dayOrgasms == 2
+                        val overTwoActive = dayHasSex && dayOrgasms > 2
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
@@ -322,18 +328,35 @@ fun CalendarScreen(controller: BrioAppController) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(if (multiActive) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
+                                .background(if (twoActive) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
                                 .clickable {
                                     controller.logIntimacyEvent(selDate, TriChoice.NAO_INFORMAR, emptyList(), TriChoice.SIM, 2)
                                 }
                                 .padding(horizontal = 11.dp, vertical = 5.dp),
                         ) {
                             Text(
-                                text = "2+ orgasmos",
+                                text = "2 orgasmos",
                                 fontFamily = LocalBrioUi.current,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (multiActive) Color.White else BrioPalette.InkDark,
+                                color = if (twoActive) Color.White else BrioPalette.InkDark,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (overTwoActive) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
+                                .clickable {
+                                    controller.logIntimacyEvent(selDate, TriChoice.NAO_INFORMAR, emptyList(), TriChoice.SIM, 3)
+                                }
+                                .padding(horizontal = 11.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = "3+ orgasmos",
+                                fontFamily = LocalBrioUi.current,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (overTwoActive) Color.White else BrioPalette.InkDark,
                             )
                         }
                     }
@@ -369,35 +392,34 @@ fun CalendarScreen(controller: BrioAppController) {
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 14.dp),
             ) {
-                LegendDot(label = "Menstruação", kind = LegendKind.SOLID_CORAL)
-                LegendDot(label = "Previsão", kind = LegendKind.DOTTED_CORAL)
-                LegendDot(label = "Janela Fértil", kind = LegendKind.DOTTED_TEAL)
+                LegendDot(label = "Menstruada", kind = LegendKind.SOLID_CORAL)
+                LegendDot(label = "Prevista", kind = LegendKind.DOTTED_CORAL)
+                LegendDot(label = "Fértil", kind = LegendKind.DOTTED_TEAL)
             }
         }
     }
 }
 
 private fun daySummary(cell: CalendarDayCell): String = when {
-    CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers -> "Menstruação registrada · Toque novamente para remover"
+    CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers -> "Menstruação registrada."
     CalendarDayMarker.PREDICTED_MENSTRUATION in cell.markers -> "Menstruação prevista para este dia."
     CalendarDayMarker.FERTILE_WINDOW in cell.markers ||
-        CalendarDayMarker.ESTIMATED_OVULATION in cell.markers -> "Janela fértil estimada · Use preservativo se não deseja engravidar."
+        CalendarDayMarker.ESTIMATED_OVULATION in cell.markers -> "Janela fértil estimada."
     CalendarDayMarker.PMS_WINDOW in cell.markers -> "Janela pré-menstrual (TPM)."
-    cell.hasDailyLog -> "Você registrou humor ou sintomas neste dia."
-    else -> "Sem registros. Toque para adicionar uma marcação."
+    cell.hasDailyLog -> "Humor ou sintomas registrados."
+    else -> "Toque nos ícones abaixo para registrar o dia."
 }
 
 @Composable
 private fun CalendarDay(
     cell: CalendarDayCell,
     selected: Boolean,
-    modeLogged: Boolean,
     hasIntimacy: Boolean = false,
     orgasmCount: Int = 0,
     onClick: () -> Unit,
@@ -407,8 +429,8 @@ private fun CalendarDay(
     val isFertile = CalendarDayMarker.FERTILE_WINDOW in cell.markers ||
         CalendarDayMarker.ESTIMATED_OVULATION in cell.markers
 
-    val solid = modeLogged && isLogged
-    val dashedCoral = !modeLogged && (isLogged || isPredicted)
+    val solid = isLogged
+    val dashedCoral = !isLogged && isPredicted
     val dottedTeal = !solid && !dashedCoral && isFertile
 
     Column(
@@ -486,13 +508,14 @@ private fun CalendarDay(
             if (hasIntimacy) {
                 IntimacyHeartIndicator(
                     hasMultiOrgasm = orgasmCount > 1,
+                    hasOverTwoOrgasms = orgasmCount > 2,
                     size = 10.dp,
                     tint = BrioPalette.PhaseMenstrual,
                 )
-            } else if (modeLogged && (isLogged || cell.date.dayOfMonth % 3 == 0)) {
+            } else if (isLogged || cell.date.dayOfMonth % 3 == 0) {
                 Dot(color = BrioPalette.AccentCoral)
             }
-            if (modeLogged && cell.date.dayOfMonth % 4 == 0) {
+            if (cell.date.dayOfMonth % 4 == 0) {
                 Dot(color = Color(0xFFA59D92))
             }
         }

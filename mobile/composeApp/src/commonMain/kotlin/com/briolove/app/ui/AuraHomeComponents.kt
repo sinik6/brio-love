@@ -1,5 +1,10 @@
 package com.briolove.app.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +27,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,18 +44,28 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.briolove.app.resources.Res
+import com.briolove.app.resources.brio_logo
 import com.briolove.app.state.AppPrimaryTab
 import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.shared.cycle.BrioGlyphKey
+import org.jetbrains.compose.resources.painterResource
+import kotlin.math.sin
 
 /* ==========================================================================
    TOP BAR — CSS .app-topbar / .app-icon-btn / .coral-dot
@@ -62,9 +82,7 @@ fun AuraHomeTopBar(
     AuraTopBar(
         modifier = modifier,
         left = {
-            AuraRoundIconButton(desc = "Menu", onClick = onMenuClick) {
-                AuraWavesMenuIcon(size = 20.dp)
-            }
+            BrioJamLogoSettingsButton(onClick = onMenuClick)
         },
         right = {
             Row(
@@ -103,6 +121,93 @@ fun AuraHomeTopBar(
    bg #FFF · radius 999 · padding 11/16 · shadow 0 10px 26px rgba(138,102,58,.12)
    border 1px rgba(216,139,48,.14) · sparkle âmbar
    ========================================================================== */
+@Composable
+fun BrioJamLogoSettingsButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var triggerCount by remember { mutableStateOf(0) }
+    val dripAnim = remember { Animatable(0f) }
+
+    LaunchedEffect(triggerCount) {
+        if (triggerCount > 0) {
+            dripAnim.snapTo(0f)
+            dripAnim.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 480, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)),
+            )
+            onClick()
+        }
+    }
+
+    val t = dripAnim.value
+    val squish = if (t > 0f && t < 1f) sin(t * kotlin.math.PI).toFloat() else 0f
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(34.dp)
+            .semantics {
+                contentDescription = "Configurações"
+                role = Role.Button
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = { triggerCount++ },
+            ),
+    ) {
+        Image(
+            painter = painterResource(Res.drawable.brio_logo),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .size(27.dp)
+                .graphicsLayer {
+                    scaleX = 1f + squish * 0.12f
+                    scaleY = 1f - squish * 0.10f
+                },
+        )
+        if (t > 0f && t < 1f) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                val dropAlpha = (1f - t * 0.45f).coerceIn(0f, 0.95f)
+                val y1 = h * 0.64f + t * (h * 0.34f)
+                val x1 = w * 0.45f
+                val drip1 = Path().apply {
+                    moveTo(x1 - w * 0.08f, h * 0.60f)
+                    cubicTo(
+                        x1 - w * 0.09f,
+                        (h * 0.60f + y1) * 0.55f,
+                        x1 - w * 0.06f,
+                        y1,
+                        x1,
+                        y1 + h * 0.08f,
+                    )
+                    cubicTo(
+                        x1 + w * 0.06f,
+                        y1,
+                        x1 + w * 0.09f,
+                        (h * 0.60f + y1) * 0.55f,
+                        x1 + w * 0.08f,
+                        h * 0.60f,
+                    )
+                    close()
+                }
+                drawPath(drip1, color = Color(0xFFC92446).copy(alpha = dropAlpha))
+
+                val y2 = h * 0.62f + t * (h * 0.24f)
+                drawCircle(
+                    color = Color(0xFFE0385C).copy(alpha = dropAlpha * 0.9f),
+                    radius = w * 0.055f,
+                    center = Offset(w * 0.63f, y2),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun AuraAssistantBar(
     onClick: () -> Unit,

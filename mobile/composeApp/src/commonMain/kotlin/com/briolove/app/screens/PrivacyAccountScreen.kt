@@ -1,6 +1,7 @@
 package com.briolove.app.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,8 +55,12 @@ import com.briolove.app.ui.AuraRoundIconButton
 import com.briolove.app.ui.AuraSettingsRow
 import com.briolove.app.ui.AuraSoftToggle
 import com.briolove.app.ui.AuraTopBar
+import com.briolove.app.ui.AvatarCustomizerSheet
+import com.briolove.app.ui.BrioAvatarCanvas
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
+import com.briolove.app.ui.rememberImagePicker
+import com.briolove.shared.importer.ImportMergePolicy
 import kotlinx.coroutines.launch
 
 /**
@@ -66,7 +72,15 @@ import kotlinx.coroutines.launch
 fun PrivacyAccountScreen(controller: BrioAppController) {
     val scope = rememberCoroutineScope()
     var confirmDeletionStep by remember { mutableStateOf(false) }
+    var editingAvatarRole by remember { mutableStateOf<String?>(null) }
     val goal = controller.goalMode
+    val pickCoverPhoto = rememberImagePicker { bmp -> if (bmp != null) controller.updateCoupleCoverPhoto(bmp) }
+    val pickAvatarPhoto = rememberImagePicker { bmp ->
+        if (bmp != null) {
+            if (editingAvatarRole == "parceiro") controller.updatePartnerPhoto(bmp)
+            else controller.updateTitularPhoto(bmp)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -96,7 +110,14 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                 .verticalScroll(rememberScrollState())
                 .fillMaxWidth(),
         ) {
-            PremiumCard(controller)
+            PremiumCard(
+                controller = controller,
+                onAvatarClick = {
+                    editingAvatarRole = if (controller.activeRole == "parceiro") "parceiro" else "titular"
+                },
+                onPickCover = pickCoverPhoto,
+                onClearCover = { controller.updateCoupleCoverPhoto(null) },
+            )
 
             Text(
                 text = "Minha meta:",
@@ -245,6 +266,201 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                 )
             }
 
+            AuraEditorialCard(
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(15.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            ) {
+                Text(
+                    text = "Avatares do Casal",
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = BrioPalette.InkDark,
+                )
+                Text(
+                    text = "Toque em um avatar para personalizar cabelo, expressão e estilo.",
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 11.sp,
+                    color = BrioPalette.InkMuted,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFFF9F4EE))
+                            .clickable { editingAvatarRole = "titular" }
+                            .padding(vertical = 10.dp),
+                    ) {
+                        BrioAvatarCanvas(config = controller.titularAvatar, size = 60.dp, customPhoto = controller.titularPhoto)
+                        Text(
+                            text = "Ela (Titular)",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = BrioPalette.InkDark,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFFF9F4EE))
+                            .clickable { editingAvatarRole = "parceiro" }
+                            .padding(vertical = 10.dp),
+                    ) {
+                        BrioAvatarCanvas(config = controller.partnerAvatar, size = 60.dp, customPhoto = controller.partnerPhoto)
+                        Text(
+                            text = "Ele (Parceiro)",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = BrioPalette.InkDark,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                }
+            }
+
+            if (editingAvatarRole != null) {
+                val isTitular = editingAvatarRole == "titular"
+                AvatarCustomizerSheet(
+                    title = if (isTitular) "Personalizar seu avatar" else "Personalizar avatar do parceiro",
+                    initialConfig = if (isTitular) controller.titularAvatar else controller.partnerAvatar,
+                    customPhoto = if (isTitular) controller.titularPhoto else controller.partnerPhoto,
+                    onPickPhoto = pickAvatarPhoto,
+                    onClearPhoto = {
+                        if (isTitular) controller.updateTitularPhoto(null)
+                        else controller.updatePartnerPhoto(null)
+                    },
+                    onSave = { updated ->
+                        if (isTitular) controller.updateTitularAvatar(updated)
+                        else controller.updatePartnerAvatar(updated)
+                    },
+                    onDismiss = { editingAvatarRole = null },
+                )
+            }
+
+            val sampleFloJson = """
+                {
+                  "cycles": [
+                    {"start_date": "2026-09-01", "end_date": "2026-09-05", "flow": "medium"},
+                    {"start_date": "2026-10-02", "end_date": "2026-10-06", "flow": "heavy"},
+                    {"start_date": "2026-11-02", "end_date": "2026-11-06", "flow": "medium"}
+                  ],
+                  "point_events": [
+                    {"date": "2026-11-02", "moods": ["sensitive"], "symptoms": ["cramps"]},
+                    {"date": "2026-11-16", "symptoms": ["horny"], "sex": true, "orgasms": 3}
+                  ]
+                }
+            """.trimIndent()
+            var mergePolicy by remember { mutableStateOf(ImportMergePolicy.SKIP_EXISTING) }
+            val pending = controller.pendingImportBundle
+            val importErr = controller.importError
+            val lastRes = controller.lastImportResult
+
+            AuraEditorialCard(
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(15.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            ) {
+                Text(
+                    text = "Importar histórico (Flo)",
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = BrioPalette.InkDark,
+                )
+                Text(
+                    text = "No Flo: Configurações → Privacidade → Baixar dados (JSON).",
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 11.sp,
+                    color = BrioPalette.InkMuted,
+                    modifier = Modifier.padding(top = 3.dp, bottom = 10.dp),
+                )
+                if (pending == null) {
+                    OutlinedPill(
+                        label = "Importar exemplo do Flo (JSON)",
+                        onClick = { controller.previewHistoryImport("flo_export.json", sampleFloJson) },
+                    )
+                } else {
+                    Text(
+                        text = "Encontrados: ${pending.preview.cyclesFound} ciclos · ${pending.preview.dailyLogsFound} diários · ${pending.preview.intimacyEventsFound} relações",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrioPalette.InkDark,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    ) {
+                        val skipOn = mergePolicy == ImportMergePolicy.SKIP_EXISTING
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (skipOn) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
+                                .clickable { mergePolicy = ImportMergePolicy.SKIP_EXISTING }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = "Manter existentes",
+                                fontFamily = LocalBrioUi.current,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (skipOn) Color.White else BrioPalette.InkDark,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (!skipOn) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
+                                .clickable { mergePolicy = ImportMergePolicy.OVERWRITE_EXISTING }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = "Substituir",
+                                fontFamily = LocalBrioUi.current,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (!skipOn) Color.White else BrioPalette.InkDark,
+                            )
+                        }
+                    }
+                    FilledPill(
+                        label = "Confirmar importação",
+                        background = BrioPalette.AccentCoral,
+                        onClick = { controller.confirmHistoryImport(mergePolicy) },
+                    )
+                }
+                if (importErr != null) {
+                    Text(
+                        text = importErr,
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 11.sp,
+                        color = BrioPalette.AccentCoralInk,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+                if (lastRes != null) {
+                    Text(
+                        text = "Concluído: ${lastRes.importedCycles} ciclos, ${lastRes.importedLogs} diários e ${lastRes.importedIntimacy} relações.",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrioPalette.AccentAmberInk,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+
             // Exclusão definitiva em duas etapas (CA10 / LGPD)
             Column(
                 modifier = Modifier
@@ -300,7 +516,17 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
 }
 
 @Composable
-private fun PremiumCard(controller: BrioAppController) {
+private fun PremiumCard(
+    controller: BrioAppController,
+    onAvatarClick: () -> Unit,
+    onPickCover: () -> Unit,
+    onClearCover: () -> Unit,
+) {
+    val coverBmp = controller.coupleCoverPhoto
+    val isPartner = controller.activeRole == "parceiro"
+    val activeAvatar = if (isPartner) controller.partnerAvatar else controller.titularAvatar
+    val activePhoto = if (isPartner) controller.partnerPhoto else controller.titularPhoto
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -308,46 +534,59 @@ private fun PremiumCard(controller: BrioAppController) {
             .clip(RoundedCornerShape(18.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF262820), Color(0xFF171814))))
             .drawBehind {
-                // SVG 140x140 viewBox 0 0 120 120 · right:8 top:-14 (CSS .premium-card-dark)
-                val box = 140.dp.toPx()
-                val s = box / 120f
-                val ox = size.width - box - 8.dp.toPx()
-                val oy = (-14).dp.toPx()
-                fun x(v: Float) = ox + v * s
-                fun y(v: Float) = oy + v * s
-                val leaf = Path().apply {
-                    moveTo(x(98f), y(14f))
-                    cubicTo(x(74f), y(14f), x(44f), y(30f), x(26f), y(54f))
-                    cubicTo(x(14f), y(70f), x(10f), y(90f), x(10f), y(106f))
-                    lineTo(x(24f), y(96f))
-                    cubicTo(x(44f), y(94f), x(66f), y(86f), x(82f), y(70f))
-                    cubicTo(x(98f), y(54f), x(104f), y(30f), x(98f), y(14f))
-                    close()
+                if (coverBmp == null) {
+                    val box = 140.dp.toPx()
+                    val s = box / 120f
+                    val ox = size.width - box - 8.dp.toPx()
+                    val oy = (-14).dp.toPx()
+                    fun x(v: Float) = ox + v * s
+                    fun y(v: Float) = oy + v * s
+                    val leaf = Path().apply {
+                        moveTo(x(98f), y(14f))
+                        cubicTo(x(74f), y(14f), x(44f), y(30f), x(26f), y(54f))
+                        cubicTo(x(14f), y(70f), x(10f), y(90f), x(10f), y(106f))
+                        lineTo(x(24f), y(96f))
+                        cubicTo(x(44f), y(94f), x(66f), y(86f), x(82f), y(70f))
+                        cubicTo(x(98f), y(54f), x(104f), y(30f), x(98f), y(14f))
+                        close()
+                    }
+                    drawPath(leaf, color = Color(0x1AFFFFFF))
                 }
-                drawPath(leaf, color = Color(0x1AFFFFFF))
-            }
-            .padding(18.dp),
+            },
     ) {
+        if (coverBmp != null) {
+            Image(
+                bitmap = coverBmp,
+                contentDescription = "Foto de capa",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(Brush.verticalGradient(listOf(Color(0x66161412), Color(0xCC161412)))),
+            )
+        }
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .background(Color(0xFF31332A), CircleShape)
-                        .border(1.5.dp, Color(0xFF4A4D40), CircleShape),
-                ) {
-                    AuraPersonIcon(size = 22.dp, tint = Color(0xFFB6B3A8))
+                Box(modifier = Modifier.clickable(onClick = onAvatarClick)) {
+                    BrioAvatarCanvas(
+                        config = activeAvatar,
+                        size = 48.dp,
+                        customPhoto = activePhoto,
+                    )
                 }
                 Column {
                     Text(
-                        text = controller.userEmail.ifEmpty { "florence@aura.health" },
+                        text = controller.userEmail.ifEmpty { "Ana · Titular" },
                         fontFamily = LocalBrioUi.current,
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
@@ -355,18 +594,57 @@ private fun PremiumCard(controller: BrioAppController) {
                         maxLines = 1,
                     )
                     Text(
-                        text = "Editar informações",
+                        text = "Toque no avatar para editar",
                         fontFamily = LocalBrioUi.current,
                         fontSize = 11.sp,
-                        color = Color(0xFFA3A096),
+                        color = Color(0xFFD0CCC2),
                         modifier = Modifier
                             .padding(top = 2.dp)
-                            .clickable { controller.activeOverlay = AppOverlay.DAILY_LOG },
+                            .clickable(onClick = onAvatarClick),
                     )
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xB32B2D24))
+                            .border(1.dp, Color(0x804A4D40), RoundedCornerShape(999.dp))
+                            .clickable(onClick = onPickCover)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        Text(
+                            text = if (coverBmp == null) "Foto de capa" else "Trocar capa",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFF4F1EA),
+                        )
+                    }
+                    if (coverBmp != null) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0x99161412))
+                                .clickable(onClick = onClearCover)
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = "Remover",
+                                fontFamily = LocalBrioUi.current,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFFD0CCC2),
+                            )
+                        }
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
