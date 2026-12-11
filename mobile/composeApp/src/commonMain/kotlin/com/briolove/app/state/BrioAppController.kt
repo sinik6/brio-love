@@ -200,6 +200,71 @@ class BrioAppController(
 
     val sentNudges = mutableStateListOf<Pair<String, String>>()
 
+    // ==========================================================================
+    // T14 — Diálogo silencioso de rituais do casal (autoria + cancelamento + limite)
+    // ==========================================================================
+    private val _activeRituals = mutableStateListOf("Yoga", "Magnésio", "Encontro")
+    private val _ritualAuthors = mutableStateMapOf<String, String>().apply {
+        put("Yoga", "titular")
+        put("Magnésio", "titular")
+        put("Encontro", "titular")
+    }
+    private val _ritualCancelled = mutableStateMapOf<String, Boolean>()
+    var partnerAdjustmentsRemaining by mutableStateOf(2)
+        private set
+
+    val activeRituals: Set<String> get() = _activeRituals.toSet()
+    val ritualAuthors: Map<String, String> get() = _ritualAuthors.toMap()
+    val ritualCancelled: Map<String, Boolean> get() = _ritualCancelled.toMap()
+
+    /**
+     * INV-01: titular não desmarca ritual do parceiro.
+     * INV-02: parceiro desmarca sugestões da titular até 2/dia.
+     * INV-03: autoria nenhuma é livre para qualquer papel.
+     */
+    fun toggleRitualFor(role: String, ritualId: String, active: Boolean): Boolean {
+        val currentAuthor = _ritualAuthors[ritualId]
+        val isActive = ritualId in _activeRituals
+        if (active == isActive) return true // no-op
+
+        if (active) {
+            // Marcar
+            if (currentAuthor == "parceiro" && role == "titular") {
+                banner = UiFeedbackBanner.Error("Indicado por ele — este ritual pertence ao seu parceiro.")
+                return false
+            }
+            if (currentAuthor == "titular" && role == "parceiro" && _ritualCancelled[ritualId] == true) {
+                // Re-marcar sugestão cancelada devolve 1 ajuste (AC-03)
+                partnerAdjustmentsRemaining = (partnerAdjustmentsRemaining + 1).coerceAtMost(2)
+                _ritualCancelled.remove(ritualId)
+            }
+            if (currentAuthor == null) _ritualAuthors[ritualId] = role
+            if (ritualId !in _activeRituals) _activeRituals.add(ritualId)
+            return true
+        }
+
+        // Desmarcar
+        if (role == "titular" && currentAuthor == "parceiro") {
+            banner = UiFeedbackBanner.Error("Indicado por ele — você não pode remover este ritual.")
+            return false
+        }
+        val partnerRemovingHers = role == "parceiro" && currentAuthor == "titular"
+        if (partnerRemovingHers) {
+            if (partnerAdjustmentsRemaining <= 0) {
+                banner = UiFeedbackBanner.Error("Você já usou seus 2 ajustes de hoje.")
+                return false
+            }
+            partnerAdjustmentsRemaining--
+            _ritualCancelled[ritualId] = true
+        } else {
+            // Desmarcar o próprio ritual remove a autoria.
+            if (role == currentAuthor) _ritualAuthors.remove(ritualId)
+            _ritualCancelled.remove(ritualId)
+        }
+        if (ritualId in _activeRituals) _activeRituals.remove(ritualId)
+        return true
+    }
+
     fun sendPartnerNudge(message: String) {
         val clean = message.trim()
         if (clean.isEmpty()) return

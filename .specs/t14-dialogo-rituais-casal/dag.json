@@ -1,0 +1,56 @@
+{
+  "slug": "t14-dialogo-rituais-casal",
+  "title": "Diálogo Silencioso de Rituais do Casal — Autoria, Limite de Ajuste e Animação de Cancelamento",
+  "stack": ["frontend"],
+  "spec_path": ".specs/t14-dialogo-rituais-casal/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :composeApp:desktopTest --no-daemon"
+  ],
+  "tasks": [
+    {
+      "id": "T14_TDD_RED_RITUAIS",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever testes de regra (AC-01..AC-03) para toggle com autoria, limite do parceiro e bloqueio da titular, além da semântica de flag de animação (AC-04).",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/BrioAppControllerRitualTest.kt",
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/TodayScreenshotTest.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04"]
+    },
+    {
+      "id": "T14_BUILD_STATE_RITUAIS",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Implementar no BrioAppController o estado de autoria (ritualAuthors), cancelamento (ritualCancelled), limite diário do parceiro (partnerAdjustmentsRemaining) e toggleRitualFor com as invariantes INV-01..INV-03.",
+      "depends_on": ["T14_TDD_RED_RITUAIS"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03"]
+    },
+    {
+      "id": "T14_BUILD_UI_RITUAIS",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar autoria/cancelamento/animação na BotanicalTips4x3Grid e na TodayScreen (Compose) e no Preview Web (backend/web/index.html): cores por autoria, selos, aviso 'Ela sugeriu hoje', contador e cadeado, além da animação de tremor+fade no open.",
+      "depends_on": ["T14_BUILD_STATE_RITUAIS"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/BrioCanvasGraphics.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/TodayScreen.kt",
+        "backend/web/index.html"
+      ],
+      "acceptance_refs": ["AC-04", "AC-05"]
+    },
+    {
+      "id": "T14_TDD_GREEN_VERIFY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Executar :composeApp:desktopTest validando AC-01..AC-04 e regressão das telas existentes.",
+      "depends_on": ["T14_BUILD_UI_RITUAIS"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04"]
+    }
+  ]
+}

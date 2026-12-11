@@ -106,7 +106,6 @@ fun TodayScreen(controller: BrioAppController) {
     val prediction = controller.prediction
     val isPartner = controller.activeRole == "parceiro"
 
-    var activeTips by remember { mutableStateOf(setOf("Yoga", "Magnésio", "Encontro")) }
     var showQuickLogSheet by remember { mutableStateOf(false) }
     var showAssistantSheet by remember { mutableStateOf(false) }
     var showPartnerNudgeSheet by remember { mutableStateOf(false) }
@@ -262,10 +261,19 @@ fun TodayScreen(controller: BrioAppController) {
                 )
 
                 BotanicalTips4x3Grid(
-                    activeTips = activeTips,
+                    activeTips = controller.activeRituals,
                     onToggleTip = { tip ->
-                        activeTips = if (tip in activeTips) activeTips - tip else activeTips + tip
+                        controller.toggleRitualFor(controller.activeRole, tip, tip !in controller.activeRituals)
                     },
+                    ritualAuthors = controller.ritualAuthors,
+                    ritualCancelled = controller.ritualCancelled,
+                    currentRole = controller.activeRole,
+                    partnerAdjustmentsRemaining = if (controller.activeRole == "parceiro") {
+                        controller.partnerAdjustmentsRemaining
+                    } else {
+                        null
+                    },
+                    celebrateEntranceOnOpen = controller.ritualCancelled.values.any { it },
                     modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 10.dp),
                 )
 

@@ -39,7 +39,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -1792,6 +1794,12 @@ fun AuraTipGlyph(
  * - Ativo âmbar: bg #D88B30, ícone branco, sombra 0 6px 16px rgba(216,139,48,.35)
  * - Halo (Encontro): bg rgba(242,206,160,.42) + anel 0 0 0 4px rgba(242,206,160,.18)
  * - Label 10sp/500 muted; ativo âmbar 700
+ *
+ * T14 — Diálogo silencioso do casal:
+ * - Autoria: "titular" usa a cor da fase; "parceiro" usa azul sereno #4C8EDB com selo "por ele".
+ * - Cancelamento: ritual da titular desmarcado pelo parceiro ganha tremor horizontal + desbotamento
+ *   e selo "Cancelado por ele"; a titular vê cadeado ao tocar num ritual indicado pelo parceiro.
+ * - Contador de ajustes (restam N) exibido apenas na visão do parceiro.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -1799,13 +1807,60 @@ fun BotanicalTips4x3Grid(
     activeTips: Set<String>,
     onToggleTip: (String) -> Unit,
     modifier: Modifier = Modifier,
+    ritualAuthors: Map<String, String> = emptyMap(),
+    ritualCancelled: Map<String, Boolean> = emptyMap(),
+    currentRole: String = "titular",
+    partnerAdjustmentsRemaining: Int? = null,
+    celebrateEntranceOnOpen: Boolean = false,
+    lockOwnedByPartner: Boolean = true,
 ) {
     val ui = LocalBrioUi.current
     val phaseColors = LocalBrioPhaseColors.current
+
+    // Cor do parceiro — azul sereno / âmbar escuro (independente da fase)
+    val partnerAccent = BrioPalette.AccentTeal
+    val partnerInk = BrioPalette.AccentTealInk
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.fillMaxWidth(),
     ) {
+        // Aviso do diálogo para a visão do parceiro (T14)
+        if (currentRole == "parceiro") {
+            val herSuggestions = activeTips.filter { ritualAuthors[it] == "titular" }
+            if (herSuggestions.isNotEmpty() || partnerAdjustmentsRemaining != null) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                ) {
+                    if (herSuggestions.isNotEmpty()) {
+                        Text(
+                            text = "Ela sugeriu hoje: ${herSuggestions.joinToString(" · ")}",
+                            fontFamily = ui,
+                            fontSize = 10.5.sp,
+                            lineHeight = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = partnerInk,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    if (partnerAdjustmentsRemaining != null) {
+                        Text(
+                            text = "Você pode ajustar até 2 sugestões dela hoje (restam $partnerAdjustmentsRemaining)",
+                            fontFamily = ui,
+                            fontSize = 9.5.sp,
+                            lineHeight = 12.sp,
+                            color = BrioPalette.InkMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+            }
+        }
+
         AuraKicker(
             text = "Dicas e rituais para hoje",
             modifier = Modifier.padding(bottom = 10.dp),
@@ -1823,7 +1878,30 @@ fun BotanicalTips4x3Grid(
                     val isSelected = item.id in activeTips
                     val isHalo = isSelected && item.haloStyle
                     val isAmber = isSelected && !item.haloStyle
+                    val author = ritualAuthors[item.id]
+                    val isPartnerAuthored = author == "parceiro"
+                    val isCancelled = ritualCancelled[item.id] == true
+                    // Ritual ativo indicado pelo parceiro: cor dele + selo "por ele"
+                    val isPartnerHighlighted = isSelected && isPartnerAuthored
+                    // Titular não pode remover ritual do parceiro
+                    val isLockedForTitular = lockOwnedByPartner && isPartnerAuthored && currentRole == "titular"
                     val interaction = remember { MutableInteractionSource() }
+
+                    // Animação de entrada para rituais cancelados (tremor + desbotamento)
+                    var celebrate by remember(item.id, celebrateEntranceOnOpen) { mutableStateOf(celebrateEntranceOnOpen && isCancelled) }
+                    val enterProgress = remember { Animatable(1f) }
+                    val shakeOffset = remember { Animatable(0f) }
+                    LaunchedEffect(celebrate, item.id) {
+                        if (celebrate) {
+                            enterProgress.snapTo(1f)
+                            enterProgress.animateTo(0f, animationSpec = tween(340))
+                            shakeOffset.animateTo(8f, animationSpec = tween(70))
+                            shakeOffset.animateTo(-8f, animationSpec = tween(70))
+                            shakeOffset.animateTo(5f, animationSpec = tween(70))
+                            shakeOffset.animateTo(0f, animationSpec = tween(90))
+                            celebrate = false
+                        }
+                    }
 
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1831,10 +1909,21 @@ fun BotanicalTips4x3Grid(
                         modifier = Modifier
                             .weight(1f)
                             .iosSpringPress(interaction)
+                            .graphicsLayer {
+                                translationX = shakeOffset.value
+                                alpha = 0.55f + 0.45f * enterProgress.value
+                            }
                             .clickable(
                                 interactionSource = interaction,
                                 indication = null,
-                                onClick = { onToggleTip(item.id) },
+                                onClick = {
+                                    // Titular tocando num ritual do parceiro: aviso suave (sem pop-up)
+                                    if (isLockedForTitular) {
+                                        onToggleTip(item.id)
+                                        return@clickable
+                                    }
+                                    onToggleTip(item.id)
+                                },
                             )
                             .padding(vertical = 4.dp, horizontal = 2.dp),
                     ) {
@@ -1857,6 +1946,9 @@ fun BotanicalTips4x3Grid(
                                 )
                                 .then(
                                     when {
+                                        isPartnerHighlighted -> Modifier
+                                            .background(partnerAccent.copy(alpha = 0.13f), CircleShape)
+                                            .border(1.dp, partnerAccent.copy(alpha = 0.38f), CircleShape)
                                         isAmber -> Modifier
                                             .background(phaseColors.softAccent.copy(alpha = 0.14f), CircleShape)
                                             .border(1.dp, phaseColors.softAccent.copy(alpha = 0.34f), CircleShape)
@@ -1869,8 +1961,60 @@ fun BotanicalTips4x3Grid(
                         ) {
                             AuraTipGlyph(
                                 id = item.id,
-                                tint = if (isAmber) phaseColors.ink else BrioPalette.InkDark,
+                                tint = when {
+                                    isPartnerHighlighted -> partnerInk
+                                    isAmber -> phaseColors.ink
+                                    else -> BrioPalette.InkDark
+                                },
                                 size = 20.dp,
+                            )
+                            // Selo "por ele" — discreto, canto inferior direito
+                            if (isPartnerHighlighted) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .size(13.dp)
+                                        .background(partnerAccent, CircleShape),
+                                ) {
+                                    Text(
+                                        text = "♥",
+                                        fontFamily = ui,
+                                        fontSize = 7.5.sp,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                            // Cadeado para a titular tocar sem remover
+                            if (isLockedForTitular) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(14.dp)
+                                        .background(Color.White.copy(alpha = 0.85f), CircleShape)
+                                        .border(0.5.dp, partnerAccent.copy(alpha = 0.4f), CircleShape),
+                                ) {
+                                    AuraTipGlyph(
+                                        id = "Magnésio",
+                                        tint = partnerInk,
+                                        size = 8.dp,
+                                    )
+                                }
+                            }
+                        }
+                        // Selo "Cancelado por ele" — risco/desbotamento + selo discreto
+                        if (isCancelled) {
+                            Text(
+                                text = "Cancelado por ele",
+                                fontFamily = ui,
+                                fontSize = 7.5.sp,
+                                lineHeight = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = partnerInk.copy(alpha = 0.85f),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
                             )
                         }
                         Text(
@@ -1878,8 +2022,16 @@ fun BotanicalTips4x3Grid(
                             fontFamily = ui,
                             fontSize = 10.sp,
                             lineHeight = 11.5.sp,
-                            fontWeight = if (isAmber) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (isAmber) phaseColors.ink else BrioPalette.InkMuted,
+                            fontWeight = when {
+                                isPartnerHighlighted -> FontWeight.SemiBold
+                                isAmber -> FontWeight.SemiBold
+                                else -> FontWeight.Medium
+                            },
+                            color = when {
+                                isPartnerHighlighted -> partnerInk
+                                isAmber -> phaseColors.ink
+                                else -> BrioPalette.InkMuted
+                            },
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                         )

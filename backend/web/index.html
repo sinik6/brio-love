@@ -770,6 +770,57 @@
       color: var(--ink-dark);
       box-shadow: 0 0 0 4px color-mix(in srgb, var(--phase-soft) 12%, transparent);
     }
+    /* T14 — Ritual indicado pelo parceiro: azul sereno #4C8EDB + selo discreto */
+    .tip-item.active-partner .tip-icon-circle {
+      background: color-mix(in srgb, #4C8EDB 13%, #FFFFFF);
+      border: 1px solid color-mix(in srgb, #4C8EDB 40%, transparent);
+      color: #285C9E;
+    }
+    .tip-item.active-partner .tip-label { color: #285C9E; font-weight: 600; }
+    .partner-own-seal {
+      position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px;
+      border-radius: 50%; background: #4C8EDB; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 7.5px; line-height: 1; pointer-events: none;
+    }
+    .tip-lock-seal {
+      position: absolute; top: -3px; right: -3px; width: 14px; height: 14px;
+      border-radius: 50%; background: rgba(255,255,255,0.9);
+      border: 1px solid color-mix(in srgb, #4C8EDB 45%, transparent);
+      color: #285C9E; display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    /* T14 — Aviso do diálogo na visão do parceiro */
+    .ritual-dialog-note {
+      text-align: center; font-size: 10.5px; font-weight: 600; color: #285C9E;
+      line-height: 1.35; margin: 0 0 2px;
+    }
+    .ritual-dialog-counter {
+      text-align: center; font-size: 9.5px; color: var(--ink-muted);
+      line-height: 1.3; margin: 0 0 8px;
+    }
+    .ritual-cancelled-seal {
+      display: inline-block; font-size: 7.5px; font-weight: 600; color: #285C9E;
+      letter-spacing: 0.01em; margin-top: 1px;
+    }
+    .tip-item.is-cancelled .tip-icon-circle {
+      position: relative;
+      filter: grayscale(0.45) opacity(0.75);
+      text-decoration: line-through;
+    }
+    @keyframes ritualShake {
+      0%   { transform: translateX(0); }
+      20%  { transform: translateX(6px); }
+      40%  { transform: translateX(-6px); }
+      60%  { transform: translateX(4px); }
+      80%  { transform: translateX(-2px); }
+      100% { transform: translateX(0); }
+    }
+    .tip-item.celebrate-cancelled {
+      animation: ritualShake 0.45s var(--ios-spring);
+    }
+    .tip-icon-circle { position: relative; }
+
     .tip-label { font-size: 10px; font-weight: 500; color: var(--ink-muted); text-align: center; line-height: 1.15; }
     .tip-item.active-amber .tip-label { color: var(--phase-ink); font-weight: 600; }
 
@@ -1722,6 +1773,10 @@
           14: { moods: ['feliz', 'calma'], symptoms: ['safada', 'terna'], desire: 'alto' }
         },
         activeTips: ['Yoga', 'Magnésio', 'Encontro'],
+        ritualAuthors: { 'Yoga': 'titular', 'Magnésio': 'titular', 'Encontro': 'titular' },
+        ritualCancelled: {},
+        partnerAdjustRemaining: 2,
+        celebrateCancelled: null,
         sheetTab: 'moods',
         moods: new Set(['sensivel', 'calma']),
         symptoms: new Set(['safada', 'inchaco']),
@@ -2224,15 +2279,37 @@
             <!-- 4x3 Botanical Minimalist Daily Tips Grid (subtle pastel tints) -->
             <div class="tips-section">
               <div class="section-kicker">Dicas e rituais para hoje</div>
+              ${state.partnerRole ? `
+                ${(() => {
+                  const herTips = state.proto.activeTips.filter(t => state.proto.ritualAuthors[t] === 'titular');
+                  const showNote = herTips.length > 0 || state.proto.partnerAdjustRemaining !== undefined;
+                  if (!showNote) return '';
+                  return `
+                    <div style="margin-bottom:8px;">
+                      ${herTips.length > 0 ? `<div class="ritual-dialog-note">Ela sugeriu hoje: ${herTips.join(' · ')}</div>` : ''}
+                      ${state.proto.partnerAdjustRemaining !== undefined ? `<div class="ritual-dialog-counter">Você pode ajustar até 2 sugestões dela hoje (restam ${state.proto.partnerAdjustRemaining})</div>` : ''}
+                    </div>
+                  `;
+                })()}
+              ` : ''}
               <div class="tips-grid">
                 ${TIPS_DATA.map(t => {
                   const isAmber = state.proto.activeTips.includes(t.id) && t.id !== 'Encontro';
                   const isHalo = state.proto.activeTips.includes(t.id) && t.id === 'Encontro';
+                  const author = state.proto.ritualAuthors[t.id];
+                  const isPartner = author === 'parceiro';
+                  const isPartnerHighlighted = state.proto.activeTips.includes(t.id) && isPartner;
+                  const isCancelled = state.proto.ritualCancelled[t.id] === true;
+                  const isLockedForTitular = !state.partnerRole && isPartner;
+                  const celebrate = state.proto.celebrateCancelled === t.id;
                   return `
-                    <button type="button" class="tip-item ${isAmber ? 'active-amber' : ''} ${isHalo ? 'active-halo' : ''}" ${isProto ? `data-act="toggle-tip" data-tip="${t.id}"` : ''}>
+                    <button type="button" class="tip-item ${isAmber ? 'active-amber' : ''} ${isHalo ? 'active-halo' : ''} ${isPartnerHighlighted ? 'active-partner' : ''} ${isCancelled ? 'is-cancelled' : ''} ${celebrate ? 'celebrate-cancelled' : ''}" ${isProto ? `data-act="toggle-tip" data-tip="${t.id}"` : ''}>
                       <div class="tip-icon-circle">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${t.svg}</svg>
+                        ${isPartnerHighlighted ? '<span class="partner-own-seal">♥</span>' : ''}
+                        ${isLockedForTitular ? '<span class="tip-lock-seal">🔒</span>' : ''}
                       </div>
+                      ${isCancelled ? '<span class="ritual-cancelled-seal">Cancelado por ele</span>' : ''}
                       <span class="tip-label">${t.id}</span>
                     </button>
                   `;
@@ -3259,6 +3336,11 @@
     }
 
     function renderPrototype() {
+      // T14 — AC-04: celebração de cancelamento ao abrir a tela Hoje (uma vez, flag consumida).
+      if (state.proto.screen === 'home' && state.proto.celebrateCancelled === null) {
+        const cancelledTip = TIPS_DATA.find(t => state.proto.ritualCancelled[t.id] === true);
+        if (cancelledTip) state.proto.celebrateCancelled = cancelledTip.id;
+      }
       const mount = document.getElementById('protoMount');
       let html = '';
       let darkStatus = false;
@@ -3276,6 +3358,9 @@
       );
       document.querySelectorAll('.proto-qbtn').forEach(b => b.classList.toggle('active', b.dataset.pscreen === state.proto.screen));
       bindProtoEvents();
+      if (state.proto.celebrateCancelled !== null) {
+        setTimeout(() => { state.proto.celebrateCancelled = null; }, 500);
+      }
     }
 
     function parseFloImportText(rawText) {
@@ -3475,8 +3560,40 @@
           else if (act === 'wave-click') { setGlobalCycleDay(state.cycleDay >= 28 ? 1 : state.cycleDay + 3); }
           else if (act === 'toggle-tip') {
             const t = el.dataset.tip;
-            const i = state.proto.activeTips.indexOf(t);
-            if (i >= 0) state.proto.activeTips.splice(i, 1); else state.proto.activeTips.push(t);
+            const role = state.partnerRole ? 'parceiro' : 'titular';
+            const author = state.proto.ritualAuthors[t];
+            const isActive = state.proto.activeTips.includes(t);
+            if (!isActive) {
+              // Marcar: autoria fica com o papel atual
+              state.proto.ritualAuthors[t] = role;
+              state.proto.activeTips.push(t);
+              // Re-marcar sugestão cancelada devolve o ajuste (AC-03)
+              if (role === 'parceiro' && author === 'titular' && state.proto.ritualCancelled[t]) {
+                delete state.proto.ritualCancelled[t];
+                state.proto.partnerAdjustRemaining = Math.min(2, state.proto.partnerAdjustRemaining + 1);
+              }
+            } else {
+              // Desmarcar
+              if (role === 'titular' && author === 'parceiro') {
+                // Titular não pode remover ritual do parceiro — aviso suave
+                state.proto.sheet = null;
+                showToast('Indicado por ele — este ritual pertence ao seu parceiro.');
+                renderPrototype();
+                return;
+              }
+              if (role === 'parceiro' && author === 'titular') {
+                if (state.proto.partnerAdjustRemaining <= 0) {
+                  showToast('Você já usou seus 2 ajustes de hoje.');
+                  renderPrototype();
+                  return;
+                }
+                state.proto.partnerAdjustRemaining--;
+                state.proto.ritualCancelled[t] = true;
+              }
+              state.proto.activeTips.splice(state.proto.activeTips.indexOf(t), 1);
+            }
+            // Animação de cancelamento no open: destaca o ritual recém-cancelado
+            state.proto.celebrateCancelled = state.proto.ritualCancelled[t] === true ? t : null;
             renderPrototype();
           }
           else if (act === 'toggle-moss') {
