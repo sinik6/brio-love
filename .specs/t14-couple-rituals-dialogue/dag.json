@@ -1,0 +1,56 @@
+{
+  "slug": "t14-couple-rituals-dialogue",
+  "title": "Rituais Colaborativos do Casal (Indicações, Limite e Animação)",
+  "stack": ["frontend", "backend"],
+  "spec_path": ".specs/t14-couple-rituals-dialogue/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :shared:jvmTest :composeApp:desktopTest --no-daemon"
+  ],
+  "tasks": [
+    {
+      "id": "T14_TDD_RED_RITUALS",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever testes unitários para CoupleRitualPolicy (limite 2 ajustes, bloqueio titular).",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/rituals/CoupleRitualPolicyTest.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02"]
+    },
+    {
+      "id": "T14_BUILD_SHARED_RITUALS",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Implementar CoupleRitualState e CoupleRitualPolicy em :shared.",
+      "depends_on": ["T14_TDD_RED_RITUALS"],
+      "owned_files": [
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/rituals/CoupleRitualPolicy.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02"]
+    },
+    {
+      "id": "T14_BUILD_UI_RITUALS",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Atualizar BotanicalTips4x3Grid, TodayScreen, BrioAppController e backend/web/index.html.",
+      "depends_on": ["T14_BUILD_SHARED_RITUALS"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/BrioCanvasGraphics.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/TodayScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt",
+        "backend/web/index.html"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02"]
+    },
+    {
+      "id": "T14_TDD_GREEN_VERIFY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Executar :shared:jvmTest e :composeApp:desktopTest validando AC-01 e AC-02.",
+      "depends_on": ["T14_BUILD_UI_RITUALS"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-01", "AC-02"]
+    }
+  ]
+}

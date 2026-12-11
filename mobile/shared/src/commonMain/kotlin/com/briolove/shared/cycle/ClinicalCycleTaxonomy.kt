@@ -168,9 +168,9 @@ object ClinicalCycleTaxonomy {
     )
 
     val painScales: List<PainScaleSpec> = listOf(
-        PainScaleSpec("colica", "Cólica uterina", BrioGlyphKey.BOLT),
-        PainScaleSpec("cabeca", "Cabeça / Enxaqueca", BrioGlyphKey.CLOUD),
-        PainScaleSpec("lombar", "Dor lombar / Pélvica", BrioGlyphKey.WAVE),
+        PainScaleSpec("colica", "Cólica leve", BrioGlyphKey.BOLT),
+        PainScaleSpec("cabeca", "Cabeça pesada", BrioGlyphKey.CLOUD),
+        PainScaleSpec("lombar", "Lombar manhosa", BrioGlyphKey.WAVE),
         PainScaleSpec("mamas", "Sensibilidade mamária", BrioGlyphKey.FEATHER),
     )
 
@@ -207,8 +207,8 @@ object ClinicalCycleTaxonomy {
         // Corpo e energia
         SymptomOptionSpec("safada", "Safada", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.FLAME, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY)),
         SymptomOptionSpec("energia_alta", "Energia em alta", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.SPARKLE, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY)),
-        SymptomOptionSpec("cansaco", "Fadiga / Cansaço", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.MOON, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
-        SymptomOptionSpec("inchaco", "Inchaço / Retenção", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.WAVE, setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL)),
+        SymptomOptionSpec("cansaco", "Preguicinha", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.MOON, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
+        SymptomOptionSpec("inchaco", "Bolotinha", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.WAVE, setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL)),
         SymptomOptionSpec("dor_ovulatoria", "Fisgada ovulatória", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.SPARKLE, setOf(CyclePhase.OVULATORY)),
         SymptomOptionSpec("tensao_muscular", "Tensão muscular", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.BOLT, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
         SymptomOptionSpec("tontura", "Tontura leve", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.CLOUD, setOf(CyclePhase.MENSTRUAL)),
@@ -216,15 +216,15 @@ object ClinicalCycleTaxonomy {
 
         // Pele e digestão
         SymptomOptionSpec("pele_radiante", "Pele viçosa (glow)", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.SUN, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY)),
-        SymptomOptionSpec("acne", "Acne / Oleosidade", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.DROPLET, setOf(CyclePhase.LUTEAL)),
-        SymptomOptionSpec("nausea", "Náusea / Enjoo", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.WAVE, setOf(CyclePhase.MENSTRUAL, CyclePhase.OVULATORY)),
-        SymptomOptionSpec("constipacao", "Intestino preso", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.LEAF, setOf(CyclePhase.LUTEAL)),
-        SymptomOptionSpec("intestino_solto", "Intestino mais solto", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.WAVE, setOf(CyclePhase.MENSTRUAL)),
-        SymptomOptionSpec("apetite_elevado", "Mais apetite metabólico", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.COCOA, setOf(CyclePhase.LUTEAL)),
+        SymptomOptionSpec("acne", "Pele brilhosa", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.DROPLET, setOf(CyclePhase.LUTEAL)),
+        SymptomOptionSpec("nausea", "Estômago sensível", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.WAVE, setOf(CyclePhase.MENSTRUAL, CyclePhase.OVULATORY)),
+        SymptomOptionSpec("constipacao", "Barriguinha lenta", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.LEAF, setOf(CyclePhase.LUTEAL)),
+        SymptomOptionSpec("intestino_solto", "Barriguinha solta", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.WAVE, setOf(CyclePhase.MENSTRUAL)),
+        SymptomOptionSpec("apetite_elevado", "Fominha boa", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.COCOA, setOf(CyclePhase.LUTEAL)),
 
         // Sono e mente
-        SymptomOptionSpec("sono_reparador", "Sono reparador", SymptomGroup.SONO_MENTE, BrioGlyphKey.MOON, setOf(CyclePhase.FOLLICULAR)),
-        SymptomOptionSpec("insonia", "Insônia / Sono leve", SymptomGroup.SONO_MENTE, BrioGlyphKey.CLOUD, setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL)),
+        SymptomOptionSpec("sono_reparador", "Sono gostoso", SymptomGroup.SONO_MENTE, BrioGlyphKey.MOON, setOf(CyclePhase.FOLLICULAR)),
+        SymptomOptionSpec("insonia", "Sono picado", SymptomGroup.SONO_MENTE, BrioGlyphKey.CLOUD, setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL)),
         SymptomOptionSpec("sonolencia", "Sonolência diurna", SymptomGroup.SONO_MENTE, BrioGlyphKey.MOON, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
         SymptomOptionSpec("nevoa_mental", "Névoa mental", SymptomGroup.SONO_MENTE, BrioGlyphKey.CLOUD, setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL)),
 
@@ -356,7 +356,7 @@ object ClinicalCycleTaxonomy {
         // Desejos alimentares e conforto metabólico
         WishOptionSpec(
             key = "doce",
-            labelPtBr = "Chocolate / Cacau",
+            labelPtBr = "Chocolatinho",
             group = WishGroup.DESEJOS_ALIMENTARES,
             glyph = BrioGlyphKey.COCOA,
             partnerHintPtBr = "Um chocolate (especialmente meio amargo, rico em magnésio) será muito bem-vindo.",
@@ -370,7 +370,7 @@ object ClinicalCycleTaxonomy {
         ),
         WishOptionSpec(
             key = "salgado",
-            labelPtBr = "Algo salgado / Crocante",
+            labelPtBr = "Salgadinho crocante",
             group = WishGroup.DESEJOS_ALIMENTARES,
             glyph = BrioGlyphKey.LEAF,
             partnerHintPtBr = "Lanche salgado nutritivo (castanhas, pipoca, homus) combina com o dia.",

@@ -56,6 +56,7 @@ import com.briolove.app.ui.AuraSettingsRow
 import com.briolove.app.ui.AuraSoftToggle
 import com.briolove.app.ui.AuraTopBar
 import com.briolove.app.ui.AvatarCustomizerSheet
+import com.briolove.app.ui.BrioAbstractCoverCanvas
 import com.briolove.app.ui.BrioAvatarCanvas
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
@@ -118,6 +119,38 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                 onPickCover = pickCoverPhoto,
                 onClearCover = { controller.updateCoupleCoverPhoto(null) },
             )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            ) {
+                listOf(
+                    "none" to "Capa escura",
+                    "ondas" to "Ondas",
+                    "coracoes" to "Corações",
+                    "botanico" to "Folhas",
+                    "formas" to "Formas",
+                ).forEach { (key, label) ->
+                    val on = controller.coupleCoverPhoto == null && controller.coupleCoverPreset == key
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (on) Color(0xFF18181B) else Color(0xFFF3ECE2))
+                            .clickable { controller.updateCoupleCoverPreset(key) }
+                            .padding(horizontal = 11.dp, vertical = 5.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (on) Color.White else BrioPalette.InkDark,
+                        )
+                    }
+                }
+            }
 
             Text(
                 text = "Minha meta:",
@@ -523,6 +556,8 @@ private fun PremiumCard(
     onClearCover: () -> Unit,
 ) {
     val coverBmp = controller.coupleCoverPhoto
+    val coverPreset = controller.coupleCoverPreset
+    val hasLightCover = coverBmp == null && coverPreset != "none" && coverPreset != "custom"
     val isPartner = controller.activeRole == "parceiro"
     val activeAvatar = if (isPartner) controller.partnerAvatar else controller.titularAvatar
     val activePhoto = if (isPartner) controller.partnerPhoto else controller.titularPhoto
@@ -530,11 +565,11 @@ private fun PremiumCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF262820), Color(0xFF171814))))
             .drawBehind {
-                if (coverBmp == null) {
+                if (coverBmp == null && !hasLightCover) {
                     val box = 140.dp.toPx()
                     val s = box / 120f
                     val ox = size.width - box - 8.dp.toPx()
@@ -566,6 +601,11 @@ private fun PremiumCard(
                     .matchParentSize()
                     .background(Brush.verticalGradient(listOf(Color(0x66161412), Color(0xCC161412)))),
             )
+        } else if (hasLightCover) {
+            BrioAbstractCoverCanvas(
+                presetKey = coverPreset,
+                modifier = Modifier.matchParentSize(),
+            )
         }
         Column(
             modifier = Modifier
@@ -590,14 +630,14 @@ private fun PremiumCard(
                         fontFamily = LocalBrioUi.current,
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFF4F1EA),
+                        color = if (hasLightCover) Color(0xFF18181B) else Color(0xFFF4F1EA),
                         maxLines = 1,
                     )
                     Text(
                         text = "Toque no avatar para editar",
                         fontFamily = LocalBrioUi.current,
                         fontSize = 11.sp,
-                        color = Color(0xFFD0CCC2),
+                        color = if (hasLightCover) Color(0xFF4B4540) else Color(0xFFD0CCC2),
                         modifier = Modifier
                             .padding(top = 2.dp)
                             .clickable(onClick = onAvatarClick),

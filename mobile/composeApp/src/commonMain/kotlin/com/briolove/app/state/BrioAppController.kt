@@ -146,6 +146,8 @@ class BrioAppController(
         private set
     var coupleCoverPhoto by mutableStateOf<ImageBitmap?>(null)
         private set
+    var coupleCoverPreset by mutableStateOf("none")
+        private set
     val loggedDates = mutableStateListOf<LocalDate>()
     val privateNotes = mutableStateListOf<PrivateNoteEntry>()
 
@@ -645,7 +647,14 @@ class BrioAppController(
 
     fun updateCoupleCoverPhoto(photo: ImageBitmap?) {
         coupleCoverPhoto = photo
+        if (photo != null) coupleCoverPreset = "custom"
     }
+
+    fun updateCoupleCoverPreset(presetKey: String) {
+        coupleCoverPreset = presetKey
+        if (presetKey != "custom") coupleCoverPhoto = null
+    }
+
 
     fun voteSuggestion(ruleId: String, helped: Boolean) {
         val current = suggestionFeedbackScores[ruleId] ?: 0

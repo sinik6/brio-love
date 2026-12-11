@@ -2545,10 +2545,10 @@
         { k: 'cansada', l: 'Cansada' }
       ];
       const calSymOpts = [
-        { k: 'colica', l: 'Cólica' },
-        { k: 'inchaco', l: 'Inchaço' },
-        { k: 'dor_cabeca', l: 'Cabeça' },
-        { k: 'cansaco', l: 'Cansaço' },
+        { k: 'colica', l: 'Cólica leve' },
+        { k: 'inchaco', l: 'Bolotinha' },
+        { k: 'dor_cabeca', l: 'Cabeça pesada' },
+        { k: 'cansaco', l: 'Preguicinha' },
         { k: 'safada', l: 'Safada' },
         { k: 'terna', l: 'Terna' }
       ];
@@ -2840,6 +2840,41 @@
       `;
     }
 
+    function renderAbstractCoverSvg(preset) {
+      const S = 'stroke="#18181B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"';
+      if (preset === 'ondas') {
+        return `<svg viewBox="0 0 320 120" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;z-index:0;">
+          <rect width="320" height="120" fill="#FDF1EB"/>
+          <path d="M0 74C90 42 205 102 320 54V120H0Z" fill="#F4B6A0" ${S}/>
+          <path d="M0 32C110 8 220 58 320 24" fill="none" ${S}/>
+          <circle cx="268" cy="34" r="16" fill="#E57F54" ${S}/>
+        </svg>`;
+      }
+      if (preset === 'coracoes') {
+        return `<svg viewBox="0 0 320 120" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;z-index:0;">
+          <rect width="320" height="120" fill="#FDEAF0"/>
+          <circle cx="272" cy="40" r="38" fill="#F9C8D9"/>
+          <path d="M262 78C234 58 242 30 262 46C282 30 290 58 262 78Z" fill="#E05D86" ${S}/>
+          <circle cx="204" cy="28" r="7" fill="#E57F54" ${S}/>
+        </svg>`;
+      }
+      if (preset === 'botanico') {
+        return `<svg viewBox="0 0 320 120" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;z-index:0;">
+          <rect width="320" height="120" fill="#EBF5EE"/>
+          <circle cx="212" cy="28" r="20" fill="#F4D0B5" ${S}/>
+          <path d="M232 110C238 56 280 22 306 14C312 58 282 96 232 110Z" fill="#B7DEC4" ${S}/>
+        </svg>`;
+      }
+      if (preset === 'formas') {
+        return `<svg viewBox="0 0 320 120" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;z-index:0;">
+          <rect width="320" height="120" fill="#F4ECF7"/>
+          <rect x="200" y="18" width="100" height="78" rx="30" fill="#D9C5E8" ${S}/>
+          <circle cx="282" cy="88" r="13" fill="#E05D86" ${S}/>
+        </svg>`;
+      }
+      return '';
+    }
+
     function renderScreenSettings(isProto = false) {
       const permLabels = {
         fases: 'Fases e previsões',
@@ -2850,6 +2885,10 @@
         exames: 'Exames hormonais'
       };
 
+      const hasLightCover = !state.proto.coverPhotoDataUrl && state.proto.coverPreset && state.proto.coverPreset !== 'none';
+      const coverTextPrimary = hasLightCover ? '#18181B' : '#F4F1EA';
+      const coverTextMuted = hasLightCover ? '#4B4540' : '#D0CCC2';
+
       return `
         <div class="app-body">
           <div class="app-topbar">
@@ -2859,11 +2898,11 @@
           </div>
 
           <div class="app-scroll">
-            <div class="premium-card-dark" style="overflow:hidden;">
+            <div class="premium-card-dark" style="overflow:hidden; color:${coverTextPrimary};">
               ${state.proto.coverPhotoDataUrl ? `
                 <img src="${state.proto.coverPhotoDataUrl}" alt="Foto de capa" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0;" />
                 <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(22,20,18,0.42) 0%, rgba(22,20,18,0.82) 100%); z-index:1;"></div>
-              ` : `
+              ` : hasLightCover ? renderAbstractCoverSvg(state.proto.coverPreset) : `
                 <svg width="136" height="136" viewBox="0 0 120 120" fill="none" style="position:absolute; right:8px; top:-14px; opacity:0.1;" aria-hidden="true">
                   <path d="M98 14C74 14 44 30 26 54C14 70 10 90 10 106L24 96C44 94 66 86 82 70C98 54 104 30 98 14Z" fill="#FFFFFF"/>
                 </svg>
@@ -2873,8 +2912,8 @@
                   ${renderOpenPeepsAvatarSvg(state.partnerRole ? state.proto.partnerAvatar : state.proto.titularAvatar, 46)}
                 </button>
                 <div>
-                  <div style="font-size:13px; font-weight:700;">${state.partnerRole ? 'Lucas · Parceiro' : 'Ana · Titular'}</div>
-                  <div style="font-size:10.5px; color:#D0CCC2; margin-top:2px;">${state.api.inviteCode ? 'Convite 24h: ' + state.api.inviteCode : 'Toque no avatar para editar'}</div>
+                  <div style="font-size:13px; font-weight:700; color:${coverTextPrimary};">${state.partnerRole ? 'Lucas · Parceiro' : 'Ana · Titular'}</div>
+                  <div style="font-size:10.5px; color:${coverTextMuted}; margin-top:2px;">${state.api.inviteCode ? 'Convite 24h: ' + state.api.inviteCode : 'Toque no avatar para editar'}</div>
                 </div>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; position:relative; z-index:2; margin-top:10px; gap:6px; flex-wrap:wrap;">
@@ -2883,13 +2922,25 @@
                     Convite 24h
                   </button>
                   <label style="border:1px solid #4A4D40; background:rgba(43,45,36,0.86); color:#F4F1EA; font-size:10.5px; font-weight:600; padding:5px 10px; border-radius:99px; cursor:pointer;">
-                    ${state.proto.coverPhotoDataUrl ? 'Trocar capa' : 'Foto de capa'}
+                    ${state.proto.coverPhotoDataUrl ? 'Trocar foto' : 'Foto de capa'}
                     ${isProto ? '<input type="file" id="coverPhotoInput" accept="image/*" style="display:none;" />' : ''}
                   </label>
                   ${state.proto.coverPhotoDataUrl ? `<button type="button" style="border:none; background:rgba(22,20,18,0.65); color:#D0CCC2; font-size:10px; font-weight:600; padding:5px 8px; border-radius:99px; cursor:pointer;" ${isProto ? 'data-act="cover-clear"' : ''}>✕</button>` : ''}
                 </div>
                 <span style="background:linear-gradient(135deg, var(--accent-coral), var(--accent-amber)); color:#161412; font-size:10px; font-weight:800; padding:4px 10px; border-radius:99px;">Privado a Dois</span>
               </div>
+            </div>
+
+            <div style="display:flex; gap:6px; overflow-x:auto; padding:0 16px 8px; scrollbar-width:none;">
+              ${[
+                ['none', 'Capa escura'],
+                ['ondas', 'Ondas'],
+                ['coracoes', 'Corações'],
+                ['botanico', 'Folhas'],
+                ['formas', 'Formas']
+              ].map(([k, l]) => `
+                <button type="button" class="sheet-chip ${!state.proto.coverPhotoDataUrl && state.proto.coverPreset === k ? 'active' : ''}" style="font-size:10px; padding:4px 10px; white-space:nowrap;" ${isProto ? `data-act="cover-preset" data-preset="${k}"` : ''}>${l}</button>
+              `).join('')}
             </div>
 
             <div class="goal-pills">
@@ -3358,6 +3409,11 @@
           }
           else if (act === 'cover-clear') {
             state.proto.coverPhotoDataUrl = null;
+            renderPrototype();
+          }
+          else if (act === 'cover-preset') {
+            state.proto.coverPhotoDataUrl = null;
+            state.proto.coverPreset = el.dataset.preset;
             renderPrototype();
           }
           else if (act === 'avatar-preset') {

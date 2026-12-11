@@ -559,6 +559,87 @@ private fun DrawScope.drawAvatarAccessory(
     }
 }
 
+@Composable
+fun BrioAbstractCoverCanvas(
+    presetKey: String,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val ink = Stroke(width = 3.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        when (presetKey) {
+            "ondas" -> {
+                drawRect(Color(0xFFFDF1EB))
+                val wave1 = Path().apply {
+                    moveTo(0f, h * 0.62f)
+                    cubicTo(w * 0.28f, h * 0.36f, w * 0.65f, h * 0.85f, w, h * 0.45f)
+                    lineTo(w, h)
+                    lineTo(0f, h)
+                    close()
+                }
+                drawPath(wave1, Color(0xFFF4B6A0))
+                drawPath(wave1, EditorialInk.copy(alpha = 0.72f), style = ink)
+                val arc = Path().apply {
+                    moveTo(0f, h * 0.28f)
+                    cubicTo(w * 0.35f, h * 0.08f, w * 0.7f, h * 0.48f, w, h * 0.20f)
+                }
+                drawPath(arc, EditorialInk.copy(alpha = 0.65f), style = ink)
+                drawCircle(Color(0xFFE57F54), radius = h * 0.14f, center = Offset(w * 0.82f, h * 0.28f))
+                drawCircle(EditorialInk.copy(alpha = 0.72f), radius = h * 0.14f, center = Offset(w * 0.82f, h * 0.28f), style = ink)
+            }
+            "coracoes" -> {
+                drawRect(Color(0xFFFDEAF0))
+                drawCircle(Color(0xFFF9C8D9), radius = h * 0.34f, center = Offset(w * 0.85f, h * 0.32f))
+                val heart = Path().apply {
+                    val cx = w * 0.82f
+                    val cy = h * 0.45f
+                    val hs = h * 0.22f
+                    moveTo(cx, cy + hs)
+                    cubicTo(cx - hs * 1.3f, cy + hs * 0.1f, cx - hs, cy - hs, cx, cy - hs * 0.3f)
+                    cubicTo(cx + hs, cy - hs, cx + hs * 1.3f, cy + hs * 0.1f, cx, cy + hs)
+                    close()
+                }
+                drawPath(heart, Color(0xFFE05D86))
+                drawPath(heart, EditorialInk.copy(alpha = 0.75f), style = ink)
+                drawCircle(Color(0xFFE57F54), radius = h * 0.06f, center = Offset(w * 0.62f, h * 0.24f))
+            }
+            "botanico" -> {
+                drawRect(Color(0xFFEBF5EE))
+                val leaf = Path().apply {
+                    moveTo(w * 0.72f, h * 0.92f)
+                    cubicTo(w * 0.74f, h * 0.45f, w * 0.88f, h * 0.18f, w * 0.96f, h * 0.12f)
+                    cubicTo(w * 0.98f, h * 0.48f, w * 0.88f, h * 0.80f, w * 0.72f, h * 0.92f)
+                    close()
+                }
+                drawPath(leaf, Color(0xFFB7DEC4))
+                drawPath(leaf, EditorialInk.copy(alpha = 0.75f), style = ink)
+                drawCircle(Color(0xFFF4D0B5), radius = h * 0.18f, center = Offset(w * 0.66f, h * 0.22f))
+                drawCircle(EditorialInk.copy(alpha = 0.68f), radius = h * 0.18f, center = Offset(w * 0.66f, h * 0.22f), style = ink)
+            }
+            "formas" -> {
+                drawRect(Color(0xFFF4ECF7))
+                drawRoundRect(
+                    color = Color(0xFFD9C5E8),
+                    topLeft = Offset(w * 0.62f, h * 0.16f),
+                    size = Size(w * 0.32f, h * 0.64f),
+                    cornerRadius = CornerRadius(h * 0.24f, h * 0.24f),
+                )
+                drawRoundRect(
+                    color = EditorialInk.copy(alpha = 0.70f),
+                    topLeft = Offset(w * 0.62f, h * 0.16f),
+                    size = Size(w * 0.32f, h * 0.64f),
+                    cornerRadius = CornerRadius(h * 0.24f, h * 0.24f),
+                    style = ink,
+                )
+                drawCircle(Color(0xFFE05D86), radius = h * 0.11f, center = Offset(w * 0.88f, h * 0.74f))
+                drawCircle(EditorialInk.copy(alpha = 0.75f), radius = h * 0.11f, center = Offset(w * 0.88f, h * 0.74f), style = ink)
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AvatarCustomizerSheet(
