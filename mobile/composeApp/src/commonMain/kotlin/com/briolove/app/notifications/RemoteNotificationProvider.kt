@@ -11,12 +11,19 @@ data class PushNotificationPayload(
     val createdAt: String,
 )
 
+/** Token de instalação recebido do SDK da plataforma; deve ser enviado somente ao backend autenticado. */
+data class RegisteredInstallation(
+    val platform: String,
+    val token: String,
+)
+
 /**
  * Ponto de extensão para registrar a instalação e entregar avisos remotos.
  * O app atual não instancia nem chama um provider; o inbox autenticado continua sendo a fonte
  * de verdade e a central in-app funciona sem FCM/APNs ou credenciais.
  */
 interface RemoteNotificationProvider {
-    suspend fun registerInstallation(): Result<Unit>
-    suspend fun deliver(payload: PushNotificationPayload): Result<Unit>
+    suspend fun registerInstallation(): Result<RegisteredInstallation>
+    fun setNotificationHandler(handler: ((PushNotificationPayload) -> Unit)?)
+    suspend fun unregisterInstallation(): Result<Unit>
 }

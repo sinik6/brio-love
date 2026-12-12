@@ -33,7 +33,7 @@ O botão de notificações deve abrir uma central interna que classifica mensage
 - Interface Compose: `AppOverlay.NOTIFICATION_CENTER`, `NUDGE_INBOX` e `PHOTO_INBOX`; ações de voltar retornam à central e fechar retorna à tela anterior.
 - Botão superior mantém descrição acessível “Notificações”; ícone de pão de forma desenhado como vetor Canvas.
 - O alerta interno resume somente tipo recebido; os detalhes aparecem apenas após entrar na categoria.
-- Contrato local futuro: `RemoteNotificationProvider.registerInstallation(): Result<Unit>` e `deliver(payload): Result<Unit>`; padrão atual não chama provider.
+- Contrato local futuro: provider registra token de instalação, recebe payload tipado e remove o registro; o token é encaminhado ao backend autenticado quando essa integração for ativada. O app atual não instancia provider.
 
 ## 4. Regras de Negócio & Invariantes
 
@@ -88,3 +88,9 @@ O botão de notificações deve abrir uma central interna que classifica mensage
 - **Quando** o aplicativo é compilado
 - **Então** funciona sem credenciais e expõe contratos tipados sem ativar envio remoto
 - **Alvo:** `mobile/composeApp/src/commonMain/kotlin/com/briolove/app/notifications/RemoteNotificationProvider.kt`
+
+### AC-06 — Atualização e visualização da galeria
+- **Dado** que a pessoa abre a central ou uma categoria
+- **Quando** existem mensagens novas no inbox ou uma foto na galeria
+- **Então** o app sincroniza o inbox ao abrir e permite ampliar uma foto sem sair da central
+- **Alvo:** `mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/NotificationCenterScreen.kt`
