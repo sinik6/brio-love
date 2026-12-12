@@ -143,7 +143,10 @@ fun DailyLogScreen(controller: BrioAppController) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                text = controller.today.toString(),
+                text = controller.today.let { d ->
+                    val months = listOf("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
+                    "${d.dayOfMonth} de ${months[d.monthNumber - 1]}"
+                },
                 fontFamily = LocalBrioSerif.current,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,

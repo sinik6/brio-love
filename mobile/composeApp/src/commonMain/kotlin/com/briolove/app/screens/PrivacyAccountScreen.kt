@@ -255,7 +255,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
 
             // Seção funcional extra (privacidade, casal, LGPD)
             Box(modifier = Modifier.height(18.dp))
-            AuraKicker("Privacidade & dados", modifier = Modifier.padding(bottom = 6.dp))
+            AuraKicker("Privacidade & dados", modifier = Modifier.padding(start = 18.dp, bottom = 6.dp))
 
             Column(
                 modifier = Modifier

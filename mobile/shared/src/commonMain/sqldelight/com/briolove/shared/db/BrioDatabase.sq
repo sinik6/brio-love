@@ -112,6 +112,16 @@ CREATE TABLE local_sync_outbox (
   last_error TEXT
 );
 
+-- T11: auditoria local de lotes de importação
+CREATE TABLE import_batches (
+  id TEXT NOT NULL PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  source_format TEXT NOT NULL CHECK (source_format IN ('FLO_JSON','CLUE_JSON','APPLE_HEALTH_CSV','GENERIC_CSV')),
+  imported_at TEXT NOT NULL,
+  cycles_count INTEGER NOT NULL DEFAULT 0,
+  logs_count INTEGER NOT NULL DEFAULT 0
+);
+
 -- Consultas base T1
 insertUser:
 INSERT INTO local_users (id, nome, email, nascimento, perfil, modo_discreto, created_at, updated_at)
@@ -174,3 +184,21 @@ VALUES (?, ?, ?, ?, ?, ?);
 selectPendingSyncMutations:
 SELECT * FROM local_sync_outbox
 ORDER BY client_updated_at ASC;
+
+
+-- T11 importação
+insertImportBatch:
+INSERT INTO import_batches (id, owner_id, source_format, imported_at, cycles_count, logs_count)
+VALUES (?, ?, ?, ?, ?, ?);
+
+countImportBatchesByOwner:
+SELECT COUNT(*) FROM import_batches WHERE owner_id = ?;
+
+selectCycleIdByOwnerAndStart:
+SELECT id FROM local_cycles
+WHERE owner_id = ? AND inicio = ? AND deleted_at IS NULL
+LIMIT 1;
+
+selectDailyLogsByOwnerAndDate:
+SELECT * FROM local_daily_logs
+WHERE owner_id = ? AND data = ? AND deleted_at IS NULL;

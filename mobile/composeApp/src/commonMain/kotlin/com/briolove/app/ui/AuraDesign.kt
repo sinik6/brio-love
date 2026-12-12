@@ -220,7 +220,7 @@ fun AuraRoundIconButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(32.dp)
+            .size(48.dp) // touch target >= 48dp; glyph stays visually compact
             .clip(CircleShape)
             .semantics { contentDescription = desc }
             .clickable(role = Role.Button, onClick = onClick),
@@ -235,9 +235,9 @@ fun AuraRoundIconButton(
 @Composable
 fun AuraTopBar(
     modifier: Modifier = Modifier,
-    left: @Composable () -> Unit = { Spacer(Modifier.size(32.dp)) },
+    left: @Composable () -> Unit = { Spacer(Modifier.size(48.dp)) },
     center: @Composable () -> Unit = { Spacer(Modifier.size(1.dp)) },
-    right: @Composable () -> Unit = { Spacer(Modifier.size(32.dp)) },
+    right: @Composable () -> Unit = { Spacer(Modifier.size(48.dp)) },
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -515,7 +515,7 @@ fun AuraScreenTopBar(
             )
         },
         right = {
-            if (trailing != null) trailing() else Spacer(Modifier.size(32.dp))
+            if (trailing != null) trailing() else Spacer(Modifier.size(48.dp))
         },
     )
 }

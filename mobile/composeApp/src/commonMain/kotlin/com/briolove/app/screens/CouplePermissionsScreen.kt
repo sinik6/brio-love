@@ -194,7 +194,7 @@ fun CouplePermissionsScreen(controller: BrioAppController) {
             AuraKicker("Permissões por categoria", modifier = Modifier.padding(bottom = 8.dp))
             AuraEditorialCard(modifier = Modifier.padding(bottom = 12.dp)) {
                 Text(
-                    text = "Todo compartilhamento nasce desligado. Revogações são silenciosas (CA03).",
+                    text = "Todo compartilhamento nasce desligado. Revogações são silenciosas.",
                     fontFamily = LocalBrioUi.current,
                     fontSize = 11.sp,
                     lineHeight = 16.sp,

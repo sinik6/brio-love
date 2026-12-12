@@ -146,7 +146,7 @@ fun BrioJamLogoSettingsButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(34.dp)
+            .size(48.dp)
             .semantics {
                 contentDescription = "Configurações"
                 role = Role.Button

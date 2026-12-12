@@ -105,7 +105,7 @@ fun IntimacyScreen(controller: BrioAppController) {
                         modifier = Modifier.padding(top = 3.dp),
                     )
                     Text(
-                        text = "Sem rankings, metas ou comparações (CA06).",
+                        text = "Sem rankings, metas ou comparações.",
                         fontFamily = LocalBrioUi.current,
                         fontSize = 10.5.sp,
                         color = Color(0xFFD9D3C7),
@@ -122,7 +122,7 @@ fun IntimacyScreen(controller: BrioAppController) {
                     onValueChange = { dateText = it },
                 )
                 Text(
-                    text = "Dica de teste CA08: 2026-12-14 está na janela fértil padrão.",
+                    text = "Use o formato AAAA-MM-DD. Datas na janela fértil exibem um aviso neutro.",
                     fontFamily = LocalBrioUi.current,
                     fontSize = 10.sp,
                     color = BrioPalette.InkMuted,

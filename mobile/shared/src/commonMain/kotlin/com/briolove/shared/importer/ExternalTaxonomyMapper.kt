@@ -64,7 +64,7 @@ object ExternalTaxonomyMapper {
 
     fun mapSymptom(raw: String): String? = symptomMap[normalize(raw)]
 
-    fun mapFlow(raw: String?): FlowLevel? = when (normalize(raw.orEmpty())) {
+    fun mapFlow(raw: String?): FlowLevel? = when (normalize(raw.orEmpty()).removePrefix("hkcategoryvaluemenstrualflow")) {
         "light", "spotting", "leve" -> FlowLevel.LEVE
         "medium", "moderate", "medio", "médio" -> FlowLevel.MEDIO
         "heavy", "intense", "intenso", "forte" -> FlowLevel.INTENSO

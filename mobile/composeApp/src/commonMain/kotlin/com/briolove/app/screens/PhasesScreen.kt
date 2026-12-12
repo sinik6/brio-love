@@ -299,7 +299,7 @@ private fun PhaseSCurve(
                     fontSize = if (isActive) 32.sp else 14.sp,
                     lineHeight = if (isActive) 33.sp else 18.sp,
                     fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (isActive) BrioPalette.AccentAmber else ink.copy(alpha = if (i == 4) 0.45f else 0.78f),
+                    color = if (isActive) BrioPalette.AccentAmber else ink.copy(alpha = if (i == 4) 0.62f else 0.78f),
                 )
                 if (isActive) {
                     Text(

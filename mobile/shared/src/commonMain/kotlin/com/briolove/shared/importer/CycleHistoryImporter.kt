@@ -4,7 +4,9 @@ import com.briolove.shared.cycle.CycleAndDiaryRepository
 import com.briolove.shared.cycle.DailyLogEntry
 import com.briolove.shared.cycle.DesireLevel
 import com.briolove.shared.cycle.FlowLevel
+import com.briolove.shared.prediction.CyclePredictionResult
 import com.briolove.shared.prediction.CycleRecord
+import kotlin.random.Random
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -57,6 +59,8 @@ data class ImportExecutionResult(
     val importedLogs: Int,
     val importedIntimacy: Int,
     val skippedDates: Int,
+    /** RN5: previsão recalculada após o commit (null se nada foi gravado). */
+    val prediction: CyclePredictionResult? = null,
 )
 
 /**
@@ -91,8 +95,9 @@ object CycleHistoryImporter {
         val format: ImportSourceFormat
 
         if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-            format = ImportSourceFormat.FLO_JSON
+            format = detectJsonFormat(fileName, trimmed)
             parseFloJson(
+                format = format,
                 ownerId = ownerId,
                 trimmed = trimmed,
                 today = today,
@@ -102,8 +107,9 @@ object CycleHistoryImporter {
                 warningsOut = warnings,
             )
         } else if (trimmed.contains(",") && trimmed.lines().size >= 2) {
-            format = ImportSourceFormat.GENERIC_CSV
+            format = detectCsvFormat(trimmed)
             parseGenericCsv(
+                format = format,
                 ownerId = ownerId,
                 trimmed = trimmed,
                 today = today,
@@ -154,59 +160,97 @@ object CycleHistoryImporter {
         nowIso: String,
         onIntimacyImported: (ImportedIntimacyEntry) -> Unit = {},
     ): ImportExecutionResult {
-        var importedCycles = 0
-        var importedLogs = 0
-        var importedIntimacy = 0
-        var skipped = 0
+        val result = repo.runAtomically {
+            var importedCycles = 0
+            var importedLogs = 0
+            var importedIntimacy = 0
+            var skipped = 0
 
-        bundle.cycles.forEach { cycle ->
-            if (policy == ImportMergePolicy.SKIP_EXISTING && cycle.startDate in existingCycleDates) {
-                skipped++
-            } else {
-                val id = deterministicId(ownerId, bundle.sourceFormat.name, "cycle", cycle.startDate)
-                repo.logOrUpdateCycle(
-                    ownerId = ownerId,
-                    cycleId = id,
-                    startDate = cycle.startDate,
-                    endDate = cycle.endDate,
-                    flowLevel = FlowLevel.MEDIO,
-                    referenceDate = referenceDate,
-                    mutationId = "mut-$id",
-                    nowIso = nowIso,
-                )
-                importedCycles++
+            bundle.cycles.forEach { cycle ->
+                if (policy == ImportMergePolicy.SKIP_EXISTING && cycle.startDate in existingCycleDates) {
+                    skipped++
+                } else {
+                    val importId = deterministicId(ownerId, bundle.sourceFormat.name, "cycle", cycle.startDate)
+                    // OVERWRITE reaproveita o id do registro existente para não duplicar a data.
+                    val id = repo.findCycleIdByStart(ownerId, cycle.startDate) ?: importId
+                    repo.logOrUpdateCycle(
+                        ownerId = ownerId,
+                        cycleId = id,
+                        startDate = cycle.startDate,
+                        endDate = cycle.endDate,
+                        flowLevel = FlowLevel.MEDIO,
+                        referenceDate = referenceDate,
+                        mutationId = "mut-$importId",
+                        nowIso = nowIso,
+                    )
+                    importedCycles++
+                }
             }
-        }
 
-        bundle.dailyLogs.forEach { log ->
-            if (policy == ImportMergePolicy.SKIP_EXISTING && log.date in existingLogDates) {
-                skipped++
-            } else {
-                val id = deterministicId(ownerId, bundle.sourceFormat.name, "log", log.date)
-                repo.saveDailyLog(
-                    ownerId = ownerId,
-                    entry = log.copy(id = id),
-                    mutationId = "mut-$id",
-                    nowIso = nowIso,
-                )
-                importedLogs++
+            bundle.dailyLogs.forEach { log ->
+                if (policy == ImportMergePolicy.SKIP_EXISTING && log.date in existingLogDates) {
+                    skipped++
+                } else {
+                    val importId = deterministicId(ownerId, bundle.sourceFormat.name, "log", log.date)
+                    val id = repo.getDailyLog(ownerId, log.date)?.id ?: importId
+                    repo.saveDailyLog(
+                        ownerId = ownerId,
+                        entry = log.copy(id = id),
+                        mutationId = "mut-$importId",
+                        nowIso = nowIso,
+                    )
+                    importedLogs++
+                }
             }
-        }
 
-        bundle.intimacyEvents.forEach { ev ->
-            onIntimacyImported(ev)
-            importedIntimacy++
-        }
+            bundle.intimacyEvents.forEach { ev ->
+                onIntimacyImported(ev)
+                importedIntimacy++
+            }
 
-        return ImportExecutionResult(
-            importedCycles = importedCycles,
-            importedLogs = importedLogs,
-            importedIntimacy = importedIntimacy,
-            skippedDates = skipped,
-        )
+            repo.recordImportBatch(
+                batchId = "batch-${Random.nextLong().toULong().toString(16)}",
+                ownerId = ownerId,
+                sourceFormat = bundle.sourceFormat.name,
+                importedAtIso = nowIso,
+                cyclesCount = importedCycles,
+                logsCount = importedLogs,
+            )
+
+            ImportExecutionResult(
+                importedCycles = importedCycles,
+                importedLogs = importedLogs,
+                importedIntimacy = importedIntimacy,
+                skippedDates = skipped,
+            )
+        }
+        return result.copy(prediction = repo.recalculatePrediction(ownerId, referenceDate))
+    }
+
+    private val recognizedJsonKeys = setOf("cycles", "periods", "point_events", "daily_events", "days", "logs", "data")
+
+    private fun detectJsonFormat(fileName: String, trimmed: String): ImportSourceFormat {
+        val obj = runCatching { json.parseToJsonElement(trimmed) as? JsonObject }.getOrNull()
+            ?: throw IllegalArgumentException("Formato não reconhecido. Selecione um JSON exportado do Flo ou CSV válido.")
+        if (obj.keys.none { it in recognizedJsonKeys }) {
+            throw IllegalArgumentException("Formato não reconhecido. Selecione um JSON exportado do Flo ou CSV válido.")
+        }
+        val isClue = fileName.lowercase().contains("clue") ||
+            (obj["data"] is JsonArray && obj.keys.none { it == "cycles" || it == "point_events" })
+        return if (isClue) ImportSourceFormat.CLUE_JSON else ImportSourceFormat.FLO_JSON
+    }
+
+    private fun detectCsvFormat(trimmed: String): ImportSourceFormat {
+        val header = trimmed.lineSequence().first().lowercase()
+        return if ("startdate" in header || "hkcategoryvaluemenstrualflow" in trimmed.lowercase()) {
+            ImportSourceFormat.APPLE_HEALTH_CSV
+        } else {
+            ImportSourceFormat.GENERIC_CSV
+        }
     }
 
     private fun parseFloJson(
+        format: ImportSourceFormat,
         ownerId: String,
         trimmed: String,
         today: LocalDate,
@@ -244,7 +288,7 @@ object CycleHistoryImporter {
         }
 
         // 2) Eventos diários (`point_events`, `daily_events`, `days`, `logs`)
-        val eventsArr = (obj["point_events"] ?: obj["daily_events"] ?: obj["days"] ?: obj["logs"]) as? JsonArray
+        val eventsArr = (obj["point_events"] ?: obj["daily_events"] ?: obj["days"] ?: obj["logs"] ?: obj["data"]) as? JsonArray
         val periodDaysFromEvents = mutableListOf<Pair<LocalDate, FlowLevel>>()
 
         eventsArr?.forEach { elem ->
@@ -271,7 +315,7 @@ object CycleHistoryImporter {
 
             // Humor e sintomas
             val rawMoods = eObj.stringList("moods") + eObj.stringList("mood")
-            val rawSymptoms = eObj.stringList("symptoms") + eObj.stringList("sensations")
+            val rawSymptoms = eObj.stringList("symptoms") + eObj.stringList("sensations") + eObj.stringList("pain")
             val mappedMoods = rawMoods.mapNotNull { ExternalTaxonomyMapper.mapMood(it) }.distinct()
             val mappedSymptoms = rawSymptoms.mapNotNull { ExternalTaxonomyMapper.mapSymptom(it) }.distinct()
             val desire = ExternalTaxonomyMapper.mapDesire(eObj.str("desire") ?: eObj.str("libido"))
@@ -279,7 +323,7 @@ object CycleHistoryImporter {
 
             if (mappedMoods.isNotEmpty() || mappedSymptoms.isNotEmpty() || desire != null) {
                 logsOut += DailyLogEntry(
-                    id = deterministicId(ownerId, ImportSourceFormat.FLO_JSON.name, "log", date),
+                    id = deterministicId(ownerId, format.name, "log", date),
                     date = date,
                     moods = mappedMoods,
                     moodIntensity = 3,
@@ -304,13 +348,14 @@ object CycleHistoryImporter {
         // Agrupa dias consecutivos de fluxo (<= 2 dias de intervalo) caso não tenham vindo em `cycles`
         if (periodDaysFromEvents.isNotEmpty()) {
             val existingStarts = cyclesOut.map { it.startDate }.toSet()
-            groupConsecutivePeriodDays(ownerId, ImportSourceFormat.FLO_JSON, periodDaysFromEvents)
+            groupConsecutivePeriodDays(ownerId, format, periodDaysFromEvents)
                 .filter { it.startDate !in existingStarts }
                 .forEach { cyclesOut += it }
         }
     }
 
     private fun parseGenericCsv(
+        format: ImportSourceFormat,
         ownerId: String,
         trimmed: String,
         today: LocalDate,
@@ -321,11 +366,11 @@ object CycleHistoryImporter {
     ) {
         val lines = trimmed.lines().filter { it.isNotBlank() }
         val headers = lines.first().split(",").map { it.trim().lowercase() }
-        val dateIdx = headers.indexOfFirst { it == "date" || it == "data" }
+        val dateIdx = headers.indexOfFirst { it == "date" || it == "data" || it == "startdate" }
         if (dateIdx < 0) {
             throw IllegalArgumentException("CSV sem coluna 'date'.")
         }
-        val flowIdx = headers.indexOfFirst { it == "flow" || it == "fluxo" }
+        val flowIdx = headers.indexOfFirst { it == "flow" || it == "fluxo" || it == "value" }
         val moodsIdx = headers.indexOfFirst { it == "moods" || it == "mood" || it == "humor" }
         val symIdx = headers.indexOfFirst { it == "symptoms" || it == "sintomas" }
         val desireIdx = headers.indexOfFirst { it == "desire" || it == "libido" }
@@ -370,7 +415,7 @@ object CycleHistoryImporter {
 
             if (moods.isNotEmpty() || syms.isNotEmpty() || desire != null) {
                 logsOut += DailyLogEntry(
-                    id = deterministicId(ownerId, ImportSourceFormat.GENERIC_CSV.name, "log", date),
+                    id = deterministicId(ownerId, format.name, "log", date),
                     date = date,
                     moods = moods,
                     moodIntensity = 3,
@@ -389,7 +434,7 @@ object CycleHistoryImporter {
         }
 
         if (periodDays.isNotEmpty()) {
-            cyclesOut += groupConsecutivePeriodDays(ownerId, ImportSourceFormat.GENERIC_CSV, periodDays)
+            cyclesOut += groupConsecutivePeriodDays(ownerId, format, periodDays)
         }
     }
 

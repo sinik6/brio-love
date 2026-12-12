@@ -70,6 +70,23 @@ class CycleAndDiaryRepository(
         return recalculatePrediction(ownerId = ownerId, referenceDate = referenceDate)
     }
 
+    /** Executa [block] numa única transação (aninhamentos internos se juntam a ela); rollback total em exceção. */
+    fun <T> runAtomically(block: () -> T): T = db.transactionWithResult { block() }
+
+    fun findCycleIdByStart(ownerId: String, startDate: LocalDate): String? =
+        queries.selectCycleIdByOwnerAndStart(ownerId, startDate.toString()).executeAsOneOrNull()
+
+    fun recordImportBatch(
+        batchId: String,
+        ownerId: String,
+        sourceFormat: String,
+        importedAtIso: String,
+        cyclesCount: Int,
+        logsCount: Int,
+    ) {
+        queries.insertImportBatch(batchId, ownerId, sourceFormat, importedAtIso, cyclesCount.toLong(), logsCount.toLong())
+    }
+
     fun recalculatePrediction(
         ownerId: String,
         referenceDate: LocalDate,

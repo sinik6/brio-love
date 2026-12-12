@@ -1,5 +1,6 @@
 pub mod account;
 pub mod auth_routes;
+pub mod import_history;
 pub mod invites;
 pub mod links;
 pub mod partner;
@@ -186,6 +187,7 @@ pub fn api_router(state: AppState) -> Router {
         .route("/api/v1/links/{id}/pause", patch(links::set_pause_mode))
         .route("/api/v1/links/{id}", delete(links::revoke_link))
         .route("/api/v1/sync/push", post(sync::sync_push))
+        .route("/api/v1/import/history", post(import_history::import_history))
         .route("/api/v1/sync/pull", get(partner::sync_pull))
         .route("/api/v1/partner/summary", get(partner::partner_summary))
         .route("/api/v1/me", get(account::get_me).delete(account::delete_me))

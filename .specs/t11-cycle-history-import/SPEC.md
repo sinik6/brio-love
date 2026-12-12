@@ -1,7 +1,7 @@
 # SPEC: Importação de Histórico de Ciclo (Flo, Clue, Apple Saúde, Maya e CSV/JSON)
 
 - **Slug:** `t11-cycle-history-import`
-- **Status:** Draft (Gate 0 — Aguardando aprovação para iniciar dev)
+- **Status:** PARTIAL (parser local, persistência, endpoint e testes implementados; fluxo de seleção/preview na UI pendente)
 - **Plataformas:** Kotlin Multiplatform (`:shared` + `:composeApp`), Backend Rust (`backend/`) e Preview Web (`backend/web/index.html`)
 
 ---
@@ -33,6 +33,9 @@ Usuárias que migram de outros aplicativos de acompanhamento menstrual — como 
 - `:composeApp`: entrada na tela de Conta/Privacidade e modal/fluxo de importação com seletor de arquivo (`FilePicker`), resumo prévio e feedback;
 - `backend/`: endpoint opcional `POST /api/v1/import/history` para importação em lote autenticada ou uso da fila padrão `POST /api/v1/sync/push` já existente (preferencial: local-first via outbox);
 - `backend/web/index.html`: fluxo interativo de importação via `<input type="file" accept=".json,.csv">` no painel de Ajustes.
+
+### Estado de entrega
+O parser local, persistência atômica, trilha de auditoria local, endpoint autenticado e testes de contrato foram implementados. O endpoint recebe registros normalizados, enquanto o arquivo original permanece no dispositivo. A interface de seleção do arquivo e confirmação não está implementada; até sua entrega, não anunciar importação disponível na tela de Conta. A cobertura atual de formatos limita-se a estruturas JSON reconhecidas pelo detector e CSV suportado pelo parser; ZIP, XML e formatos proprietários não são aceitos diretamente.
 
 ---
 
