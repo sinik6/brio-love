@@ -1,8 +1,8 @@
 # SPEC: Cutucadas e chat visual do casal
 
 - **Slug:** `t16-couple-nudges-chat`
-- **Status:** PARTIAL (experiência local implementada; entrega remota e push pendentes)
-- **Plataformas:** Compose Multiplatform; backend remoto futuro
+- **Status:** PARTIAL (chat remoto, fotos e notificações com app em execução implementados; push garantido em segundo plano pendente)
+- **Plataformas:** Compose Multiplatform, Axum e PostgreSQL
 
 ## 1. Contexto & Objetivo
 
@@ -14,17 +14,18 @@ Dar ao casal uma forma rápida e privada de enviar sinais afetivos sem digitar t
 - Feedback/estado de notificação dentro do app.
 
 ### OUT atual
-- Transporte entre contas/dispositivos e persistência remota de mensagens/imagens.
-- Push remoto. O repositório não tem endpoint de chat, token de dispositivo, provedor FCM/APNs nem fila de notificações.
+- Push garantido em segundo plano. O repositório não possui projeto FCM/APNs, tokens de dispositivo ou credenciais de provedor push.
 
 ## 2. Modelos & Persistência
 
-- `CoupleChatItem`: união de `Nudge(preset, timestamp)` e `Photo(ImageBitmap, timestamp)`; atualmente apenas estado em memória local.
-- Próxima fase remota exige entidade com ID, sender/recipient vinculados, tipo, preset ID ou referência de mídia, timestamps, entrega/leitura e política de retenção.
+- `CoupleChatItem`: `Nudge(id, preset, timestamp)` ou `Photo(id, ImageBitmap, timestamp)`; o cache visual é reconstruído do servidor.
+- `couple_messages`: ID UUID, vínculo, remetente/destinatário, tipo, preset ou foto JPEG, criação e leitura; apagado ao encerrar o vínculo ou a conta.
 
 ## 3. Contratos & Interface
 
-- Sem contrato HTTP nesta fase parcial.
+- `POST /api/v1/couple/messages`: Bearer JWT e ID UUID idempotente; aceita preset permitido ou foto JPEG até 2 MB; somente membros do vínculo ativo e não pausado.
+- `GET /api/v1/couple/messages?after=<RFC3339>`: retorna histórico do vínculo e marca mensagens recebidas como lidas.
+- O cliente sincroniza a cada 15 segundos enquanto o app está executando; mensagens recebidas geram aviso interno e notificação Android local, respeitando Modo Discreto.
 - Tela de cutucadas sem campo de texto livre; cards prontos levam ao chat.
 - Chat permite câmera Android e galeria. As fotos devem continuar privadas ao casal.
 - Push remoto requer token de plataforma e consentimento do destinatário.
@@ -33,12 +34,12 @@ Dar ao casal uma forma rápida e privada de enviar sinais afetivos sem digitar t
 
 - Cutucada usa somente preset selecionado; texto livre não é aceito.
 - Fotos e mensagens não aparecem como dados de saúde nem são compartilhadas por categoria clínica.
-- O app não afirma entrega ao parceiro enquanto não houver transporte remoto.
+- O cliente confirma envio somente após resposta do backend; push quando o app está encerrado não é garantido.
 
 ## 5. Conformidade LGPD & Segurança
 
-- Fotos são dados pessoais; a versão atual não envia nem persiste a imagem fora da memória do app.
-- Transporte futuro deve usar autorização do vínculo ativo, TLS, URLs assinadas e limite de tamanho/tipo.
+- Fotos são dados pessoais; são transmitidas por HTTPS em produção e protegidas por autenticação, vínculo ativo/RLS e limite de tamanho.
+- O encerramento do vínculo apaga mensagens e fotos do servidor.
 - Texto exibido na tela bloqueada deve respeitar Modo Discreto.
 
 ## 6. Edge Cases & Modos de Falha
@@ -53,16 +54,16 @@ Dar ao casal uma forma rápida e privada de enviar sinais afetivos sem digitar t
 - **Dado** a tela dedicada de cutucadas
 - **Quando** a pessoa escolhe um card
 - **Então** o card aparece no chat sem exibir editor de mensagem
-- **Teste alvo:** `mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/CoupleNudgesTest.kt`
+- **Verificação:** compilação Compose Android/Desktop e `:composeApp:desktopTest`.
 
-### AC-02 — Fotos locais
+### AC-02 — Fotos no chat sincronizado
 - **Dado** o chat aberto
 - **Quando** uma foto é capturada ou escolhida
-- **Então** aparece na conversa local e cancelar/erro não cria item
-- **Teste alvo:** `mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/CoupleNudgesTest.kt`
+- **Então** é enviada ao servidor e aparece na conversa dos dois dispositivos; cancelar/erro não cria item
+- **Teste alvo:** `backend/tests/t16_couple_messages_test.rs` (persistência, leitura do parceiro, bloqueio de terceiros e pausa do vínculo).
 
-### AC-03 — Entrega remota
+### AC-03 — Notificação ao receber
 - **Dado** destinatário em outro dispositivo
 - **Quando** uma cutucada for enviada
-- **Então** ela chega no app e gera push conforme consentimento e Modo Discreto
-- **Status:** Pendente de backend, credenciais e configuração do provedor push.
+- **Então** ela aparece no app e gera notificação Android durante a sincronização, respeitando Modo Discreto
+- **Status:** Push confiável com o app encerrado depende de FCM/APNs e credenciais ainda não configuradas.

@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import com.briolove.app.network.BackendApiClient
+import com.briolove.app.ui.imageBitmapDataUri
+import com.briolove.app.ui.decodeImageBitmapDataUri
 import com.briolove.shared.cycle.CalendarDayCell
 import com.briolove.shared.cycle.CalendarDayMarker
 import com.briolove.shared.cycle.CycleAndDiaryRepository
@@ -50,6 +52,10 @@ import com.briolove.shared.suggestions.SuggestionEngine
 import com.briolove.shared.suggestions.SuggestionItem
 import kotlinx.datetime.LocalDate
 import java.util.UUID
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 enum class AppPrimaryTab(val label: String) {
     TODAY("Hoje"),
@@ -84,8 +90,8 @@ sealed interface UiFeedbackBanner {
 
 sealed interface CoupleChatItem {
     val timestamp: String
-    data class Nudge(val preset: String, override val timestamp: String) : CoupleChatItem
-    data class Photo(val image: ImageBitmap, override val timestamp: String) : CoupleChatItem
+    data class Nudge(val id: String, val preset: String, val presetId: String, override val timestamp: String, val incoming: Boolean = false) : CoupleChatItem
+    data class Photo(val id: String, val image: ImageBitmap, override val timestamp: String, val incoming: Boolean = false) : CoupleChatItem
 }
 
 /**
@@ -216,6 +222,8 @@ class BrioAppController(
 
     val sentNudges = mutableStateListOf<Pair<String, String>>()
     val coupleChat = mutableStateListOf<CoupleChatItem>()
+    private var lastCoupleInboxCursor: String? = null
+    var inAppNotification by mutableStateOf<String?>(null)
 
     // ==========================================================================
     // T14 — Diálogo silencioso de rituais do casal (autoria + cancelamento + limite)
@@ -282,22 +290,87 @@ class BrioAppController(
         return true
     }
 
-    fun sendPartnerNudge(message: String) {
+    suspend fun sendPartnerNudge(message: String, presetId: String) {
         val clean = message.trim()
         if (clean.isEmpty()) return
+        val token = jwtToken ?: run { banner = UiFeedbackBanner.Error("Entre na sua conta para enviar o cutuco."); return }
+        val messageId = UUID.randomUUID().toString()
+        val result = api.sendCoupleNudge(token, messageId, presetId)
+        if (!result.ok) { banner = UiFeedbackBanner.Error("Não foi possível enviar. Verifique o vínculo e tente novamente."); return }
         val discreet = if (discreetNotificationsEnabled) {
             "Você recebeu um sinal carinhoso"
         } else {
             clean
         }
         sentNudges.add(0, clean to discreet)
-        coupleChat.add(0, CoupleChatItem.Nudge(clean, today.toString()))
+        coupleChat.add(0, CoupleChatItem.Nudge(messageId, clean, presetId, today.toString()))
         banner = UiFeedbackBanner.Success("Cutucada enviada com carinho")
+        activeOverlay = AppOverlay.COUPLE_CHAT
     }
 
-    fun sendPartnerPhoto(photo: ImageBitmap) {
-        coupleChat.add(0, CoupleChatItem.Photo(photo, today.toString()))
+    suspend fun sendPartnerPhoto(photo: ImageBitmap) {
+        val token = jwtToken ?: run { banner = UiFeedbackBanner.Error("Entre na sua conta para enviar fotos."); return }
+        val dataUri = imageBitmapDataUri(photo) ?: run { banner = UiFeedbackBanner.Error("Não foi possível preparar esta foto."); return }
+        val messageId = UUID.randomUUID().toString()
+        val result = api.sendCouplePhoto(token, messageId, dataUri)
+        if (!result.ok) { banner = UiFeedbackBanner.Error("Não foi possível enviar a foto. Tente uma imagem menor."); return }
+        coupleChat.add(0, CoupleChatItem.Photo(messageId, photo, today.toString()))
         banner = UiFeedbackBanner.Success("Foto enviada")
+    }
+
+    suspend fun pollCoupleInbox(notify: (String) -> Unit) {
+        val token = jwtToken ?: return
+        val response = api.coupleInbox(token, lastCoupleInboxCursor)
+        if (!response.ok) return
+        runCatching {
+            val messages = Json.parseToJsonElement(response.body).jsonObject["messages"]?.jsonArray.orEmpty()
+            messages.forEach { element ->
+                val message = element.jsonObject
+                val kind = message["kind"]?.jsonPrimitive?.content ?: return@forEach
+                val messageId = message["id"]?.jsonPrimitive?.content ?: return@forEach
+                val sender = message["sender_id"]?.jsonPrimitive?.content ?: return@forEach
+                val created = message["created_at"]?.jsonPrimitive?.content ?: today.toString()
+                val unread = message["unread"]?.jsonPrimitive?.content == "true"
+                when (kind) {
+                    "nudge" -> {
+                        val id = message["preset_id"]?.jsonPrimitive?.content ?: return@forEach
+                        val copy = nudgeCopy(id) ?: return@forEach
+                        if (coupleChat.none { it is CoupleChatItem.Nudge && it.id == messageId }) {
+                            coupleChat.add(0, CoupleChatItem.Nudge(messageId, copy, id, created, sender != userId))
+                            if (sender != userId && unread) {
+                                val notice = if (discreetNotificationsEnabled) "Você recebeu um cutuco carinhoso 💌" else copy
+                                inAppNotification = notice
+                                notify(notice)
+                            }
+                        }
+                    }
+                    "photo" -> {
+                        val data = message["photo_data"]?.jsonPrimitive?.content ?: return@forEach
+                        val image = decodeImageBitmapDataUri(data) ?: return@forEach
+                        if (coupleChat.none { it is CoupleChatItem.Photo && it.id == messageId }) {
+                            coupleChat.add(0, CoupleChatItem.Photo(messageId, image, created, sender != userId))
+                            if (sender != userId && unread) {
+                                inAppNotification = "Você recebeu uma foto no chat do casal"
+                                notify(if (discreetNotificationsEnabled) "Uma foto chegou no chat do casal" else "Você recebeu uma foto no chat do casal")
+                            }
+                        }
+                    }
+                }
+                lastCoupleInboxCursor = created
+            }
+        }
+    }
+
+    private fun nudgeCopy(id: String): String? = when (id) {
+        "chamego" -> "Hoje eu aceito abraço demorado"
+        "convite" -> "Que tal nosso cantinho favorito?"
+        "saudade" -> "Meu dia fica melhor quando você chega"
+        "pausa" -> "Dez minutinhos só nossos?"
+        "beijo" -> "Tem um beijo seu esperando por mim"
+        "calma" -> "Quero carinho e calma, sem pressa"
+        "surpresa" -> "Surpreende a gente com um plano fofo"
+        "sinal" -> "Passei aqui pra dizer que pensei em você"
+        else -> null
     }
 
     val prediction: CyclePredictionResult by derivedStateOf {
@@ -848,6 +921,10 @@ class BrioAppController(
         activeLinkId = UUID.randomUUID().toString()
         sharePermissions.clear()
         sharePermissions.putAll(ShareCategory.defaultPermissions())
+        coupleChat.clear()
+        sentNudges.clear()
+        lastCoupleInboxCursor = null
+        inAppNotification = null
         isLinkPaused = false
         banner = UiFeedbackBanner.Success("Vínculo ativo. Todas as 6 permissões iniciam desligadas (CA02).")
     }
@@ -927,6 +1004,10 @@ class BrioAppController(
         intimacyParticipants.clear()
         labResults.clear()
         suggestionFeedbackScores.clear()
+        coupleChat.clear()
+        sentNudges.clear()
+        lastCoupleInboxCursor = null
+        inAppNotification = null
         sharePermissions.clear()
         sharePermissions.putAll(ShareCategory.defaultPermissions())
         activeLinkId = null

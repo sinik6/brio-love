@@ -1,5 +1,6 @@
 pub mod account;
 pub mod auth_routes;
+pub mod couple_messages;
 pub mod import_history;
 pub mod invites;
 pub mod links;
@@ -8,7 +9,7 @@ pub mod sync;
 
 use axum::{
     Json, Router,
-    extract::State,
+    extract::{DefaultBodyLimit, State},
     http::StatusCode,
     response::{Html, IntoResponse},
     routing::{delete, get, patch, post, put},
@@ -188,9 +189,11 @@ pub fn api_router(state: AppState) -> Router {
         .route("/api/v1/links/{id}", delete(links::revoke_link))
         .route("/api/v1/sync/push", post(sync::sync_push))
         .route("/api/v1/import/history", post(import_history::import_history))
+        .route("/api/v1/couple/messages", post(couple_messages::send_message).get(couple_messages::inbox))
         .route("/api/v1/sync/pull", get(partner::sync_pull))
         .route("/api/v1/partner/summary", get(partner::partner_summary))
         .route("/api/v1/me", get(account::get_me).delete(account::delete_me))
         .route("/api/v1/me/export", get(account::export_me))
+        .layer(DefaultBodyLimit::max(3 * 1024 * 1024))
         .with_state(state)
 }

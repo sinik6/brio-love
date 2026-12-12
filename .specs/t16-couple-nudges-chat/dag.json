@@ -9,18 +9,27 @@
       "id": "T16_LOCAL_UI",
       "agent": "02-frontend-dev",
       "phase": "build",
-      "summary": "Construir a tela de presets, chat visual e captura/seleção local de fotos.",
+      "summary": "Construir a tela de presets, histórico sincronizado, câmera/galeria e avisos locais.",
       "depends_on": [],
-      "owned_files": ["mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CoupleConnectionScreen.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/ImagePicker.kt", "mobile/composeApp/src/androidMain/kotlin/com/briolove/app/ui/ImagePicker.android.kt", "mobile/composeApp/src/desktopMain/kotlin/com/briolove/app/ui/ImagePicker.desktop.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/TodayScreen.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/BrioComposeApp.kt"],
+      "owned_files": ["mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CoupleConnectionScreen.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/network/BackendApiClient.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/network/BackendUrl.desktop.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/ImagePicker.kt", "mobile/composeApp/src/androidMain/kotlin/com/briolove/app/ui/ImagePicker.android.kt", "mobile/composeApp/src/androidMain/kotlin/com/briolove/app/network/BackendUrl.android.kt", "mobile/composeApp/src/androidMain/AndroidManifest.xml", "mobile/composeApp/src/desktopMain/kotlin/com/briolove/app/ui/ImagePicker.desktop.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/TodayScreen.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/BrioComposeApp.kt", "mobile/composeApp/build.gradle.kts"],
       "acceptance_refs": ["AC-01", "AC-02"]
     },
     {
-      "id": "T16_REMOTE_PUSH",
+      "id": "T16_CHAT_API",
       "agent": "03-backend-dev",
       "phase": "build",
-      "summary": "Adicionar transporte remoto privado para mensagens/mídia e push via provedor configurado.",
+      "summary": "Adicionar persistência PostgreSQL, autorização do vínculo, caixa de entrada e exclusão por revogação.",
       "depends_on": ["T16_LOCAL_UI"],
-      "owned_files": ["backend/src/routes/mod.rs", "backend/src/routes/notifications.rs", "backend/migrations/0003_couple_messages.sql"],
+      "owned_files": ["backend/src/routes/mod.rs", "backend/src/routes/couple_messages.rs", "backend/src/routes/links.rs", "backend/src/state.rs", "backend/src/rate_limit.rs", "backend/Cargo.toml", "backend/migrations/0003_couple_messages.sql", "backend/migrations/0004_restrict_couple_messages_to_active_link.sql", "backend/migrations/0005_couple_message_delete.sql", "backend/migrations/0006_pause_couple_messages.sql", "backend/tests/t16_couple_messages_test.rs", "infra/Caddyfile"],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03"]
+    },
+    {
+      "id": "T16_BACKGROUND_PUSH",
+      "agent": "06-devops-vps-git",
+      "phase": "deploy",
+      "summary": "Configurar entrega FCM/APNs em segundo plano após provisionar projeto, credenciais e tokens de instalação.",
+      "depends_on": ["T16_CHAT_API"],
+      "owned_files": [],
       "acceptance_refs": ["AC-03"]
     }
   ]

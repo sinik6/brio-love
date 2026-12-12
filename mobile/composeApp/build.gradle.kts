@@ -59,12 +59,14 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0-beta"
+        buildConfigField("String", "BRIO_API_URL", "\"${providers.gradleProperty("brioApiUrl").orElse("http://10.0.2.2:8090").get()}\"")
     }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

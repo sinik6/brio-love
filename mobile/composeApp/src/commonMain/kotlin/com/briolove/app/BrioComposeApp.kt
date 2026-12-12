@@ -12,19 +12,31 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.screens.CalendarScreen
 import com.briolove.app.screens.CouplePermissionsScreen
 import com.briolove.app.screens.CoupleConnectionScreen
@@ -46,6 +58,8 @@ import com.briolove.app.theme.phaseColorSchemeFor
 import com.briolove.shared.cycle.CalendarDayMarker
 import com.briolove.shared.prediction.CyclePhase
 import com.briolove.app.ui.AuraBottomNav
+import com.briolove.app.ui.rememberCoupleNotifier
+import kotlinx.coroutines.delay
 
 /** Curva spring estilo iOS (sem overshooting exagerado, resposta tátil fluida). */
 private fun iosSlideTransition(forward: Boolean): ContentTransform {
@@ -64,6 +78,22 @@ private fun iosSlideTransition(forward: Boolean): ContentTransform {
 
 @Composable
 fun BrioComposeApp(controller: BrioAppController) {
+    val coupleNotifier = rememberCoupleNotifier()
+    LaunchedEffect(controller.jwtToken) {
+        if (controller.jwtToken != null) {
+            while (true) {
+                controller.pollCoupleInbox(coupleNotifier)
+                delay(15_000)
+            }
+        }
+    }
+    LaunchedEffect(controller.inAppNotification) {
+        val current = controller.inAppNotification
+        if (current != null) {
+            delay(5_000)
+            if (controller.inAppNotification == current) controller.inAppNotification = null
+        }
+    }
     val selectedWeekCell = controller.currentWeekCells.firstOrNull { it.date == controller.activeTodayDate }
     val isFertileDay = selectedWeekCell != null &&
         CalendarDayMarker.FERTILE_WINDOW in selectedWeekCell.markers &&
@@ -177,6 +207,25 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                         AppOverlay.PARTNER_NUDGES, AppOverlay.COUPLE_CHAT -> CoupleConnectionScreen(controller)
                     }
                 }
+            }
+        }
+        val notice = controller.inAppNotification
+        if (notice != null && overlay == null) {
+            Row(
+                Modifier.align(Alignment.TopCenter)
+                    .padding(top = 12.dp, start = 16.dp, end = 16.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(BrioPalette.StudioPanel)
+                    .clickable {
+                        controller.inAppNotification = null
+                        controller.activeOverlay = AppOverlay.COUPLE_CHAT
+                    }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("♡", fontSize = 20.sp, color = BrioPalette.NightCoral, modifier = Modifier.padding(end = 12.dp))
+                Text(notice, fontFamily = LocalBrioUi.current, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = BrioPalette.StudioText)
             }
         }
     }

@@ -4,11 +4,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,39 +29,46 @@ import com.briolove.app.theme.LocalBrioSerif
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.ui.rememberCameraCapture
 import com.briolove.app.ui.rememberImagePicker
+import kotlinx.coroutines.launch
 
-private data class NudgeCard(val title: String, val phrase: String, val glyph: String)
+private data class NudgeCard(val id: String, val title: String, val phrase: String, val glyph: String)
 
 private val nudgeCards = listOf(
-    NudgeCard("Modo chamego", "Hoje eu aceito abraço demorado", "♡"),
-    NudgeCard("Convite secreto", "Que tal nosso cantinho favorito?", "✦"),
-    NudgeCard("Saudade boa", "Meu dia fica melhor quando você chega", "☼"),
-    NudgeCard("Pausa a dois", "Dez minutinhos só nossos?", "⌁"),
-    NudgeCard("Beijo pendente", "Tem um beijo seu esperando por mim", "♥"),
-    NudgeCard("Hoje no meu ritmo", "Quero carinho e calma, sem pressa", "☾"),
-    NudgeCard("Você escolhe", "Surpreende a gente com um plano fofo", "✿"),
-    NudgeCard("Só um sinal", "Passei aqui pra dizer que pensei em você", "♡"),
+    NudgeCard("chamego", "Modo chamego", "Hoje eu aceito abraço demorado", "♡"),
+    NudgeCard("convite", "Convite secreto", "Que tal nosso cantinho favorito?", "✦"),
+    NudgeCard("saudade", "Saudade boa", "Meu dia fica melhor quando você chega", "☼"),
+    NudgeCard("pausa", "Pausa a dois", "Dez minutinhos só nossos?", "⌁"),
+    NudgeCard("beijo", "Beijo pendente", "Tem um beijo seu esperando por mim", "♥"),
+    NudgeCard("calma", "Hoje no meu ritmo", "Quero carinho e calma, sem pressa", "☾"),
+    NudgeCard("surpresa", "Você escolhe", "Surpreende a gente com um plano fofo", "✿"),
+    NudgeCard("sinal", "Só um sinal", "Passei aqui pra dizer que pensei em você", "♡"),
 )
 
 @Composable
 fun CoupleConnectionScreen(controller: BrioAppController) {
     val isChat = controller.activeOverlay == AppOverlay.COUPLE_CHAT
-    val pickPhoto = rememberImagePicker { it?.let(controller::sendPartnerPhoto) }
-    val capturePhoto = rememberCameraCapture { it?.let(controller::sendPartnerPhoto) }
+    val scope = rememberCoroutineScope()
+    val pickPhoto = rememberImagePicker { image -> image?.let { scope.launch { controller.sendPartnerPhoto(it) } } }
+    val capturePhoto = rememberCameraCapture { image -> image?.let { scope.launch { controller.sendPartnerPhoto(it) } } }
 
     Dialog(
         onDismissRequest = { controller.activeOverlay = null },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Column(
-            Modifier.fillMaxSize().background(BrioPalette.BgIvory).padding(horizontal = 20.dp),
+            Modifier.fillMaxSize().background(BrioPalette.BgIvory).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 20.dp),
         ) {
             Row(
                 Modifier.fillMaxWidth().height(64.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("‹", fontSize = 32.sp, color = BrioPalette.InkDark,
-                    modifier = Modifier.clickable { controller.activeOverlay = if (isChat) AppOverlay.PARTNER_NUDGES else null }.padding(end = 18.dp))
+                Box(
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .clickable { controller.activeOverlay = if (isChat) AppOverlay.PARTNER_NUDGES else null },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("‹", fontSize = 32.sp, color = BrioPalette.InkDark)
+                }
                 Column(Modifier.weight(1f)) {
                     Text(if (isChat) "Nosso cantinho" else "Um carinho de longe", fontFamily = LocalBrioSerif.current, fontSize = 21.sp, color = BrioPalette.InkDark)
                     Text(if (isChat) "Fotos e cutucadas" else "Escolha um sinal que combina com hoje", fontFamily = LocalBrioUi.current, fontSize = 11.sp, color = BrioPalette.InkMuted)
@@ -81,7 +91,7 @@ fun CoupleConnectionScreen(controller: BrioAppController) {
                     items(nudgeCards) { card ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(BrioPalette.SurfaceCard)
-                                .clickable { controller.sendPartnerNudge(card.phrase) }.padding(15.dp),
+                                .clickable { scope.launch { controller.sendPartnerNudge(card.phrase, card.id) } }.padding(15.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xFFFBE8ED)), contentAlignment = Alignment.Center) {

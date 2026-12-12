@@ -10,6 +10,7 @@ pub struct AppState {
     pub jwt_secret: String,
     pub auth_limiter: SlidingWindowLimiter,
     pub invite_limiter: SlidingWindowLimiter,
+    pub couple_message_limiter: SlidingWindowLimiter,
 }
 
 impl AppState {
@@ -20,6 +21,7 @@ impl AppState {
             jwt_secret,
             auth_limiter: SlidingWindowLimiter::new(5, fifteen_min),
             invite_limiter: SlidingWindowLimiter::new(5, fifteen_min),
+            couple_message_limiter: SlidingWindowLimiter::new(30, Duration::from_secs(60)),
         }
     }
 

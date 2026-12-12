@@ -162,6 +162,14 @@ pub async fn revoke_link(
         Ok(tx) => tx,
         Err(_) => return StatusCode::INTERNAL_SERVER_ERROR,
     };
+    if sqlx::query("SELECT set_config('app.current_user_id', $1, true)")
+        .bind(user_id.to_string())
+        .execute(&mut *tx)
+        .await
+        .is_err()
+    {
+        return StatusCode::INTERNAL_SERVER_ERROR;
+    }
 
     let updated = sqlx::query(
         "UPDATE public.couple_links SET status = 'revoked', deleted_at = now(), updated_at = now() WHERE id = $1 AND (owner_id = $2 OR partner_id = $2) AND deleted_at IS NULL",
@@ -173,6 +181,14 @@ pub async fn revoke_link(
 
     match updated {
         Ok(res) if res.rows_affected() > 0 => {
+            if sqlx::query("DELETE FROM public.couple_messages WHERE link_id = $1")
+                .bind(link_id)
+                .execute(&mut *tx)
+                .await
+                .is_err()
+            {
+                return StatusCode::INTERNAL_SERVER_ERROR;
+            }
             if tx.commit().await.is_ok() {
                 StatusCode::NO_CONTENT
             } else {

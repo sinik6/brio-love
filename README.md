@@ -264,6 +264,12 @@ Verificação rápida:
 curl -sSf http://127.0.0.1:8090/health
 ```
 
+O Android Emulator usa `http://10.0.2.2:8090` por padrão para acessar o backend do host. Para apontar um build a um backend remoto, informe uma URL HTTPS alcançável pelos dois dispositivos:
+```bash
+./mobile/gradlew -p mobile -PbrioApiUrl=https://api.seu-dominio.example :composeApp:assembleRelease
+```
+Cutucadas e fotos são sincronizadas pela API enquanto o app está ativo. Push garantido com o app encerrado depende de configurar FCM/APNs para o projeto.
+
 ### Executar testes e gates SDD
 ```bash
 # Testes do backend Rust (domínio + rotas)

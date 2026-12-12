@@ -17,12 +17,14 @@ data class ApiResult(
     val body: String,
 )
 
+expect val defaultBrioBackendUrl: String
+
 /**
  * Cliente HTTP leve compatível com Android e Desktop JVM sem dependências pesadas.
  * Em falha de rede, retorna ok=false sem lançar exceção não tratada para preservar operação offline-first (Constituição 5).
  */
 class BackendApiClient(
-    private val baseUrl: String = "http://127.0.0.1:8090",
+    private val baseUrl: String = defaultBrioBackendUrl,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -80,6 +82,19 @@ class BackendApiClient(
     suspend fun pushMutationJson(token: String, rawJsonBody: String): ApiResult =
         request("POST", "/api/v1/sync/push", rawJsonBody, token)
 
+    suspend fun sendCoupleNudge(token: String, messageId: String, presetId: String): ApiResult =
+        request("POST", "/api/v1/couple/messages", buildJsonObject {
+            put("id", messageId); put("kind", "nudge"); put("preset_id", presetId)
+        }.toString(), token)
+
+    suspend fun sendCouplePhoto(token: String, messageId: String, dataUri: String): ApiResult =
+        request("POST", "/api/v1/couple/messages", buildJsonObject {
+            put("id", messageId); put("kind", "photo"); put("photo_data", dataUri)
+        }.toString(), token)
+
+    suspend fun coupleInbox(token: String, after: String?): ApiResult =
+        request("GET", "/api/v1/couple/messages" + (after?.let { "?after=$it" } ?: ""), null, token)
+
     suspend fun exportData(token: String, format: String): ApiResult =
         request("GET", "/api/v1/me/export?format=$format", null, token)
 
@@ -101,7 +116,7 @@ class BackendApiClient(
             val conn = (URI.create("$baseUrl$path").toURL().openConnection() as HttpURLConnection).apply {
                 requestMethod = method
                 connectTimeout = 2500
-                readTimeout = 3500
+                readTimeout = 15_000
                 setRequestProperty("Accept", "application/json")
                 if (bearerToken != null) {
                     setRequestProperty("Authorization", "Bearer $bearerToken")
