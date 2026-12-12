@@ -316,6 +316,31 @@ fun AuraBellStrokeIcon(size: Dp = 18.dp, tint: Color = BrioPalette.InkDark) {
     }
 }
 
+/** Ícone vetorial de pão de forma, mantendo o traço leve dos controles Aura. */
+@Composable
+fun AuraBreadStrokeIcon(size: Dp = 20.dp, tint: Color = BrioPalette.InkDark) {
+    Canvas(modifier = Modifier.size(size)) {
+        val s = this.size.width / 24f
+        val stroke = drawStroke(1.7f)
+        val loaf = Path().apply {
+            moveTo(4f * s, 20f * s)
+            lineTo(4f * s, 10f * s)
+            cubicTo(4f * s, 6f * s, 7f * s, 3f * s, 12f * s, 3f * s)
+            cubicTo(17f * s, 3f * s, 20f * s, 6f * s, 20f * s, 10f * s)
+            lineTo(20f * s, 20f * s)
+            quadraticTo(20f * s, 21f * s, 19f * s, 21f * s)
+            lineTo(5f * s, 21f * s)
+            quadraticTo(4f * s, 21f * s, 4f * s, 20f * s)
+            close()
+        }
+        drawPath(loaf, tint, style = stroke)
+        drawLine(tint, Offset(4f * s, 12f * s), Offset(20f * s, 12f * s), stroke.width)
+        drawLine(tint, Offset(8f * s, 15f * s), Offset(8f * s, 18f * s), stroke.width * 0.8f, StrokeCap.Round)
+        drawLine(tint, Offset(12f * s, 15f * s), Offset(12f * s, 18f * s), stroke.width * 0.8f, StrokeCap.Round)
+        drawLine(tint, Offset(16f * s, 15f * s), Offset(16f * s, 18f * s), stroke.width * 0.8f, StrokeCap.Round)
+    }
+}
+
 @Composable
 fun AuraSparkleIcon(size: Dp = 17.dp, tint: Color = BrioPalette.AccentAmber) {
     Canvas(modifier = Modifier.size(size)) {

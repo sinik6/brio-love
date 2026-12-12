@@ -12,6 +12,3 @@ expect fun rememberCameraCapture(onCaptured: (ImageBitmap?) -> Unit): () -> Unit
 expect fun imageBitmapDataUri(image: ImageBitmap): String?
 
 expect fun decodeImageBitmapDataUri(dataUri: String): ImageBitmap?
-
-@Composable
-expect fun rememberCoupleNotifier(): (String) -> Unit

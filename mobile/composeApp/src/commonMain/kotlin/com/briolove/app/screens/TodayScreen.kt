@@ -201,7 +201,7 @@ fun TodayScreen(controller: BrioAppController) {
             monthLabel = monthLabel,
             onMenuClick = { controller.activeTab = AppPrimaryTab.COUPLE },
             onCalendarClick = { controller.activeTab = AppPrimaryTab.CALENDAR },
-            onNotificationsClick = { controller.activeOverlay = AppOverlay.PARTNER_NUDGES },
+            onNotificationsClick = { controller.activeOverlay = AppOverlay.NOTIFICATION_CENTER },
         )
 
         Column(

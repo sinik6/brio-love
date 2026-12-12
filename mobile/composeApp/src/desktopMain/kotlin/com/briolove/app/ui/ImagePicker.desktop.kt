@@ -54,6 +54,3 @@ actual fun decodeImageBitmapDataUri(dataUri: String): ImageBitmap? = runCatching
     val bytes = java.util.Base64.getDecoder().decode(dataUri.substringAfter(','))
     SkiaImage.makeFromEncoded(bytes).toComposeImageBitmap()
 }.getOrNull()
-
-@Composable
-actual fun rememberCoupleNotifier(): (String) -> Unit = { }

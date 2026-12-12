@@ -44,6 +44,7 @@ import com.briolove.app.screens.DailyLogScreen
 import com.briolove.app.screens.HormonesAndReportScreen
 import com.briolove.app.screens.IntimacyScreen
 import com.briolove.app.screens.OnboardingScreen
+import com.briolove.app.screens.NotificationCenterScreen
 import com.briolove.app.screens.PhasesScreen
 import com.briolove.app.screens.PrivacyAccountScreen
 import com.briolove.app.screens.TodayScreen
@@ -58,7 +59,6 @@ import com.briolove.app.theme.phaseColorSchemeFor
 import com.briolove.shared.cycle.CalendarDayMarker
 import com.briolove.shared.prediction.CyclePhase
 import com.briolove.app.ui.AuraBottomNav
-import com.briolove.app.ui.rememberCoupleNotifier
 import kotlinx.coroutines.delay
 
 /** Curva spring estilo iOS (sem overshooting exagerado, resposta tátil fluida). */
@@ -78,11 +78,10 @@ private fun iosSlideTransition(forward: Boolean): ContentTransform {
 
 @Composable
 fun BrioComposeApp(controller: BrioAppController) {
-    val coupleNotifier = rememberCoupleNotifier()
     LaunchedEffect(controller.jwtToken) {
         if (controller.jwtToken != null) {
             while (true) {
-                controller.pollCoupleInbox(coupleNotifier)
+                controller.pollCoupleInbox()
                 delay(15_000)
             }
         }
@@ -205,6 +204,7 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                         AppOverlay.DAILY_LOG -> DailyLogScreen(controller)
                         AppOverlay.HORMONES_REPORT -> HormonesAndReportScreen(controller)
                         AppOverlay.PARTNER_NUDGES, AppOverlay.COUPLE_CHAT -> CoupleConnectionScreen(controller)
+                        AppOverlay.NOTIFICATION_CENTER, AppOverlay.NUDGE_INBOX, AppOverlay.PHOTO_INBOX -> NotificationCenterScreen(controller)
                     }
                 }
             }
@@ -219,7 +219,7 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                     .background(BrioPalette.StudioPanel)
                     .clickable {
                         controller.inAppNotification = null
-                        controller.activeOverlay = AppOverlay.COUPLE_CHAT
+                        controller.activeOverlay = AppOverlay.NOTIFICATION_CENTER
                     }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,

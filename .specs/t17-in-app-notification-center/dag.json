@@ -1,0 +1,39 @@
+{
+  "slug": "t17-in-app-notification-center",
+  "title": "Central interna de notificações do casal",
+  "stack": ["frontend", "docs"],
+  "spec_path": ".specs/t17-in-app-notification-center/SPEC.md",
+  "test_commands": ["./mobile/gradlew -p mobile :composeApp:compileKotlinDesktop :composeApp:compileDebugKotlinAndroid --no-daemon"],
+  "tasks": [
+    {
+      "id": "T17_CENTER_UI",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar central e submenus de notificações internas com ícone de pão de forma.",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/NotificationCenterScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CoupleConnectionScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/AuraHomeComponents.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/TodayScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/BrioComposeApp.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04"]
+    },
+    {
+      "id": "T17_PUSH_SEAM",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Adicionar interfaces tipadas para futura entrega FCM/APNs sem ativar dependências nem credenciais.",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/notifications/RemoteNotificationProvider.kt",
+        "mobile/composeApp/src/androidMain/kotlin/com/briolove/app/ui/ImagePicker.android.kt",
+        "mobile/composeApp/src/desktopMain/kotlin/com/briolove/app/ui/ImagePicker.desktop.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/ImagePicker.kt"
+      ],
+      "acceptance_refs": ["AC-04", "AC-05"]
+    }
+  ]
+}

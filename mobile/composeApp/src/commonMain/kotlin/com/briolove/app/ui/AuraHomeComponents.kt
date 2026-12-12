@@ -101,7 +101,7 @@ fun AuraHomeTopBar(
                 }
                 AuraRoundIconButton(desc = "Notificações", onClick = onNotificationsClick) {
                     Box(modifier = Modifier.size(18.dp)) {
-                        AuraBellStrokeIcon(size = 18.dp)
+                        AuraBreadStrokeIcon(size = 20.dp)
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)

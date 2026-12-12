@@ -73,6 +73,9 @@ enum class AppOverlay {
     HORMONES_REPORT,
     PARTNER_NUDGES,
     COUPLE_CHAT,
+    NOTIFICATION_CENTER,
+    NUDGE_INBOX,
+    PHOTO_INBOX,
 }
 
 enum class MoreDestination(val title: String) {
@@ -318,7 +321,7 @@ class BrioAppController(
         banner = UiFeedbackBanner.Success("Foto enviada")
     }
 
-    suspend fun pollCoupleInbox(notify: (String) -> Unit) {
+    suspend fun pollCoupleInbox() {
         val token = jwtToken ?: return
         val response = api.coupleInbox(token, lastCoupleInboxCursor)
         if (!response.ok) return
@@ -338,9 +341,8 @@ class BrioAppController(
                         if (coupleChat.none { it is CoupleChatItem.Nudge && it.id == messageId }) {
                             coupleChat.add(0, CoupleChatItem.Nudge(messageId, copy, id, created, sender != userId))
                             if (sender != userId && unread) {
-                                val notice = if (discreetNotificationsEnabled) "Você recebeu um cutuco carinhoso 💌" else copy
+                                val notice = "Você recebeu uma cutucada carinhosa"
                                 inAppNotification = notice
-                                notify(notice)
                             }
                         }
                     }
@@ -351,7 +353,6 @@ class BrioAppController(
                             coupleChat.add(0, CoupleChatItem.Photo(messageId, image, created, sender != userId))
                             if (sender != userId && unread) {
                                 inAppNotification = "Você recebeu uma foto no chat do casal"
-                                notify(if (discreetNotificationsEnabled) "Uma foto chegou no chat do casal" else "Você recebeu uma foto no chat do casal")
                             }
                         }
                     }
