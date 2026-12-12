@@ -23,3 +23,11 @@ actual fun rememberImagePicker(onPicked: (ImageBitmap?) -> Unit): () -> Unit {
     }
     return { launcher.launch("image/*") }
 }
+
+@Composable
+actual fun rememberCameraCapture(onCaptured: (ImageBitmap?) -> Unit): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        onCaptured(bitmap?.asImageBitmap())
+    }
+    return { launcher.launch(null) }
+}

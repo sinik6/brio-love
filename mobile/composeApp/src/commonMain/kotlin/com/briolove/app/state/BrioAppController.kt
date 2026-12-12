@@ -65,6 +65,8 @@ enum class AppOverlay {
     INTIMACY,
     DAILY_LOG,
     HORMONES_REPORT,
+    PARTNER_NUDGES,
+    COUPLE_CHAT,
 }
 
 enum class MoreDestination(val title: String) {
@@ -78,6 +80,12 @@ sealed interface UiFeedbackBanner {
     data class Loading(val label: String) : UiFeedbackBanner
     data class Success(val message: String) : UiFeedbackBanner
     data class Error(val message: String) : UiFeedbackBanner
+}
+
+sealed interface CoupleChatItem {
+    val timestamp: String
+    data class Nudge(val preset: String, override val timestamp: String) : CoupleChatItem
+    data class Photo(val image: ImageBitmap, override val timestamp: String) : CoupleChatItem
 }
 
 /**
@@ -112,7 +120,15 @@ class BrioAppController(
     var mossPhasesEnabled by mutableStateOf(false)
     /** Meta do perfil — Artboard 06: "cycle" | "conceive" | "pregnancy". */
     var goalMode by mutableStateOf("cycle")
-    var darkThemeEnabled by mutableStateOf(false)
+    private val darkThemePreference = mutableStateOf(
+        db.brioDatabaseQueries.selectAppPreference("dark_theme_enabled").executeAsOneOrNull() == "true",
+    )
+    var darkThemeEnabled: Boolean
+        get() = darkThemePreference.value
+        set(value) {
+            darkThemePreference.value = value
+            db.brioDatabaseQueries.upsertAppPreference("dark_theme_enabled", value.toString())
+        }
     var mossPhaseCardEnabled by mutableStateOf(false)
     var banner by mutableStateOf<UiFeedbackBanner>(UiFeedbackBanner.Idle)
 
@@ -199,6 +215,7 @@ class BrioAppController(
     var activeTodayDate by mutableStateOf(today)
 
     val sentNudges = mutableStateListOf<Pair<String, String>>()
+    val coupleChat = mutableStateListOf<CoupleChatItem>()
 
     // ==========================================================================
     // T14 — Diálogo silencioso de rituais do casal (autoria + cancelamento + limite)
@@ -274,6 +291,13 @@ class BrioAppController(
             clean
         }
         sentNudges.add(0, clean to discreet)
+        coupleChat.add(0, CoupleChatItem.Nudge(clean, today.toString()))
+        banner = UiFeedbackBanner.Success("Cutucada enviada com carinho")
+    }
+
+    fun sendPartnerPhoto(photo: ImageBitmap) {
+        coupleChat.add(0, CoupleChatItem.Photo(photo, today.toString()))
+        banner = UiFeedbackBanner.Success("Foto enviada")
     }
 
     val prediction: CyclePredictionResult by derivedStateOf {

@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.briolove.app.state.AppPrimaryTab
 import com.briolove.app.state.BrioAppController
+import com.briolove.app.state.AppOverlay
 import com.briolove.app.state.MoreDestination
 import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.LocalBrioPhaseColors
@@ -108,7 +109,6 @@ fun TodayScreen(controller: BrioAppController) {
 
     var showQuickLogSheet by remember { mutableStateOf(false) }
     var showAssistantSheet by remember { mutableStateOf(false) }
-    var showPartnerNudgeSheet by remember { mutableStateOf(false) }
     var showMenstrualCheckIn by remember { mutableStateOf(false) }
     var menstrualCheckInDismissed by remember { mutableStateOf(false) }
 
@@ -201,7 +201,7 @@ fun TodayScreen(controller: BrioAppController) {
             monthLabel = monthLabel,
             onMenuClick = { controller.activeTab = AppPrimaryTab.COUPLE },
             onCalendarClick = { controller.activeTab = AppPrimaryTab.CALENDAR },
-            onNotificationsClick = { showPartnerNudgeSheet = true },
+            onNotificationsClick = { controller.activeOverlay = AppOverlay.PARTNER_NUDGES },
         )
 
         Column(
@@ -329,12 +329,6 @@ fun TodayScreen(controller: BrioAppController) {
             cycleDay = ring.cycleDay,
             disclaimer = CyclePredictor.FERTILITY_DISCLAIMER,
             onDismiss = { showQuickLogSheet = false },
-        )
-    }
-    if (showPartnerNudgeSheet) {
-        PartnerNudgeSheet(
-            controller = controller,
-            onDismiss = { showPartnerNudgeSheet = false },
         )
     }
     if (showMenstrualCheckIn) {
@@ -870,154 +864,6 @@ private fun QuickLogSheet(
                 )
             }
             Spacer(modifier = Modifier.height(18.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
-@Composable
-private fun PartnerNudgeSheet(
-    controller: BrioAppController,
-    onDismiss: () -> Unit,
-) {
-    var customNudge by remember { mutableStateOf("") }
-    var lastSentText by remember { mutableStateOf<String?>(null) }
-    val presets = listOf(
-        "Cutucar com carinho",
-        "Tô no clima hoje...",
-        "Precisando de chamego sem pressa",
-        "Saudade de você hoje",
-        "Chamego no sofá hoje à noite?",
-        "Hoje quero espaço e descanso",
-    )
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = BrioPalette.BgIvory,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-        dragHandle = { SheetHandle() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = "Cutucar e enviar indiretas",
-                fontFamily = LocalBrioSerif.current,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = BrioPalette.InkDark,
-            )
-            Text(
-                text = "Envie um sinal rápido ou indireta carinhosa para o(a) parceiro(a). Na tela bloqueada aparece apenas em Modo Discreto.",
-                fontFamily = LocalBrioUi.current,
-                fontSize = 11.5.sp,
-                lineHeight = 16.sp,
-                color = BrioPalette.InkMuted,
-            )
-
-            SectionLabel("Toques rápidos")
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                presets.forEach { text ->
-                    SheetChip(text, lastSentText == text, BrioPalette.AccentCoral) {
-                        controller.sendPartnerNudge(text)
-                        lastSentText = text
-                    }
-                }
-            }
-
-            SectionLabel("Ou escreva sua indireta")
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFE3DACD), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                ) {
-                    if (customNudge.isEmpty()) {
-                        Text(
-                            text = "Ex.: passa aqui mais cedo hoje...",
-                            fontFamily = LocalBrioUi.current,
-                            fontSize = 12.sp,
-                            color = BrioPalette.InkMuted,
-                        )
-                    }
-                    BasicTextField(
-                        value = customNudge,
-                        onValueChange = { customNudge = it },
-                        singleLine = true,
-                        textStyle = TextStyle(
-                            fontFamily = LocalBrioUi.current,
-                            fontSize = 12.sp,
-                            color = BrioPalette.InkDark,
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(BrioPalette.AccentCoral)
-                        .clickable {
-                            if (customNudge.isNotBlank()) {
-                                controller.sendPartnerNudge(customNudge)
-                                lastSentText = customNudge.trim()
-                                customNudge = ""
-                            }
-                        }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                ) {
-                    Text(
-                        text = "Cutucar",
-                        fontFamily = LocalBrioUi.current,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                    )
-                }
-            }
-
-            if (controller.sentNudges.isNotEmpty()) {
-                SectionLabel("Enviados agora")
-                controller.sentNudges.take(3).forEach { (msg, discreet) ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFFDF3F6))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        Text(
-                            text = msg,
-                            fontFamily = LocalBrioUi.current,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = BrioPalette.AccentCoralInk,
-                        )
-                        Text(
-                            text = "Tela bloqueada: \"$discreet\"",
-                            fontFamily = LocalBrioUi.current,
-                            fontSize = 10.sp,
-                            color = BrioPalette.InkMuted,
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
         }
     }
 }

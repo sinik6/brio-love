@@ -28,3 +28,6 @@ actual fun rememberImagePicker(onPicked: (ImageBitmap?) -> Unit): () -> Unit {
         }
     }
 }
+
+@Composable
+actual fun rememberCameraCapture(onCaptured: (ImageBitmap?) -> Unit): () -> Unit = rememberImagePicker(onCaptured)

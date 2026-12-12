@@ -10,6 +10,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -32,9 +35,11 @@ import org.jetbrains.compose.resources.Font
  * Fundo Ivory/Creme, brilho Damasco, Âmbar/Ocre, Areia, Turquesa fértil e tinta morna (sem preto puro).
  */
 object BrioPalette {
+    /** Observable mode for compatibility tokens used by existing Aura components. */
+    var darkMode by mutableStateOf(false)
     // ===== AURA × FLO FEMININE EDITORIAL TOKENS =====
-    val BgIvory = Color(0xFFFDF6F8)           // --bg-ivory (rose-blush ivory)
-    val BgApricot = Color(0xFFFCE6E1)         // --bg-apricot (salmon-blush)
+    val BgIvory: Color get() = if (darkMode) StudioBg else Color(0xFFFDF6F8)
+    val BgApricot: Color get() = if (darkMode) Color(0xFF302321) else Color(0xFFFCE6E1)
     val AccentAmber = Color(0xFFE57F54)       // Laranja salmão (Fase Folicular)
     val AccentAmberInk = Color(0xFFA84C28)    // --accent-amber-ink (AA on ivory)
     val AccentCoral = Color(0xFFE05D86)       // Rosa (Menstruação)
@@ -90,9 +95,9 @@ object BrioPalette {
     val MoodCardShadow = Color(0x1FA67540)
 
     // Background gradient stops (kept for compatibility with legacy screens)
-    val BgGradientTop = Color(0xFFFDF8F1)
-    val BgGradientMid = Color(0xFFFDF8F1)
-    val BgGradientBase = Color(0xFFFDF8F1)
+    val BgGradientTop: Color get() = if (darkMode) StudioBg else Color(0xFFFDF8F1)
+    val BgGradientMid: Color get() = if (darkMode) StudioBg else Color(0xFFFDF8F1)
+    val BgGradientBase: Color get() = if (darkMode) StudioBg else Color(0xFFFDF8F1)
 
     // Ambient rose-peach orb
     val AmbientGlow = Color(0xB8F4B8C8)
@@ -124,7 +129,7 @@ object BrioPalette {
     val TipHaloRing = Color(0x2EF2CEA0)       // 0 0 0 4px rgba(242,206,160,0.18)
 
     // Bottom nav inactive ink — CSS #9A9287
-    val NavInactive = Color(0xFF9A9287)
+    val NavInactive: Color get() = if (darkMode) Color(0xFFB7AFA5) else Color(0xFF9A9287)
 
     // Sheet handle
     val SheetHandle = Color(0xFFD6CFC5)
@@ -148,15 +153,15 @@ object BrioPalette {
     val MoodIconTint = Color(0xFF4A3E35)
 
     // Text colors
-    val InkDark = Color(0xFF25221E)           // --ink-dark
-    val InkSecondary = Color(0xFF6B6359)      // slightly darker for AA
-    val InkMuted = Color(0xFF7C746A)          // --ink-muted
+    val InkDark: Color get() = if (darkMode) StudioText else Color(0xFF25221E)
+    val InkSecondary: Color get() = if (darkMode) Color(0xFFD0C9BF) else Color(0xFF6B6359)
+    val InkMuted: Color get() = if (darkMode) Color(0xFFB7AFA5) else Color(0xFF7C746A)
     val InkPrimary = Color(0xFF3B3026)        // for active tip labels
 
     // Surface
-    val SurfaceCard = Color(0xFFFFFFFF)
-    val ChipWarmBg = Color(0xFFFBF1E3)
-    val DividerWarm = Color(0xFFEFE7DC)
+    val SurfaceCard: Color get() = if (darkMode) StudioPanel else Color(0xFFFFFFFF)
+    val ChipWarmBg: Color get() = if (darkMode) StudioSurface else Color(0xFFFBF1E3)
+    val DividerWarm: Color get() = if (darkMode) StudioBorder else Color(0xFFEFE7DC)
 
     // Hormônios
     val HormoneEstrogen = Color(0xFFEE5A28)
@@ -440,6 +445,7 @@ fun BrioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
+    BrioPalette.darkMode = darkTheme
     val serif = brioSerifFamily()
     val ui = brioUiFamily()
 

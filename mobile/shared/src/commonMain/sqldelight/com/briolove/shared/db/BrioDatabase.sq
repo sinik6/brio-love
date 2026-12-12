@@ -122,6 +122,11 @@ CREATE TABLE import_batches (
   logs_count INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE app_preferences (
+  key TEXT NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 -- Consultas base T1
 insertUser:
 INSERT INTO local_users (id, nome, email, nascimento, perfil, modo_discreto, created_at, updated_at)
@@ -202,3 +207,9 @@ LIMIT 1;
 selectDailyLogsByOwnerAndDate:
 SELECT * FROM local_daily_logs
 WHERE owner_id = ? AND data = ? AND deleted_at IS NULL;
+
+selectAppPreference:
+SELECT value FROM app_preferences WHERE key = ?;
+
+upsertAppPreference:
+INSERT OR REPLACE INTO app_preferences (key, value) VALUES (?, ?);

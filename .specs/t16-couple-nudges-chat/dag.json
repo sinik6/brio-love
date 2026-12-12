@@ -1,0 +1,27 @@
+{
+  "slug": "t16-couple-nudges-chat",
+  "title": "Cutucadas e chat visual do casal",
+  "stack": ["frontend", "backend"],
+  "spec_path": ".specs/t16-couple-nudges-chat/SPEC.md",
+  "test_commands": ["./mobile/gradlew -p mobile :composeApp:desktopTest --no-daemon", "cargo test --manifest-path backend/Cargo.toml"],
+  "tasks": [
+    {
+      "id": "T16_LOCAL_UI",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Construir a tela de presets, chat visual e captura/seleção local de fotos.",
+      "depends_on": [],
+      "owned_files": ["mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CoupleConnectionScreen.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/ImagePicker.kt", "mobile/composeApp/src/androidMain/kotlin/com/briolove/app/ui/ImagePicker.android.kt", "mobile/composeApp/src/desktopMain/kotlin/com/briolove/app/ui/ImagePicker.desktop.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/TodayScreen.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/BrioComposeApp.kt"],
+      "acceptance_refs": ["AC-01", "AC-02"]
+    },
+    {
+      "id": "T16_REMOTE_PUSH",
+      "agent": "03-backend-dev",
+      "phase": "build",
+      "summary": "Adicionar transporte remoto privado para mensagens/mídia e push via provedor configurado.",
+      "depends_on": ["T16_LOCAL_UI"],
+      "owned_files": ["backend/src/routes/mod.rs", "backend/src/routes/notifications.rs", "backend/migrations/0003_couple_messages.sql"],
+      "acceptance_refs": ["AC-03"]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "t15-dark-mode",
+  "title": "Tema noturno Aura",
+  "stack": ["frontend"],
+  "spec_path": ".specs/t15-dark-mode/SPEC.md",
+  "test_commands": ["./mobile/gradlew -p mobile :composeApp:desktopTest --no-daemon"],
+  "tasks": [
+    {
+      "id": "T15_THEME",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar tokens semânticos escuros, persistir preferência local e aplicar no shell/controles Aura.",
+      "depends_on": [],
+      "owned_files": ["mobile/composeApp/src/commonMain/kotlin/com/briolove/app/theme/BrioTheme.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/BrioComposeApp.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/PrivacyAccountScreen.kt", "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/AuraDesign.kt"],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03"]
+    }
+  ]
+}

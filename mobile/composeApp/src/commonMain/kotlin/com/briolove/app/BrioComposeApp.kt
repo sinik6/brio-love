@@ -23,9 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntOffset
 import com.briolove.app.screens.CalendarScreen
 import com.briolove.app.screens.CouplePermissionsScreen
+import com.briolove.app.screens.CoupleConnectionScreen
 import com.briolove.app.screens.DailyLogScreen
 import com.briolove.app.screens.HormonesAndReportScreen
 import com.briolove.app.screens.IntimacyScreen
@@ -66,7 +68,20 @@ fun BrioComposeApp(controller: BrioAppController) {
     val isFertileDay = selectedWeekCell != null &&
         CalendarDayMarker.FERTILE_WINDOW in selectedWeekCell.markers &&
         controller.ringState.phase != CyclePhase.OVULATORY
-    val targetPhaseScheme = phaseColorSchemeFor(controller.ringState.phase, isFertileDay)
+    val targetPhaseScheme = phaseColorSchemeFor(controller.ringState.phase, isFertileDay).let { phase ->
+        if (controller.darkThemeEnabled) phase.copy(
+            ink = BrioPalette.StudioText,
+            bg = BrioPalette.StudioBg,
+            glow = Color(0x335F3B43),
+            container = when (controller.ringState.phase) {
+                CyclePhase.MENSTRUAL -> Color(0xFF3B2029)
+                CyclePhase.OVULATORY -> Color(0xFF1C2E42)
+                CyclePhase.FOLLICULAR -> Color(0xFF3B2B22)
+                CyclePhase.LUTEAL -> Color(0xFF38252B)
+                else -> Color(0xFF40252D)
+            },
+        ) else phase
+    }
     val pPrimary by animateColorAsState(targetPhaseScheme.primary, tween(600), label = "sysPrimary")
     val pSoft by animateColorAsState(targetPhaseScheme.softAccent, tween(600), label = "sysSoft")
     val pInk by animateColorAsState(targetPhaseScheme.ink, tween(600), label = "sysInk")
@@ -159,6 +174,7 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                         AppOverlay.INTIMACY -> IntimacyScreen(controller)
                         AppOverlay.DAILY_LOG -> DailyLogScreen(controller)
                         AppOverlay.HORMONES_REPORT -> HormonesAndReportScreen(controller)
+                        AppOverlay.PARTNER_NUDGES, AppOverlay.COUPLE_CHAT -> CoupleConnectionScreen(controller)
                     }
                 }
             }
