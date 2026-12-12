@@ -12,6 +12,7 @@ O botão de notificações deve abrir uma central interna que classifica mensage
 - Trocar o sino por um ícone vetorial de pão de forma, acessível e coerente com Aura.
 - Abrir a central interna com categorias de cutucadas/indiretas e fotos recebidas.
 - Submenus com ícones, histórico de motivos/textos de presets e galeria de fotos recebidas.
+- Protótipo web navegável com o mesmo ícone e fluxo para inspeção no navegador; conteúdo demonstrativo identificado como prévia.
 - Avisos apenas dentro do app nesta etapa; remover notificações locais do sistema operacional.
 - Definir contratos neutros para payload e adaptador de entrega remota, sem credenciais nem fornecedor instalado.
 - Documentar o inbox autenticado existente como fonte de verdade para a central e futuro push.
@@ -94,3 +95,9 @@ O botão de notificações deve abrir uma central interna que classifica mensage
 - **Quando** existem mensagens novas no inbox ou uma foto na galeria
 - **Então** o app sincroniza o inbox ao abrir e permite ampliar uma foto sem sair da central
 - **Alvo:** `mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/NotificationCenterScreen.kt`
+
+### AC-07 — Prévia web navegável
+- **Dado** o protótipo aberto no navegador
+- **Quando** a pessoa clica no pão de forma e navega pelas categorias
+- **Então** vê o mesmo fluxo de central, cutucadas e fotos, com conteúdo de demonstração identificado
+- **Alvo:** `backend/web/index.html`
