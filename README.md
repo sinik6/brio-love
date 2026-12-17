@@ -5,6 +5,7 @@ Documentação técnica e operacional do repositório, organizada sob **Spec-Dri
 - **Especificação de Produto (origem):** [spec_sdd_app_de_ciclo_menstrual_para_casais_1.md](./spec_sdd_app_de_ciclo_menstrual_para_casais_1.md)
 - **Contrato SDD (Single Source of Truth):** [.specs/mvp-ciclo-a-dois/SPEC.md](./.specs/mvp-ciclo-a-dois/SPEC.md)
 - **Grafo de Execução (DAG):** [.specs/mvp-ciclo-a-dois/dag.json](./.specs/mvp-ciclo-a-dois/dag.json)
+- **Arquitetura SDD, Fluxo de Telas & Fluxogramas:** [docs/ARCHITECTURE_SDD_FLOWS.md](./docs/ARCHITECTURE_SDD_FLOWS.md)
 
 ---
 
@@ -170,6 +171,8 @@ flowchart TD
 | `DELETE` | `/api/v1/links/{id}` | `owner_id` ou `partner_id`; limpa cache local | `RF04` |
 | `POST` | `/api/v1/sync/push` | `Idempotency-Key` + `mutation_id`; anti-BOLA | `CA04`, `CA06` |
 | `GET` | `/api/v1/sync/pull?since=` | Delta filtrado por RLS e categorias ativas | `CA03`, `CA04` |
+| `POST` | `/api/v1/import/history` | Importação idempotente de histórico (Flo, Clue, Apple, Maya, CSV/JSON) | `T11` |
+| `POST` / `GET` | `/api/v1/couple/messages` | Cutucadas visuais e fotos entre o casal vinculado | `T16` |
 | `GET` | `/api/v1/partner/summary` | `partner_id`; omite categorias desligadas/pausadas | `CA02`, `CA07` |
 | `GET` | `/api/v1/me/export` | Portabilidade LGPD (`json` / `pdf` clínico) | `US09` |
 | `DELETE` | `/api/v1/me` | Hard delete atômico em cascata (`delete_my_account_lgpd`) | `CA10` |
@@ -181,9 +184,8 @@ flowchart TD
 ```text
 brio-love/
 ├── .specs/
-│   └── mvp-ciclo-a-dois/
-│       ├── SPEC.md                 # Contrato técnico completo (Seções 1 a 7 + Gherkin)
-│       └── dag.json                # Grafo de tarefas T1..T8 com owned_files disjuntos
+│   ├── mvp-ciclo-a-dois/           # Contrato técnico base (Seções 1 a 7 + Gherkin + dag.json)
+│   └── t3..t17-*/                  # Specs incrementais SDD (ciclo, casal, auth, import, dark mode, chat, avisos)
 ├── backend/                        # API Rust (Axum + Tokio + SQLx)
 │   ├── Cargo.toml
 │   ├── migrations/
@@ -226,14 +228,14 @@ brio-love/
 │           │       ├── ui/AuraDesign.kt          # Primitivas: top bar, pills, slider, ícones
 │           │       ├── ui/AuraHomeComponents.kt  # Hoje: top bar, IA, humor, nav 5 abas
 │           │       ├── ui/BrioCanvasGraphics.kt  # Week strip, onda, grade 4×3, splines
-│           │       ├── screens/                  # 9 telas (Today, Phases, Meu Corpo, ...)
+│           │       ├── screens/                  # 11 telas/overlays (Today, Phases, Calendar, DailyLog, Onboarding, etc.)
 │           │       └── state/BrioAppController.kt
-│           ├── androidMain/                      # Entrypoint Android (APK)
+│           ├── androidMain/                      # Entrypoint Android (APK + BackHandler)
 │           └── desktopMain/                      # Entrypoint Desktop (390×844, resizable=false)
 ├── design-system/                 # Design System Aura × Flo (fonte autoritativa)
 │   ├── aura-flo/                  #   HTML de referência + screenshot + README de tokens
 │   └── ciclo-a-dois/              #   MASTER.md + tokens.json (W3C DTCG)
-├── docs/                          # Relatórios técnicos (auditoria LGPD/OWASP, etc.)
+├── docs/                          # Arquitetura SDD, fluxo de telas, fluxogramas e auditoria LGPD/OWASP
 ├── docker-compose.yml              # PostgreSQL 17 isolado (127.0.0.1:5439)
 ├── .env.example                    # Template de ambiente local (sem segredos)
 ├── .editorconfig
@@ -312,6 +314,11 @@ python3 ~/.agents/skills/git-conventional-workflow/scripts/git_guard.py --check-
 | **T8 Lançamento** | Auditoria Zero-Trust/LGPD, `DELETE /me`, container hardening e beta | `AC-10` | Concluído |
 | **T9 Redesign** | App 100% idêntico à referência **Aura × Flo** (tokens estritos, 6 artboards, fontes embutidas, zero Material 3) | 9 pontos de auditoria Hoje + screenshots headless | Concluído |
 | **T10 Experiência & Calendário** | Paleta adaptativa por fase, tipografia uniforme (`Plus Jakarta Sans`), animações suaves, coração de intimidade, check-in menstrual e calendário interativo com humor/libido/sensações + recomendações por dia | Compose Desktop/KMP + Web Studio (`http://127.0.0.1:8090/`) | Concluído |
+| **T11 Importação de Histórico** | Parser e endpoint idempotente para histórico de Flo, Clue, Apple Saúde, Maya e CSV/JSON | `t11-cycle-history-import` | Parcial (Backend/Parser ok; UI pendente) |
+| **T12–T14 Evoluções Planejadas** | Motor adaptativo, avatares modulares Open Peeps e diálogo silencioso de rituais do casal | `t12..t14` | Draft / Approved |
+| **T15 Tema Noturno** | Modo escuro Aura (`darkThemeEnabled`) com contraste WCAG AA | `t15-dark-mode` | Concluído |
+| **T16 Cutucadas & Fotos** | Envio e sincronização de cutucadas visuais e fotos do casal (`POST/GET /api/v1/couple/messages`) | `t16-couple-nudges-chat` | Parcial (In-app ok; push remoto futuro) |
+| **T17 Central de Notificações** | Inbox interna (`NotificationCenterScreen`), filtros `NUDGE_INBOX` / `PHOTO_INBOX` e banner in-app | `t17-in-app-notification-center` | Em implementação |
 
 ### Detalhes da Atualização Visual & Interativa (T10)
 - **Tipografia Uniforme (`Plus Jakarta Sans`)**: unificada em `BrioTheme.kt` (Compose) e `backend/web/index.html` (CSS `--font-ui` / `--font-editorial`), eliminando misturas serif/sans-serif e fallbacks.
