@@ -117,7 +117,7 @@ fun PhasesScreen(controller: BrioAppController) {
             Text(
                 text = if (moss) "MINHA FASE" else "SUAS FASES DO CICLO",
                 fontFamily = LocalBrioUi.current,
-                fontSize = 10.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.47.sp,
                 color = ink.copy(alpha = 0.85f),
@@ -125,7 +125,7 @@ fun PhasesScreen(controller: BrioAppController) {
             Text(
                 text = if (moss) "Creme" else "Musgo",
                 fontFamily = LocalBrioUi.current,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = ink,
                 modifier = Modifier
@@ -305,7 +305,7 @@ private fun PhaseSCurve(
                     Text(
                         text = "Hoje · Dia ${node.day}",
                         fontFamily = ui,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.21.sp,
                         color = BrioPalette.AccentAmber,

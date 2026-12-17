@@ -144,7 +144,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                         Text(
                             text = label,
                             fontFamily = LocalBrioUi.current,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (on) Color.White else BrioPalette.InkDark,
                         )
@@ -185,7 +185,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                     Text(
                         text = "MODO GESTAÇÃO ATIVO",
                         fontFamily = LocalBrioUi.current,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
                         color = Color(0xFF9A5D44),
@@ -292,7 +292,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                 Text(
                     text = summary,
                     fontFamily = LocalBrioUi.current,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.sp,
                     lineHeight = 14.sp,
                     color = BrioPalette.InkMuted,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -446,7 +446,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                             Text(
                                 text = "Manter existentes",
                                 fontFamily = LocalBrioUi.current,
-                                fontSize = 10.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (skipOn) Color.White else BrioPalette.InkDark,
                             )
@@ -461,7 +461,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                             Text(
                                 text = "Substituir",
                                 fontFamily = LocalBrioUi.current,
-                                fontSize = 10.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (!skipOn) Color.White else BrioPalette.InkDark,
                             )
@@ -510,7 +510,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                 Text(
                     text = "Remove irreversivelmente sua conta, todos os registros locais e remotos e encerra o vínculo do casal (CA10).",
                     fontFamily = LocalBrioUi.current,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.sp,
                     lineHeight = 15.sp,
                     color = BrioPalette.InkMuted,
                     modifier = Modifier.padding(top = 3.dp, bottom = 10.dp),
@@ -524,7 +524,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                     Text(
                         text = "Esta ação não pode ser desfeita. Confirme somente se deseja apagar todos os dados.",
                         fontFamily = LocalBrioUi.current,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         lineHeight = 15.sp,
                         color = BrioPalette.AccentCoralInk,
                         modifier = Modifier.padding(bottom = 8.dp),
@@ -662,7 +662,7 @@ private fun PremiumCard(
                         Text(
                             text = if (coverBmp == null) "Foto de capa" else "Trocar capa",
                             fontFamily = LocalBrioUi.current,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFFF4F1EA),
                         )
@@ -678,7 +678,7 @@ private fun PremiumCard(
                             Text(
                                 text = "Remover",
                                 fontFamily = LocalBrioUi.current,
-                                fontSize = 10.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFFD0CCC2),
                             )
@@ -694,7 +694,7 @@ private fun PremiumCard(
                     Text(
                         text = "Nosso Espaço",
                         fontFamily = LocalBrioUi.current,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFF161412),
                     )

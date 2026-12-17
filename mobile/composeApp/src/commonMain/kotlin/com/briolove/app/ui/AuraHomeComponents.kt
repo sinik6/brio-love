@@ -8,6 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -354,8 +355,8 @@ fun AuraMoodSummaryCard(
                         Text(
                             text = badge.label,
                             fontFamily = ui,
-                            fontSize = 10.sp,
-                            lineHeight = 11.5.sp,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = BrioPalette.InkMuted,
                             textAlign = TextAlign.Center,
@@ -404,7 +405,7 @@ fun AuraQuickLogCard(
         Text(
             text = "Registrar\nsintomas",
             fontFamily = ui,
-            fontSize = 10.5.sp,
+            fontSize = 11.sp,
             lineHeight = 12.5.sp,
             fontWeight = FontWeight.Bold,
             color = BrioPalette.InkDark,
@@ -460,8 +461,8 @@ fun AuraStoryCard(
         Text(
             text = kicker.uppercase(),
             fontFamily = ui,
-            fontSize = 9.sp,
-            lineHeight = 11.sp,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.2.sp,
             color = kickerColor,
@@ -519,7 +520,7 @@ fun AuraBottomNav(
         ) {
             items.forEach { (tab, label, kind) ->
                 val active = tab == activeTab
-                val interaction = MutableInteractionSource()
+                val interaction = remember(tab) { MutableInteractionSource() }
                 val tint = when {
                     moss && active -> Color(0xFFF5E6CE)
                     moss -> Color(0xFF8B8E7A)
@@ -533,9 +534,11 @@ fun AuraBottomNav(
                         .weight(1f)
                         .fillMaxSize()
                         .iosSpringPress(interaction)
-                        .clickable(
+                        .selectable(
+                            selected = active,
                             interactionSource = interaction,
                             indication = null,
+                            role = Role.Tab,
                             onClick = { onSelect(tab) },
                         ),
                 ) {
@@ -544,8 +547,8 @@ fun AuraBottomNav(
                     Text(
                         text = label,
                         fontFamily = ui,
-                        fontSize = 9.5.sp,
-                        lineHeight = 12.sp,
+                        fontSize = 11.sp,
+                        lineHeight = 13.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
                         color = tint,
                         maxLines = 1,

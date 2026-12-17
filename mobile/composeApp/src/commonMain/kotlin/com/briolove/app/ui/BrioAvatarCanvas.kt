@@ -721,7 +721,7 @@ fun AvatarCustomizerSheet(
             Text(
                 text = "PRESETS RÁPIDOS",
                 fontFamily = ui,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = BrioPalette.InkMuted,
                 modifier = Modifier.padding(bottom = 6.dp),
@@ -846,7 +846,7 @@ private fun <T> AvatarEnumRow(
     Text(
         text = label,
         fontFamily = ui,
-        fontSize = 10.sp,
+        fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         color = BrioPalette.InkMuted,
         modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
@@ -868,7 +868,7 @@ private fun <T> AvatarEnumRow(
                 Text(
                     text = title,
                     fontFamily = ui,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (on) Color.White else BrioPalette.InkDark,
                 )
@@ -888,7 +888,7 @@ private fun AvatarColorRow(
     Text(
         text = label,
         fontFamily = ui,
-        fontSize = 10.sp,
+        fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         color = BrioPalette.InkMuted,
         modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),

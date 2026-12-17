@@ -84,19 +84,20 @@ private enum class DiarySectionTab(val label: String, val glyph: BrioGlyphKey) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DailyLogScreen(controller: BrioAppController) {
-    val existing = controller.currentDailyLog
+    val targetDate = controller.dailyLogTargetDate ?: controller.today
+    val existing = controller.getDailyLogForDate(targetDate)
 
     var activeSection by remember { mutableStateOf(DiarySectionTab.ALL) }
     var selectedFlow by remember { mutableStateOf(FlowLevel.MEDIO) }
 
-    val selectedMoods = remember {
+    val selectedMoods = remember(targetDate) {
         mutableStateListOf<String>().apply {
-            addAll(existing?.moods ?: listOf("calma"))
+            addAll(existing?.moods ?: if (targetDate == controller.today) listOf("calma") else emptyList())
         }
     }
-    var moodIntensity by remember { mutableStateOf((existing?.moodIntensity ?: 3).toFloat()) }
+    var moodIntensity by remember(targetDate) { mutableStateOf((existing?.moodIntensity ?: 3).toFloat()) }
 
-    val painValues = remember {
+    val painValues = remember(targetDate) {
         mutableStateMapOf<String, Float>().apply {
             ClinicalCycleTaxonomy.painScales.forEach { spec ->
                 put(spec.key, (existing?.pains?.get(spec.key) ?: 0).toFloat())
@@ -104,22 +105,22 @@ fun DailyLogScreen(controller: BrioAppController) {
         }
     }
 
-    val selectedSensations = remember {
+    val selectedSensations = remember(targetDate) {
         mutableStateListOf<String>().apply {
             addAll(existing?.sensations.orEmpty())
         }
     }
-    var selectedDesire by remember { mutableStateOf(existing?.desire) }
-    val selectedWishes = remember {
+    var selectedDesire by remember(targetDate) { mutableStateOf(existing?.desire) }
+    val selectedWishes = remember(targetDate) {
         mutableStateListOf<String>().apply {
             addAll(existing?.wishes.orEmpty())
         }
     }
 
-    var basalTempText by remember { mutableStateOf(existing?.basalTempCelsius?.toString().orEmpty()) }
-    var selectedLhTest by remember { mutableStateOf(existing?.lhTest) }
-    var privateNote by remember { mutableStateOf("") }
-    var shareNote by remember { mutableStateOf(false) }
+    var basalTempText by remember(targetDate) { mutableStateOf(existing?.basalTempCelsius?.toString().orEmpty()) }
+    var selectedLhTest by remember(targetDate) { mutableStateOf(existing?.lhTest) }
+    var privateNote by remember(targetDate) { mutableStateOf("") }
+    var shareNote by remember(targetDate) { mutableStateOf(false) }
 
     val activePhase = controller.ringState.phase
     val phaseProfile = ClinicalCycleTaxonomy.profileFor(activePhase)
@@ -131,7 +132,10 @@ fun DailyLogScreen(controller: BrioAppController) {
     ) {
         AuraScreenTopBar(
             title = "Diário do ciclo",
-            onBack = { controller.activeOverlay = null },
+            onBack = {
+                controller.activeOverlay = null
+                controller.dailyLogTargetDate = null
+            },
             titleSizeSp = 19f,
         )
         Column(
@@ -143,7 +147,7 @@ fun DailyLogScreen(controller: BrioAppController) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                text = controller.today.let { d ->
+                text = targetDate.let { d ->
                     val months = listOf("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
                     "${d.dayOfMonth} de ${months[d.monthNumber - 1]}"
                 },
@@ -208,11 +212,11 @@ fun DailyLogScreen(controller: BrioAppController) {
                             }
                             Spacer(modifier = Modifier.height(10.dp))
                             AuraOutlinePill(
-                                label = "Registrar início de menstruação hoje",
+                                label = "Registrar início de menstruação nesta data",
                                 accent = BrioPalette.AccentCoralInk,
                                 onClick = {
                                     controller.recordCyclePeriod(
-                                        startDate = controller.today,
+                                        startDate = targetDate,
                                         endDate = null,
                                         flowLevel = selectedFlow,
                                     )
@@ -364,7 +368,7 @@ fun DailyLogScreen(controller: BrioAppController) {
                                             Text(
                                                 text = d.subtitlePtBr,
                                                 fontFamily = LocalBrioUi.current,
-                                                fontSize = 10.sp,
+                                                fontSize = 11.sp,
                                                 lineHeight = 14.sp,
                                                 color = BrioPalette.InkMuted,
                                             )
@@ -463,7 +467,7 @@ fun DailyLogScreen(controller: BrioAppController) {
                                 Text(
                                     text = "Tornar esta nota visível ao parceiro (apenas se sintomas estiver liberado)",
                                     fontFamily = LocalBrioUi.current,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 11.sp,
                                     lineHeight = 15.sp,
                                     color = BrioPalette.InkMuted,
                                 )
@@ -501,13 +505,15 @@ fun DailyLogScreen(controller: BrioAppController) {
                             shareNoteWithPartner = shareNote,
                             basalTempCelsius = parsedTemp,
                             lhTest = selectedLhTest,
+                            date = targetDate,
                         )
                         privateNote = ""
                         shareNote = false
                     },
             ) {
                 Text(
-                    text = "Salvar diário de hoje",
+                    text = if (targetDate == controller.today) "Salvar diário de hoje"
+                    else "Salvar diário de ${targetDate.dayOfMonth}/${targetDate.monthNumber}",
                     fontFamily = LocalBrioUi.current,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -542,7 +548,7 @@ private fun GroupLabel(text: String, color: Color, topPadding: androidx.compose.
     Text(
         text = text.uppercase(),
         fontFamily = LocalBrioUi.current,
-        fontSize = 9.5.sp,
+        fontSize = 11.sp,
         lineHeight = 12.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 0.9.sp,
@@ -562,7 +568,7 @@ private fun AuraField(
         Text(
             text = label,
             fontFamily = LocalBrioUi.current,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             color = BrioPalette.InkMuted,
         )

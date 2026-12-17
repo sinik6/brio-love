@@ -59,7 +59,27 @@ import com.briolove.app.theme.phaseColorSchemeFor
 import com.briolove.shared.cycle.CalendarDayMarker
 import com.briolove.shared.prediction.CyclePhase
 import com.briolove.app.ui.AuraBottomNav
+import com.briolove.app.ui.BrioVectorGlyph
+import com.briolove.shared.cycle.BrioGlyphKey
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
+
+/** Reative quando cadastro e autenticação estiverem prontos para uso. */
+internal const val AUTH_FLOW_ENABLED = false
+
+/** Ordem visual das abas em `AuraBottomNav`: Hoje, Fases, Meu Corpo, Calendário, Casal. */
+private fun visualTabIndex(tab: AppPrimaryTab): Int = when (tab) {
+    AppPrimaryTab.TODAY -> 0
+    AppPrimaryTab.MORE -> 1
+    AppPrimaryTab.DIARY -> 2
+    AppPrimaryTab.CALENDAR -> 3
+    AppPrimaryTab.COUPLE -> 4
+}
 
 /** Curva spring estilo iOS (sem overshooting exagerado, resposta tátil fluida). */
 private fun iosSlideTransition(forward: Boolean): ContentTransform {
@@ -127,16 +147,20 @@ fun BrioComposeApp(controller: BrioAppController) {
                     .background(animatedPhaseScheme.bg)
                     .windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
-                AnimatedContent(
-                    targetState = controller.isAuthenticated,
-                    transitionSpec = { iosSlideTransition(forward = targetState) },
-                    label = "authTransition",
-                ) { authenticated ->
-                    if (!authenticated) {
-                        OnboardingScreen(controller)
-                    } else {
-                        AuthenticatedAppShell(controller)
+                if (AUTH_FLOW_ENABLED) {
+                    AnimatedContent(
+                        targetState = controller.isAuthenticated,
+                        transitionSpec = { iosSlideTransition(forward = targetState) },
+                        label = "authTransition",
+                    ) { authenticated ->
+                        if (!authenticated) {
+                            OnboardingScreen(controller)
+                        } else {
+                            AuthenticatedAppShell(controller)
+                        }
                     }
+                } else {
+                    AuthenticatedAppShell(controller)
                 }
             }
         }
@@ -159,7 +183,8 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                 AnimatedContent(
                     targetState = controller.activeTab,
                     transitionSpec = {
-                        iosSlideTransition(forward = targetState.ordinal >= initialState.ordinal)
+                        // Direção segue a ordem visual da bottom nav, não a ordem do enum.
+                        iosSlideTransition(forward = visualTabIndex(targetState) >= visualTabIndex(initialState))
                     },
                     label = "tabTransition",
                 ) { tab ->
@@ -184,6 +209,9 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
         }
 
         val overlay = controller.activeOverlay
+        LaunchedEffect(overlay) {
+            if (overlay == null) controller.dailyLogTargetDate = null
+        }
         if (overlay != null) {
             AnimatedContent(
                 targetState = overlay,
@@ -215,17 +243,26 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                 Modifier.align(Alignment.TopCenter)
                     .padding(top = 12.dp, start = 16.dp, end = 16.dp)
                     .fillMaxWidth()
+                    .shadow(8.dp, RoundedCornerShape(18.dp), ambientColor = BrioPalette.WarmShadow, spotColor = BrioPalette.WarmShadow)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(BrioPalette.StudioPanel)
-                    .clickable {
+                    // Segue o tema: claro no modo claro, painel escuro só no modo escuro.
+                    .background(BrioPalette.SurfaceCard)
+                    .border(1.dp, BrioPalette.DividerWarm, RoundedCornerShape(18.dp))
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .clickable(role = Role.Button, onClickLabel = "Abrir notificações") {
                         controller.inAppNotification = null
                         controller.activeOverlay = AppOverlay.NOTIFICATION_CENTER
                     }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("♡", fontSize = 20.sp, color = BrioPalette.NightCoral, modifier = Modifier.padding(end = 12.dp))
-                Text(notice, fontFamily = LocalBrioUi.current, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = BrioPalette.StudioText)
+                BrioVectorGlyph(
+                    key = BrioGlyphKey.CHAT_HEART,
+                    tint = if (controller.darkThemeEnabled) BrioPalette.NightCoral else BrioPalette.AccentCoralInk,
+                    size = 20.dp,
+                    modifier = Modifier.padding(end = 12.dp),
+                )
+                Text(notice, fontFamily = LocalBrioUi.current, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = BrioPalette.InkDark)
             }
         }
     }

@@ -128,8 +128,8 @@ object BrioPalette {
     val TipHaloBg = Color(0x6BF2CEA0)         // rgba(242,206,160,0.42)
     val TipHaloRing = Color(0x2EF2CEA0)       // 0 0 0 4px rgba(242,206,160,0.18)
 
-    // Bottom nav inactive ink — CSS #9A9287
-    val NavInactive: Color get() = if (darkMode) Color(0xFFB7AFA5) else Color(0xFF9A9287)
+    // Bottom nav inactive ink — escurecido de #9A9287 (2.9:1) para #736B61 (~5.1:1 sobre branco, WCAG AA)
+    val NavInactive: Color get() = if (darkMode) Color(0xFFB7AFA5) else Color(0xFF736B61)
 
     // Sheet handle
     val SheetHandle = Color(0xFFD6CFC5)
@@ -155,7 +155,8 @@ object BrioPalette {
     // Text colors
     val InkDark: Color get() = if (darkMode) StudioText else Color(0xFF25221E)
     val InkSecondary: Color get() = if (darkMode) Color(0xFFD0C9BF) else Color(0xFF6B6359)
-    val InkMuted: Color get() = if (darkMode) Color(0xFFB7AFA5) else Color(0xFF7C746A)
+    // #7C746A ficava ~4.3:1 sobre ivory; #6F675D garante >=4.5:1 (WCAG AA)
+    val InkMuted: Color get() = if (darkMode) Color(0xFFB7AFA5) else Color(0xFF6F675D)
     val InkPrimary = Color(0xFF3B3026)        // for active tip labels
 
     // Surface
@@ -422,13 +423,13 @@ private fun brioTypography(serif: FontFamily, ui: FontFamily): Typography = Typo
     labelMedium = TextStyle(
         fontFamily = ui,
         fontWeight = FontWeight.Medium,
-        fontSize = 10.5.sp,
+        fontSize = 11.sp,
         lineHeight = 14.sp,
     ),
     labelSmall = TextStyle(
         fontFamily = ui,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 10.sp,
+        fontSize = 11.sp,
         lineHeight = 13.sp,
         letterSpacing = 1.4.sp,
     ),

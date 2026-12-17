@@ -140,7 +140,7 @@ fun CouplePermissionsScreen(controller: BrioAppController) {
                             Text(
                                 text = "Privado a Dois",
                                 fontFamily = LocalBrioUi.current,
-                                fontSize = 10.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color(0xFF161412),
                             )

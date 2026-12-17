@@ -821,7 +821,7 @@ private fun QuickLogSheet(
             Text(
                 text = disclaimer,
                 fontFamily = LocalBrioUi.current,
-                fontSize = 10.5.sp,
+                fontSize = 11.sp,
                 lineHeight = 14.sp,
                 color = BrioPalette.InkMuted,
                 textAlign = TextAlign.Center,

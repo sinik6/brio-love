@@ -284,7 +284,7 @@ private fun BioPill(
             Text(
                 text = label,
                 fontFamily = LocalBrioUi.current,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = BrioPalette.InkMuted,
             )
         }

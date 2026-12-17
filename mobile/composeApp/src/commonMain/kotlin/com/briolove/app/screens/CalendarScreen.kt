@@ -7,7 +7,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.briolove.app.state.AppOverlay
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,10 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,14 +47,10 @@ import com.briolove.app.ui.AuraSegmentedPill
 import com.briolove.app.ui.AuraTopBar
 import com.briolove.app.ui.BotanicalTips4x3Grid
 import com.briolove.app.ui.IntimacyHeartIndicator
-import com.briolove.app.ui.MoodEmoji4ColumnGrid
-import com.briolove.app.ui.SymptomEmoji4ColumnGrid
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
 import com.briolove.shared.cycle.CalendarDayCell
 import com.briolove.shared.cycle.CalendarDayMarker
-import com.briolove.shared.cycle.ClinicalCycleTaxonomy
-import com.briolove.shared.cycle.DesireLevel
 import com.briolove.shared.cycle.FlowLevel
 import com.briolove.shared.intimacy.TriChoice
 
@@ -103,7 +103,7 @@ fun CalendarScreen(controller: BrioAppController) {
                     Text(
                         text = "Ciclo + Previsão",
                         fontFamily = LocalBrioUi.current,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = BrioPalette.AccentCoralInk,
                     )
@@ -127,7 +127,7 @@ fun CalendarScreen(controller: BrioAppController) {
                         Text(
                             text = letter,
                             fontFamily = LocalBrioUi.current,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = BrioPalette.InkMuted,
                             textAlign = TextAlign.Center,
@@ -164,19 +164,17 @@ fun CalendarScreen(controller: BrioAppController) {
                 }
             }
 
+            CalendarLegend(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp))
+
             if (selected != null) {
                 val selDate = selected.date
                 val dayLog = controller.getDailyLogForDate(selDate)
                 val dayMoods = dayLog?.moods.orEmpty()
                 val daySymptoms = dayLog?.sensations.orEmpty()
-                val dayDesire = dayLog?.desire
                 val dayOrgasms = controller.orgasmCountOn(selDate)
                 val dayHasSex = controller.hasIntimacyOn(selDate)
                 val daySuggestions = controller.suggestionsForDate(selDate)
                 val dayRituals = controller.recommendedRitualsForDate(selDate)
-
-                val calMoodOptions = ClinicalCycleTaxonomy.moodOptions.take(8)
-                val calSymptomOptions = ClinicalCycleTaxonomy.symptomOptions.take(8)
 
                 AuraEditorialCard(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 15.dp, vertical = 14.dp),
@@ -207,7 +205,7 @@ fun CalendarScreen(controller: BrioAppController) {
                             Text(
                                 text = if (isMenstrual) "Menstruação ativa" else "Marcar menstruação",
                                 fontFamily = LocalBrioUi.current,
-                                fontSize = 10.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isMenstrual) Color.White else BrioPalette.InkDark,
                             )
@@ -224,81 +222,28 @@ fun CalendarScreen(controller: BrioAppController) {
                     )
 
                     Text(
-                        text = "HUMOR DO DIA",
+                        text = dayLog?.let {
+                            if (dayMoods.isEmpty() && daySymptoms.isEmpty()) "Diário preenchido."
+                            else "${dayMoods.size} humor(es) · ${daySymptoms.size} sintoma(s) registrados"
+                        } ?: "Nada registrado neste dia.",
                         fontFamily = LocalBrioUi.current,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        color = BrioPalette.InkMuted,
-                        modifier = Modifier.padding(bottom = 6.dp),
+                        fontSize = 11.5.sp,
+                        color = BrioPalette.InkSecondary,
+                        modifier = Modifier.padding(bottom = 8.dp),
                     )
-                    MoodEmoji4ColumnGrid(
-                        options = calMoodOptions,
-                        selectedKeys = dayMoods,
-                        onToggle = { key ->
-                            val updated = if (key in dayMoods) dayMoods - key else dayMoods + key
-                            controller.saveCalendarDayLog(selDate, updated, daySymptoms, dayDesire)
+                    CalendarActionPill(
+                        label = "Abrir diário desta data",
+                        primary = true,
+                        onClick = {
+                            controller.dailyLogTargetDate = selDate
+                            controller.activeOverlay = AppOverlay.DAILY_LOG
                         },
                     )
-
-                    Text(
-                        text = "SENSAÇÕES & SINTOMAS",
-                        fontFamily = LocalBrioUi.current,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        color = BrioPalette.InkMuted,
-                        modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
-                    )
-                    SymptomEmoji4ColumnGrid(
-                        options = calSymptomOptions,
-                        selectedKeys = daySymptoms,
-                        onToggle = { key ->
-                            val updated = if (key in daySymptoms) daySymptoms - key else daySymptoms + key
-                            controller.saveCalendarDayLog(selDate, dayMoods, updated, dayDesire)
-                        },
-                    )
-
-                    Text(
-                        text = "LIBIDO",
-                        fontFamily = LocalBrioUi.current,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        color = BrioPalette.InkMuted,
-                        modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(
-                            DesireLevel.BAIXO to "Baixa",
-                            DesireLevel.MEDIO to "Média",
-                            DesireLevel.ALTO to "Alta",
-                        ).forEach { (level, label) ->
-                            val active = dayDesire == level
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(if (active) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
-                                    .clickable {
-                                        controller.saveCalendarDayLog(selDate, dayMoods, daySymptoms, level)
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 5.dp),
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontFamily = LocalBrioUi.current,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (active) Color.White else BrioPalette.InkDark,
-                                )
-                            }
-                        }
-                    }
 
                     Text(
                         text = "RELAÇÃO ÍNTIMA",
                         fontFamily = LocalBrioUi.current,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
                         color = BrioPalette.InkMuted,
@@ -391,17 +336,26 @@ fun CalendarScreen(controller: BrioAppController) {
                 }
             }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 14.dp),
-            ) {
-                LegendDot(label = "Menstruada", kind = LegendKind.SOLID_CORAL)
-                LegendDot(label = "Prevista", kind = LegendKind.DOTTED_CORAL)
-                LegendDot(label = "Fértil", kind = LegendKind.DOTTED_TEAL)
-            }
+        }
+    }
+}
+
+/** Legenda logo abaixo da grade: explica círculos, pontos e coração. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CalendarLegend(modifier: Modifier = Modifier) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        LegendDot(label = "Menstruação", kind = LegendKind.SOLID_CORAL)
+        LegendDot(label = "Prevista", kind = LegendKind.DOTTED_CORAL)
+        LegendDot(label = "Fértil", kind = LegendKind.DOTTED_TEAL)
+        LegendDot(label = "Com registro", kind = LegendKind.LOG_DOT)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            IntimacyHeartIndicator(hasMultiOrgasm = false, hasOverTwoOrgasms = false, size = 10.dp, tint = BrioPalette.PhaseMenstrual)
+            Text("Relação", fontFamily = LocalBrioUi.current, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = BrioPalette.InkMuted)
         }
     }
 }
@@ -413,8 +367,40 @@ private fun daySummary(cell: CalendarDayCell): String = when {
         CalendarDayMarker.ESTIMATED_OVULATION in cell.markers -> "Janela fértil estimada."
     CalendarDayMarker.PMS_WINDOW in cell.markers -> "Janela pré-menstrual (TPM)."
     cell.hasDailyLog -> "Humor ou sintomas registrados."
-    else -> "Toque nos ícones abaixo para registrar o dia."
+    else -> "Dia sem marcações do ciclo."
 }
+
+@Composable
+private fun CalendarActionPill(label: String, primary: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .heightIn(min = 40.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (primary) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = label,
+            fontFamily = LocalBrioUi.current,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (primary) Color.White else BrioPalette.InkDark,
+        )
+    }
+}
+
+/** Descrição falada do dia para leitores de tela. */
+private fun dayA11yLabel(cell: CalendarDayCell, hasIntimacy: Boolean): String = buildList {
+    add("${cell.date.dayOfMonth} de ${MONTH_NAMES[cell.date.monthNumber - 1]}")
+    if (cell.isToday) add("hoje")
+    if (CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers) add("menstruação registrada")
+    else if (CalendarDayMarker.PREDICTED_MENSTRUATION in cell.markers) add("menstruação prevista")
+    if (CalendarDayMarker.FERTILE_WINDOW in cell.markers || CalendarDayMarker.ESTIMATED_OVULATION in cell.markers) add("janela fértil")
+    if (cell.hasDailyLog) add("com registro")
+    if (hasIntimacy) add("relação íntima")
+}.joinToString(", ")
 
 @Composable
 private fun CalendarDay(
@@ -438,7 +424,11 @@ private fun CalendarDay(
         modifier = Modifier
             .fillMaxWidth()
             .iosSpringPress()
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = dayA11yLabel(cell, hasIntimacy)
+                this.selected = selected
+            },
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -493,8 +483,9 @@ private fun CalendarDay(
                 fontWeight = if (solid || dashedCoral || dottedTeal) FontWeight.Bold else FontWeight.SemiBold,
                 color = when {
                     solid -> Color.White
-                    dashedCoral -> BrioPalette.AccentCoral
-                    dottedTeal -> BrioPalette.AccentTeal
+                    // Tons "ink" garantem contraste AA no número (coral/azul puros ficavam ~3.5:1).
+                    dashedCoral -> BrioPalette.AccentCoralInk
+                    dottedTeal -> BrioPalette.AccentTealInk
                     else -> BrioPalette.InkDark
                 },
             )
@@ -512,11 +503,9 @@ private fun CalendarDay(
                     size = 10.dp,
                     tint = BrioPalette.PhaseMenstrual,
                 )
-            } else if (isLogged || cell.date.dayOfMonth % 3 == 0) {
-                Dot(color = BrioPalette.AccentCoral)
-            }
-            if (cell.date.dayOfMonth % 4 == 0) {
-                Dot(color = Color(0xFFA59D92))
+            } else if (cell.hasDailyLog) {
+                // Ponto = dia com humor/sintomas registrados (antes era decorativo por dayOfMonth % 3/% 4).
+                Dot(color = BrioPalette.AccentCoralInk)
             }
         }
     }
@@ -531,7 +520,7 @@ private fun Dot(color: Color) {
     )
 }
 
-private enum class LegendKind { SOLID_CORAL, DOTTED_CORAL, DOTTED_TEAL }
+private enum class LegendKind { SOLID_CORAL, DOTTED_CORAL, DOTTED_TEAL, LOG_DOT }
 
 @Composable
 private fun LegendDot(label: String, kind: LegendKind) {
@@ -554,6 +543,11 @@ private fun LegendDot(label: String, kind: LegendKind) {
                     ),
                 )
             }
+            LegendKind.LOG_DOT -> Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .background(BrioPalette.AccentCoralInk, CircleShape),
+            )
             LegendKind.DOTTED_TEAL -> Canvas(modifier = Modifier.size(9.dp)) {
                 drawCircle(
                     color = BrioPalette.AccentTeal,
@@ -567,7 +561,7 @@ private fun LegendDot(label: String, kind: LegendKind) {
         Text(
             text = label,
             fontFamily = LocalBrioUi.current,
-            fontSize = 10.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             color = BrioPalette.InkMuted,
             maxLines = 1,

@@ -108,7 +108,7 @@ fun NotificationCenterScreen(controller: BrioAppController) {
                                 Text("♡", fontSize = 21.sp, color = BrioPalette.AccentCoral, modifier = Modifier.padding(end = 10.dp))
                                 Text(nudgeTitles[item.presetId] ?: "Um sinal carinhoso", fontFamily = LocalBrioUi.current, fontSize = 13.sp, color = BrioPalette.InkMuted)
                                 Spacer(Modifier.weight(1f))
-                                Text(item.timestamp.take(10), fontFamily = LocalBrioUi.current, fontSize = 10.sp, color = BrioPalette.InkMuted)
+                                Text(item.timestamp.take(10), fontFamily = LocalBrioUi.current, fontSize = 11.sp, color = BrioPalette.InkMuted)
                             }
                             Text("“${item.preset}”", fontFamily = LocalBrioSerif.current, fontSize = 19.sp, color = BrioPalette.InkDark, modifier = Modifier.padding(start = 31.dp, top = 9.dp))
                         }
@@ -157,7 +157,7 @@ private fun CategoryCard(title: String, subtitle: String, count: Int, kind: Noti
         }
         Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
             Text(title, fontFamily = LocalBrioUi.current, fontSize = 13.sp, color = BrioPalette.InkDark)
-            Text(subtitle, fontFamily = LocalBrioUi.current, fontSize = 10.sp, color = BrioPalette.InkMuted, lineHeight = 14.sp)
+            Text(subtitle, fontFamily = LocalBrioUi.current, fontSize = 11.sp, color = BrioPalette.InkMuted, lineHeight = 14.sp)
         }
         if (count > 0) Box(Modifier.clip(RoundedCornerShape(99.dp)).background(BrioPalette.AccentCoralSoft).padding(horizontal = 9.dp, vertical = 5.dp)) {
             Text(count.toString(), fontFamily = LocalBrioUi.current, fontSize = 11.sp, color = BrioPalette.AccentCoralInk)

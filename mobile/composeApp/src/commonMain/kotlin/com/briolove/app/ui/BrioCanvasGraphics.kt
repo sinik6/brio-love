@@ -635,7 +635,7 @@ fun FloWeekStrip(
                 Text(
                     text = letter,
                     fontFamily = ui,
-                    fontSize = 9.5.sp,
+                    fontSize = 11.sp,
                     lineHeight = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = BrioPalette.InkMuted,
@@ -1206,7 +1206,7 @@ fun GoldenPhaseHeroWidget(
                             Text(
                                 text = "Dia $cycleDay de $totalDays · Próx. em ${nextCycleInDays}d",
                                 fontFamily = ui,
-                                fontSize = 10.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = BrioPalette.InkMuted,
                                 maxLines = 1,
@@ -1430,7 +1430,7 @@ fun GoldenPhaseHeroWidget(
                         Text(
                             text = dow,
                             fontFamily = ui,
-                            fontSize = 9.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = if (isSelected) phaseColors.ink else BrioPalette.InkMuted,
                         )
@@ -1610,7 +1610,7 @@ private fun HeroStatCell(
         Text(
             text = label,
             fontFamily = ui,
-            fontSize = 9.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             color = BrioPalette.InkMuted,
             maxLines = 1,
@@ -1839,7 +1839,7 @@ fun BotanicalTips4x3Grid(
                         Text(
                             text = "Ela sugeriu hoje: ${herSuggestions.joinToString(" · ")}",
                             fontFamily = ui,
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             lineHeight = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = partnerInk,
@@ -1850,7 +1850,7 @@ fun BotanicalTips4x3Grid(
                         Text(
                             text = "Você pode ajustar até 2 sugestões dela hoje (restam $partnerAdjustmentsRemaining)",
                             fontFamily = ui,
-                            fontSize = 9.5.sp,
+                            fontSize = 11.sp,
                             lineHeight = 12.sp,
                             color = BrioPalette.InkMuted,
                             textAlign = TextAlign.Center,
@@ -2020,8 +2020,8 @@ fun BotanicalTips4x3Grid(
                         Text(
                             text = item.id,
                             fontFamily = ui,
-                            fontSize = 10.sp,
-                            lineHeight = 11.5.sp,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
                             fontWeight = when {
                                 isPartnerHighlighted -> FontWeight.SemiBold
                                 isAmber -> FontWeight.SemiBold
@@ -2434,10 +2434,10 @@ fun MoodEmoji4ColumnGrid(
                         Text(
                             text = opt.labelPtBr,
                             fontFamily = ui,
-                            fontSize = 10.sp,
-                            lineHeight = 11.5.sp,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) accent else BrioPalette.InkMuted,
+                            color = if (isSelected) BrioPalette.InkDark else BrioPalette.InkMuted, // accent puro ficava abaixo de 4.5:1
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                         )
@@ -2654,10 +2654,10 @@ fun SymptomEmoji4ColumnGrid(
                         Text(
                             text = opt.labelPtBr,
                             fontFamily = ui,
-                            fontSize = 10.sp,
-                            lineHeight = 11.5.sp,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) accent else BrioPalette.InkMuted,
+                            color = if (isSelected) BrioPalette.InkDark else BrioPalette.InkMuted, // accent puro ficava abaixo de 4.5:1
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                         )
@@ -2993,9 +2993,9 @@ fun AuraAnimatedCheckInEmoji(
         Text(
             text = label,
             fontFamily = ui,
-            fontSize = 10.5.sp,
+            fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) accent else BrioPalette.InkMuted,
+            color = if (selected) BrioPalette.InkDark else BrioPalette.InkMuted,
             textAlign = TextAlign.Center,
         )
     }

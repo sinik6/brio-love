@@ -167,7 +167,7 @@ fun AuraKicker(
     Text(
         text = text.uppercase(),
         fontFamily = LocalBrioUi.current,
-        fontSize = 9.5.sp,
+        fontSize = 11.sp,
         lineHeight = 12.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.33.sp,
@@ -575,7 +575,7 @@ private fun SegmentButton(label: String, selected: Boolean, onClick: () -> Unit)
     Text(
         text = label,
         fontFamily = LocalBrioUi.current,
-        fontSize = 10.5.sp,
+        fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         color = if (selected) BrioPalette.InkDark else BrioPalette.InkMuted,
         modifier = Modifier

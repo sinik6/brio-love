@@ -153,6 +153,7 @@ class BrioAppController(
     // Diário & Notas
     var currentDailyLog by mutableStateOf<DailyLogEntry?>(null)
         private set
+    var dailyLogTargetDate by mutableStateOf<LocalDate?>(null)
     var dailyLogRevision by mutableStateOf(0)
         private set
     var pendingImportBundle by mutableStateOf<ParsedImportBundle?>(null)
@@ -597,11 +598,13 @@ class BrioAppController(
         shareNoteWithPartner: Boolean,
         basalTempCelsius: Double? = null,
         lhTest: LhTestResult? = null,
+        date: LocalDate = today,
     ) {
         val uid = userId.ifEmpty { "local-owner" }
+        val existing = getDailyLogForDate(date)
         val entry = DailyLogEntry(
-            id = currentDailyLog?.id ?: UUID.randomUUID().toString(),
-            date = today,
+            id = existing?.id ?: UUID.randomUUID().toString(),
+            date = date,
             moods = moods,
             moodIntensity = moodIntensity,
             pains = pains,
@@ -615,25 +618,25 @@ class BrioAppController(
             ownerId = uid,
             entry = entry,
             mutationId = UUID.randomUUID().toString(),
-            nowIso = "${today}T14:00:00Z",
+            nowIso = "${date}T14:00:00Z",
         )
-        currentDailyLog = entry
-        if (today !in loggedDates) loggedDates.add(today)
+        if (date == today) currentDailyLog = entry
+        if (date !in loggedDates) loggedDates.add(date)
         dailyLogRevision++
 
         if (noteText.isNotBlank()) {
             val savedNote = repo.savePrivateNote(
                 ownerId = uid,
                 noteId = UUID.randomUUID().toString(),
-                date = today,
+                date = date,
                 text = noteText,
                 shared = shareNoteWithPartner,
                 mutationId = UUID.randomUUID().toString(),
-                nowIso = "${today}T14:01:00Z",
+                nowIso = "${date}T14:01:00Z",
             )
             privateNotes.add(0, savedNote)
         }
-        banner = UiFeedbackBanner.Success("Diário salvo localmente e enfileirado para sincronização.")
+        banner = UiFeedbackBanner.Success("Diário de ${date.dayOfMonth}/${date.monthNumber} salvo localmente e enfileirado para sincronização.")
     }
 
     fun getDailyLogForDate(date: LocalDate): DailyLogEntry? {
@@ -644,37 +647,6 @@ class BrioAppController(
         } else {
             repo.getDailyLog(uid, date)
         }
-    }
-
-    fun saveCalendarDayLog(
-        date: LocalDate,
-        moods: List<String>,
-        sensations: List<String>,
-        desire: DesireLevel?,
-    ) {
-        val uid = userId.ifEmpty { "local-owner" }
-        val existing = repo.getDailyLog(uid, date)
-        val entry = DailyLogEntry(
-            id = existing?.id ?: UUID.randomUUID().toString(),
-            date = date,
-            moods = moods,
-            moodIntensity = existing?.moodIntensity ?: 3,
-            pains = existing?.pains ?: emptyMap(),
-            sensations = sensations,
-            desire = desire,
-            wishes = existing?.wishes ?: emptyList(),
-            basalTempCelsius = existing?.basalTempCelsius,
-            lhTest = existing?.lhTest,
-        )
-        repo.saveDailyLog(
-            ownerId = uid,
-            entry = entry,
-            mutationId = UUID.randomUUID().toString(),
-            nowIso = "${date}T14:00:00Z",
-        )
-        if (date == today) currentDailyLog = entry
-        if (date !in loggedDates) loggedDates.add(date)
-        dailyLogRevision++
     }
 
     fun suggestionsForDate(date: LocalDate): List<SuggestionItem> {

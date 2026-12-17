@@ -21,7 +21,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +79,7 @@ fun OnboardingScreen(controller: BrioAppController) {
     var nome by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var birthDate by remember { mutableStateOf("1996-05-10") }
+    var birthDate by remember { mutableStateOf("") }
     var lgpdAccepted by remember { mutableStateOf(false) }
 
     Column(
@@ -182,15 +195,15 @@ fun OnboardingScreen(controller: BrioAppController) {
                 onValueChange = { password = it },
                 visualTransformation = PasswordVisualTransformation(),
             )
-            AuraField(
-                label = "Data de nascimento (AAAA-MM-DD, 18+)",
-                value = birthDate,
-                onValueChange = { birthDate = it },
+            BirthDatePickerField(
+                isoDate = birthDate,
+                maxYear = controller.today.year,
+                onDateSelected = { birthDate = it },
             )
             Text(
                 text = "Uso restrito a pessoas maiores de 18 anos.",
                 fontFamily = LocalBrioUi.current,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 lineHeight = 14.sp,
                 color = BrioPalette.InkMuted,
             )
@@ -255,7 +268,7 @@ fun OnboardingScreen(controller: BrioAppController) {
                 Text(
                     text = "Confirmo ter 18 anos ou mais e aceito o tratamento dos meus dados sensíveis nos termos acima.",
                     fontFamily = LocalBrioUi.current,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.sp,
                     lineHeight = 15.sp,
                     color = Color(0xFFF4F0E6),
                 )
@@ -315,6 +328,84 @@ fun OnboardingScreen(controller: BrioAppController) {
     }
 }
 
+/**
+ * Campo de data de nascimento com seletor nativo (Material3 DatePicker).
+ * Exibe DD/MM/AAAA e entrega ao controller o formato ISO AAAA-MM-DD.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BirthDatePickerField(
+    isoDate: String,
+    maxYear: Int,
+    onDateSelected: (String) -> Unit,
+) {
+    var showPicker by remember { mutableStateOf(false) }
+    val parsed = remember(isoDate) { runCatching { LocalDate.parse(isoDate) }.getOrNull() }
+    val display = parsed?.let {
+        "${it.dayOfMonth.toString().padStart(2, '0')}/${it.monthNumber.toString().padStart(2, '0')}/${it.year}"
+    }
+    val label = "Data de nascimento (18+)"
+
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(
+            text = label,
+            fontFamily = LocalBrioUi.current,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = BrioPalette.InkMuted,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(BrioPalette.BgIvory)
+                .border(1.dp, Color(0xFFDED5C8), RoundedCornerShape(999.dp))
+                .clickable(role = Role.Button, onClickLabel = "Escolher data de nascimento") { showPicker = true }
+                .semantics { contentDescription = "$label: ${display ?: "não informada"}" }
+                .padding(horizontal = 14.dp),
+        ) {
+            Text(
+                text = display ?: "Toque para escolher",
+                fontFamily = LocalBrioUi.current,
+                fontSize = 12.sp,
+                color = if (display != null) BrioPalette.InkDark else BrioPalette.InkMuted,
+                modifier = Modifier.weight(1f),
+            )
+            BrioVectorGlyph(key = BrioGlyphKey.MOON, tint = BrioPalette.InkMuted, size = 18.dp)
+        }
+    }
+
+    if (showPicker) {
+        val initialMillis = parsed?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = initialMillis,
+            yearRange = 1920..maxYear,
+        )
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { ms ->
+                        onDateSelected(
+                            Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date.toString(),
+                        )
+                    }
+                    showPicker = false
+                }) { Text("Confirmar", color = BrioPalette.AccentCoralInk) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) {
+                    Text("Cancelar", color = BrioPalette.InkSecondary)
+                }
+            },
+        ) {
+            DatePicker(state = pickerState, showModeToggle = true)
+        }
+    }
+}
+
 @Composable
 private fun AuraField(
     label: String,
@@ -326,7 +417,7 @@ private fun AuraField(
         Text(
             text = label,
             fontFamily = LocalBrioUi.current,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             color = BrioPalette.InkMuted,
         )

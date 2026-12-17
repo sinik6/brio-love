@@ -86,7 +86,7 @@ fun CoupleConnectionScreen(controller: BrioAppController) {
                     }
                     Text("›", fontSize = 25.sp, color = BrioPalette.AccentCoral)
                 }
-                Text("ESCOLHA SEU CUTUCO", fontFamily = LocalBrioUi.current, fontSize = 10.sp, color = BrioPalette.InkMuted, modifier = Modifier.padding(top = 24.dp, bottom = 12.dp))
+                Text("ESCOLHA SEU CUTUCO", fontFamily = LocalBrioUi.current, fontSize = 11.sp, color = BrioPalette.InkMuted, modifier = Modifier.padding(top = 24.dp, bottom = 12.dp))
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                     items(nudgeCards) { card ->
                         Row(
@@ -101,7 +101,7 @@ fun CoupleConnectionScreen(controller: BrioAppController) {
                                 Text(card.title, fontFamily = LocalBrioUi.current, fontSize = 13.sp, color = BrioPalette.InkDark)
                                 Text("“${card.phrase}”", fontFamily = LocalBrioUi.current, fontSize = 11.sp, color = BrioPalette.InkMuted)
                             }
-                            Text("Enviar  ›", fontFamily = LocalBrioUi.current, fontSize = 10.sp, color = BrioPalette.AccentCoral)
+                            Text("Enviar  ›", fontFamily = LocalBrioUi.current, fontSize = 11.sp, color = BrioPalette.AccentCoral)
                         }
                     }
                 }
