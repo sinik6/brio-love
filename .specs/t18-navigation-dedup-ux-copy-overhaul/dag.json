@@ -1,0 +1,190 @@
+{
+  "slug": "t18-navigation-dedup-ux-copy-overhaul",
+  "title": "Auditoria e reestruturacao de navegacao, deduplicacao de telas, regras de estado e copywriting editorial",
+  "stack": [
+    "frontend",
+    "docs"
+  ],
+  "spec_path": ".specs/t18-navigation-dedup-ux-copy-overhaul/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :shared:jvmTest :composeApp:desktopTest :composeApp:compileDebugKotlinAndroid --no-daemon"
+  ],
+  "tasks": [
+    {
+      "id": "T18_TDD_RED",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever suites TDD-Red cobrindo deduplicacao de navegacao, remocao de controles placebo, idempotencia de intimidade/calendario, guarda LGPD multi-abas do parceiro e higienizacao da taxonomia.",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/shared/src/commonTest/kotlin/com/briolove/shared/t6t7/ClinicalTaxonomyAndHormonesTest.kt",
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/BrioAppControllerTest.kt",
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/NavigationAndDedupAuditTest.kt",
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/PartnerPrivacyGuardAuditTest.kt"
+      ],
+      "acceptance_refs": [
+        "AC-01",
+        "AC-02",
+        "AC-03",
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-08",
+        "AC-09",
+        "AC-10",
+        "AC-11"
+      ]
+    },
+    {
+      "id": "T18_STATE_AND_TAXONOMY",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Refatorar ClinicalCycleTaxonomy com padrao Dual-Label (mantendo nomes fofos bons, melhorando apelidos confusos no clima de casal em labelPtBr e adicionando clinicalReportLabelPtBr para PDF medico), BrioAppController (navegacao canonica, calendario multi-mes, upsert de intimidade, guarda canPartnerAccess, feedbacks carinhosos), shell BrioComposeApp e topbar AuraHomeComponents.",
+      "depends_on": [
+        "T18_TDD_RED"
+      ],
+      "owned_files": [
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/cycle/ClinicalCycleTaxonomy.kt",
+        "mobile/shared/src/commonMain/kotlin/com/briolove/shared/hormones/HormoneCurvesAndReport.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/BrioComposeApp.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/AuraHomeComponents.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/AuraDesign.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/BrioCanvasGraphics.kt"
+      ],
+      "acceptance_refs": [
+        "AC-01",
+        "AC-04",
+        "AC-05",
+        "AC-09",
+        "AC-10",
+        "AC-11"
+      ]
+    },
+    {
+      "id": "T18_BUILD_HOME_AND_DIARY",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Eliminar triplicacao de QuickLogSheet e duplicacao do Assistente em TodayScreen, remover badges falsas e pre-selecao fantasma, corrigir MenstrualCheckInModal e integrar DailyLogScreen por secao contextual com carregamento/fechamento de nota privada.",
+      "depends_on": [
+        "T18_STATE_AND_TAXONOMY"
+      ],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/TodayScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/DailyLogScreen.kt"
+      ],
+      "acceptance_refs": [
+        "AC-02",
+        "AC-03",
+        "AC-04",
+        "AC-11"
+      ]
+    },
+    {
+      "id": "T18_BUILD_PHASES_BODY_CALENDAR",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Corrigir dia real e exploracao interativa na Curva-S em PhasesScreen, remover biometria falsa e expor scrubber/exames/PDF em HormonesAndReportScreen, adicionar navegacao mensal e intimidade idempotente em CalendarScreen e substituir data hardcoded em IntimacyScreen.",
+      "depends_on": [
+        "T18_STATE_AND_TAXONOMY"
+      ],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/PhasesScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/HormonesAndReportScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CalendarScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/IntimacyScreen.kt"
+      ],
+      "acceptance_refs": [
+        "AC-01",
+        "AC-07",
+        "AC-08",
+        "AC-09",
+        "AC-10"
+      ]
+    },
+    {
+      "id": "T18_BUILD_COUPLE_AND_NOTIFICATIONS",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Higienizar PrivacyAccountScreen e CouplePermissionsScreen (remover Modo Gestacao falso, Codigo de Acesso placebo, Ajuda duplicada, Graficos duplicado, 2o card de avatar/perfil e jargoes SQLCipher/RLS/CAxx; corrigir Modo Discreto; criar ClinicalHelpSheet) e conectar CoupleConnectionScreen a partir de Casal e NotificationCenterScreen.",
+      "depends_on": [
+        "T18_STATE_AND_TAXONOMY"
+      ],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/PrivacyAccountScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CouplePermissionsScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/NotificationCenterScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CoupleConnectionScreen.kt"
+      ],
+      "acceptance_refs": [
+        "AC-01",
+        "AC-05",
+        "AC-06",
+        "AC-10",
+        "AC-11"
+      ]
+    },
+    {
+      "id": "T18_TDD_GREEN",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Executar bateria completa jvmTest, desktopTest, testes de screenshot e compilacao Android garantindo 100% de aprovacao nos criterios AC-01..AC-11.",
+      "depends_on": [
+        "T18_BUILD_HOME_AND_DIARY",
+        "T18_BUILD_PHASES_BODY_CALENDAR",
+        "T18_BUILD_COUPLE_AND_NOTIFICATIONS"
+      ],
+      "owned_files": [
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/AllScreensScreenshotTest.kt",
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/TodayScreenshotTest.kt"
+      ],
+      "acceptance_refs": [
+        "AC-01",
+        "AC-02",
+        "AC-03",
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-08",
+        "AC-09",
+        "AC-10",
+        "AC-11"
+      ]
+    },
+    {
+      "id": "T18_LGPD_UX_AUDIT",
+      "agent": "04-sec-lgpd-auditor",
+      "phase": "audit",
+      "summary": "Auditar isolamento Zero-Trust do perfil parceiro nas 5 abas, semantica do Modo Discreto e ausencia de vazamento de PHI/jargoes em banners e logs.",
+      "depends_on": [
+        "T18_TDD_GREEN"
+      ],
+      "owned_files": [
+        "docs/SECURITY_LGPD_AUDIT.md"
+      ],
+      "acceptance_refs": [
+        "AC-06",
+        "AC-10",
+        "AC-11"
+      ]
+    },
+    {
+      "id": "T18_DOCS_AND_RELEASE",
+      "agent": "06-devops-vps-git",
+      "phase": "ops",
+      "summary": "Atualizar fluxogramas de navegacao SDD em docs/ARCHITECTURE_SDD_FLOWS.md refletindo a arquitetura deduplicada e validar arvore git limpa.",
+      "depends_on": [
+        "T18_LGPD_UX_AUDIT"
+      ],
+      "owned_files": [
+        "docs/ARCHITECTURE_SDD_FLOWS.md"
+      ],
+      "acceptance_refs": [
+        "AC-01",
+        "AC-05"
+      ]
+    }
+  ]
+}
