@@ -30,25 +30,25 @@ enum class BrioGlyphKey {
 
 @Serializable
 enum class MoodGroup(val titlePtBr: String) {
-    EXPANSAO_EQUILIBRIO("Equilíbrio e expansão"),
-    SENSIBILIDADE_AFETO("Sensibilidade e introspecção"),
-    TENSAO_SOBRECARGA("Tensão e sobrecarga"),
+    EXPANSAO_EQUILIBRIO("De boa & radiante"),
+    SENSIBILIDADE_AFETO("Coração molinho & carente"),
+    TENSAO_SOBRECARGA("Dia puxado & sem paciência"),
 }
 
 @Serializable
 enum class SymptomGroup(val titlePtBr: String) {
-    CORPO_ENERGIA("Energia e sensações físicas"),
-    PELE_DIGESTAO("Pele, apetite e digestão"),
-    SONO_MENTE("Sono e clareza mental"),
-    MUCO_SINAIS("Muco cervical e sinais férteis"),
-    CLIMA_DESEJO("Clima e desejo a dois"),
+    CORPO_ENERGIA("Como o corpo tá hoje"),
+    PELE_DIGESTAO("Pele, fome e barriguinha"),
+    SONO_MENTE("Sono e cabeça"),
+    MUCO_SINAIS("Sinais do ciclo"),
+    CLIMA_DESEJO("Clima & safadeza a dois"),
 }
 
 @Serializable
 enum class WishGroup(val titlePtBr: String) {
-    DINAMICA_LIBIDO("Dinâmica da libido e toque"),
-    VONTADES_RELACIONAIS("Vontades do dia e cuidado a dois"),
-    DESEJOS_ALIMENTARES("Desejos alimentares e conforto"),
+    DINAMICA_LIBIDO("Vontade & toque"),
+    VONTADES_RELACIONAIS("Carinho & mimos a dois"),
+    DESEJOS_ALIMENTARES("Vontades de comer"),
 }
 
 @Serializable
@@ -178,7 +178,7 @@ object ClinicalCycleTaxonomy {
     )
 
     val moodOptions: List<MoodOptionSpec> = listOf(
-        // Equilíbrio e expansão
+        // De boa & radiante
         MoodOptionSpec("calma", "Calma", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.LOTUS, setOf(CyclePhase.FOLLICULAR, CyclePhase.LUTEAL), "😌"),
         MoodOptionSpec("feliz", "Feliz", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.SUN, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY), "😊"),
         MoodOptionSpec("grata", "Grata", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.LOTUS, setOf(CyclePhase.MENSTRUAL, CyclePhase.FOLLICULAR), "🥰"),
@@ -189,7 +189,7 @@ object ClinicalCycleTaxonomy {
         MoodOptionSpec("focada", "Focada", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.LEAF, setOf(CyclePhase.FOLLICULAR, CyclePhase.LUTEAL), "🧐"),
         MoodOptionSpec("empolgada", "Empolgada", MoodGroup.EXPANSAO_EQUILIBRIO, BrioGlyphKey.FLAME, setOf(CyclePhase.OVULATORY), "🥳"),
 
-        // Sensibilidade e introspecção
+        // Coração molinho & carente
         MoodOptionSpec("sensivel", "Sensível", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.FEATHER, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "🥺"),
         MoodOptionSpec("emotiva", "Emotiva", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.WAVE, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "🥹"),
         MoodOptionSpec("introspectiva", "Introspectiva", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.MOON, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "🤔"),
@@ -197,7 +197,7 @@ object ClinicalCycleTaxonomy {
         MoodOptionSpec("carente", "Carente de afeto", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.HEART_PULSE, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "🤗"),
         MoodOptionSpec("vulneravel", "Vulnerável", MoodGroup.SENSIBILIDADE_AFETO, BrioGlyphKey.FEATHER, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL), "😔"),
 
-        // Tensão e sobrecarga
+        // Dia puxado & sem paciência
         MoodOptionSpec("irritada", "Irritada", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.BOLT, setOf(CyclePhase.LUTEAL), "😠"),
         MoodOptionSpec("impaciente", "Impaciente", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.BOLT, setOf(CyclePhase.LUTEAL), "😤"),
         MoodOptionSpec("ansiosa", "Ansiosa", MoodGroup.TENSAO_SOBRECARGA, BrioGlyphKey.CLOUD, setOf(CyclePhase.LUTEAL, CyclePhase.OVULATORY), "😰"),

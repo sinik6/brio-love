@@ -175,12 +175,13 @@ fun BrioSelectablePill(
     selected: Boolean,
     onClick: () -> Unit,
     glyph: BrioGlyphKey? = null,
-    selectedAccent: Color = BrioPalette.AccentAmberInk,
-    selectedContainer: Color = BrioPalette.BgApricot,
+    selectedAccent: Color = LocalBrioPhaseColors.current.primary,
+    selectedContainer: Color = LocalBrioPhaseColors.current.container,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val surfaces = LocalBrioSurfaces.current
+    val phase = LocalBrioPhaseColors.current
     val bg by animateColorAsState(
         targetValue = if (selected) selectedContainer else surfaces.surfaceCard,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -192,7 +193,7 @@ fun BrioSelectablePill(
         label = "pillBorder",
     )
     val fg by animateColorAsState(
-        targetValue = if (selected) selectedAccent else surfaces.inkPrimary,
+        targetValue = if (selected) (if (surfaces.isDark) phase.ink else selectedAccent) else surfaces.inkPrimary,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "pillFg",
     )

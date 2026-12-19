@@ -74,15 +74,15 @@ fun Modifier.auraAmbientBackground(
     val glowRadius = 215.dp.toPx()
     val core = customCore ?: when (wash) {
         AuraWash.APRICOT -> BrioPalette.AmbientGlow
-        AuraWash.CORAL -> BrioPalette.PhaseMenstrualGlow
-        AuraWash.TEAL -> BrioPalette.PhaseOvulatoryGlow
+        AuraWash.CORAL -> if (BrioPalette.darkMode) BrioPalette.PhaseMenstrualGlow.copy(alpha = 0.22f) else BrioPalette.PhaseMenstrualGlow
+        AuraWash.TEAL -> if (BrioPalette.darkMode) BrioPalette.PhaseOvulatoryGlow.copy(alpha = 0.22f) else BrioPalette.PhaseOvulatoryGlow
     }
     drawCircle(
         brush = Brush.radialGradient(
             colorStops = arrayOf(
                 0.0f to core,
-                0.55f to core.copy(alpha = core.alpha * 0.45f),
-                0.75f to Color.Transparent,
+                0.55f to core.copy(alpha = core.alpha * 0.42f),
+                0.78f to Color.Transparent,
                 1.0f to Color.Transparent,
             ),
             center = glowCenter,

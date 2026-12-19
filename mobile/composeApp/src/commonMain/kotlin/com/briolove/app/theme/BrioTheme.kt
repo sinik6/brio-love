@@ -44,13 +44,13 @@ object BrioPalette {
     val BgIvory: Color get() = if (darkMode) StudioBg else Color(0xFFFDF6F8)
     val BgApricot: Color get() = if (darkMode) Color(0xFF302321) else Color(0xFFFCE6E1)
     val AccentAmber = Color(0xFFE57F54)       // Laranja salmão (Fase Folicular)
-    val AccentAmberInk = Color(0xFFA84C28)    // --accent-amber-ink (AA on ivory)
+    val AccentAmberInk: Color get() = if (darkMode) Color(0xFFF5B89A) else Color(0xFFA84C28)    // AA em claro e escuro
     val AccentCoral = Color(0xFFE05D86)       // Rosa (Menstruação)
-    val AccentCoralInk = Color(0xFFA82C54)    // --accent-coral-ink
-    val AccentCoralSoft = Color(0xFFFDEAF0)   // coral/rose container
+    val AccentCoralInk: Color get() = if (darkMode) Color(0xFFF7A8C1) else Color(0xFFA82C54)    // AA em claro e escuro
+    val AccentCoralSoft: Color get() = if (darkMode) Color(0xFF361D27) else Color(0xFFFDEAF0)   // coral/rose container
     val AccentTeal = Color(0xFF4C8EDB)        // Azul suave (Ovulação)
-    val AccentTealInk = Color(0xFF285C9E)     // --accent-teal-ink
-    val AccentTealSoft = Color(0xFFEBF3FC)    // blue container
+    val AccentTealInk: Color get() = if (darkMode) Color(0xFF9AC9FA) else Color(0xFF285C9E)     // AA em claro e escuro
+    val AccentTealSoft: Color get() = if (darkMode) Color(0xFF1D2B3B) else Color(0xFFEBF3FC)    // blue container
 
     // Cores dedicadas por fase (solicitação visual)
     val PhaseFollicular = Color(0xFFE57F54)       // Laranja salmão
@@ -102,9 +102,9 @@ object BrioPalette {
     val BgGradientMid: Color get() = if (darkMode) StudioBg else Color(0xFFFDF8F1)
     val BgGradientBase: Color get() = if (darkMode) StudioBg else Color(0xFFFDF8F1)
 
-    // Ambient rose-peach orb
-    val AmbientGlow = Color(0xB8F4B8C8)
-    val AmbientGlowSoft = Color(0x33F4B8C8)
+    // Ambient rose-peach orb (muito suave no escuro para não manchar textos)
+    val AmbientGlow: Color get() = if (darkMode) Color(0x2E7A5038) else Color(0xB8F4B8C8)
+    val AmbientGlowSoft: Color get() = if (darkMode) Color(0x147A5038) else Color(0x33F4B8C8)
 
     // Radial halos (legacy aliases)
     val HaloHeroInner = Color(0xFFF4B8C8)

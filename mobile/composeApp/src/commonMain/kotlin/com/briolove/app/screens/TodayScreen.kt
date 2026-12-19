@@ -66,10 +66,12 @@ import com.briolove.app.ui.AuraSereneWomanHeartIllustration
 import com.briolove.app.ui.AuraSparkleIcon
 import com.briolove.app.ui.AuraStoryCard
 import com.briolove.app.ui.BotanicalTips4x3Grid
+import com.briolove.app.ui.CoupleMoodOrbsCard
 import com.briolove.app.ui.GoldenPhaseHeroWidget
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.shared.cycle.BrioGlyphKey
 import com.briolove.shared.cycle.CalendarDayMarker
+import com.briolove.shared.cycle.DesireLevel
 import com.briolove.shared.cycle.ClinicalCycleTaxonomy
 import com.briolove.shared.cycle.PhasePhysiologyProfile
 import com.briolove.shared.domain.ShareCategory
@@ -277,6 +279,38 @@ fun TodayScreen(controller: BrioAppController) {
                     },
                     intimacyDates = intimacyDatesSet,
                     orgasmCounts = orgasmCountsMap,
+                )
+
+                val currentDayLog = controller.getDailyLogForDate(controller.activeTodayDate)
+                val defaultOwnLibido = when (currentDayLog?.desire) {
+                    DesireLevel.ALTO -> 0.90f
+                    DesireLevel.MEDIO -> 0.58f
+                    DesireLevel.BAIXO -> 0.22f
+                    DesireLevel.SEM_DESEJO -> 0.08f
+                    DesireLevel.NAO_INFORMAR, null -> when {
+                        ring.phase == CyclePhase.OVULATORY || isFertileDay -> 0.85f
+                        ring.phase == CyclePhase.FOLLICULAR -> 0.62f
+                        ring.phase == CyclePhase.LUTEAL -> 0.45f
+                        else -> 0.22f
+                    }
+                }
+                var partnerOrbMood by remember { mutableStateOf(1) }
+                var ownOrbMood by remember { mutableStateOf(3) }
+                var partnerOrbLibido by remember { mutableStateOf(0.18f) }
+                var ownOrbLibido by remember(defaultOwnLibido) { mutableStateOf(defaultOwnLibido) }
+
+                CoupleMoodOrbsCard(
+                    leftName = if (isPartner) "Ela" else "Meu amor",
+                    rightName = "Você",
+                    leftMoodIndex = partnerOrbMood,
+                    rightMoodIndex = ownOrbMood,
+                    leftLibido = partnerOrbLibido,
+                    rightLibido = ownOrbLibido,
+                    onLeftMoodChange = { partnerOrbMood = it },
+                    onRightMoodChange = { ownOrbMood = it },
+                    onLeftLibidoChange = { partnerOrbLibido = it },
+                    onRightLibidoChange = { ownOrbLibido = it },
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
                 )
 
                 BotanicalTips4x3Grid(

@@ -60,6 +60,7 @@ import com.briolove.app.ui.BrioVectorGlyph
 import com.briolove.app.ui.MoodEmoji4ColumnGrid
 import com.briolove.app.ui.SymptomEmoji4ColumnGrid
 import com.briolove.app.ui.auraAmbientBackground
+import com.briolove.app.ui.phaseAmbientBackground
 import com.briolove.app.ui.iosSpringPress
 import com.briolove.shared.cycle.BrioGlyphKey
 import com.briolove.shared.cycle.ClinicalCycleTaxonomy
@@ -141,10 +142,12 @@ fun DailyLogScreen(controller: BrioAppController) {
     val activePhase = controller.ringState.phase
     val phaseProfile = ClinicalCycleTaxonomy.profileFor(activePhase)
 
+    val phaseColors = LocalBrioPhaseColors.current
+    val surfaces = LocalBrioSurfaces.current
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .auraAmbientBackground(),
+            .phaseAmbientBackground(),
     ) {
         AuraScreenTopBar(
             title = "Diário do ciclo",
@@ -218,15 +221,15 @@ fun DailyLogScreen(controller: BrioAppController) {
                                         selected = selectedFlow == level,
                                         onClick = { selectedFlow = level },
                                         glyph = level.glyph,
-                                        selectedAccent = BrioPalette.AccentCoralInk,
-                                        selectedContainer = BrioPalette.AccentCoralSoft,
+                                        selectedAccent = phaseColors.primary,
+                                        selectedContainer = phaseColors.container,
                                     )
                                 }
                             }
                             Spacer(modifier = Modifier.height(10.dp))
                             AuraOutlinePill(
                                 label = "Registrar início de menstruação nesta data",
-                                accent = BrioPalette.AccentCoralInk,
+                                accent = if (surfaces.isDark) phaseColors.ink else phaseColors.primary,
                                 onClick = {
                                     controller.recordCyclePeriod(
                                         startDate = targetDate,
@@ -317,7 +320,7 @@ fun DailyLogScreen(controller: BrioAppController) {
                                 }
                             }
 
-                            GroupLabel("Sensações físicas, sono e muco", BrioPalette.AccentCoralInk, topPadding = 10.dp)
+                            GroupLabel("Sensações físicas, sono e muco", if (surfaces.isDark) phaseColors.ink else phaseColors.primary, topPadding = 10.dp)
                             SymptomGroup.entries
                                 .filter { it != SymptomGroup.CLIMA_DESEJO }
                                 .forEach { group ->
@@ -347,7 +350,7 @@ fun DailyLogScreen(controller: BrioAppController) {
                                 modifier = Modifier.padding(top = 4.dp),
                             )
 
-                            GroupLabel(SymptomGroup.CLIMA_DESEJO.titlePtBr, BrioPalette.AccentCoralInk, topPadding = 12.dp)
+                            GroupLabel(SymptomGroup.CLIMA_DESEJO.titlePtBr, if (surfaces.isDark) phaseColors.ink else phaseColors.primary, topPadding = 12.dp)
                             SymptomEmoji4ColumnGrid(
                                 options = ClinicalCycleTaxonomy.symptomOptions.filter { it.group == SymptomGroup.CLIMA_DESEJO },
                                 selectedKeys = selectedSensations,
@@ -367,10 +370,10 @@ fun DailyLogScreen(controller: BrioAppController) {
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(16.dp))
-                                            .background(if (selected) BrioPalette.AccentTealSoft else BrioPalette.SurfaceCard)
+                                            .background(if (selected) phaseColors.container else surfaces.surfaceCard)
                                             .border(
                                                 width = if (selected) 1.5.dp else 1.dp,
-                                                color = if (selected) LocalBrioPhaseColors.current.primary else LocalBrioSurfaces.current.borderHairline,
+                                                color = if (selected) phaseColors.primary else surfaces.borderHairline,
                                                 shape = RoundedCornerShape(16.dp),
                                             )
                                             .iosSpringPress()
@@ -379,7 +382,7 @@ fun DailyLogScreen(controller: BrioAppController) {
                                     ) {
                                         BrioVectorGlyph(
                                             key = d.glyph,
-                                            tint = if (selected) BrioPalette.AccentTealInk else BrioPalette.InkMuted,
+                                            tint = if (selected) (if (surfaces.isDark) phaseColors.ink else phaseColors.primary) else surfaces.inkMuted,
                                             size = 18.dp,
                                         )
                                         Column {
@@ -419,8 +422,8 @@ fun DailyLogScreen(controller: BrioAppController) {
                                                     if (active) selectedWishes.remove(opt.key) else selectedWishes.add(opt.key)
                                                 },
                                                 glyph = opt.glyph,
-                                                selectedAccent = BrioPalette.AccentTealInk,
-                                                selectedContainer = BrioPalette.AccentTealSoft,
+                                                selectedAccent = phaseColors.primary,
+                                                selectedContainer = phaseColors.container,
                                             )
                                         }
                                 }
