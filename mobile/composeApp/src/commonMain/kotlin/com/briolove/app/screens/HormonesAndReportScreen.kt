@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,13 +50,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.briolove.app.state.BrioAppController
 import com.briolove.app.state.DiarySectionFilter
 import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.BrioSurfaceTokens
 import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.ui.AuraAsteriskIcon
 import com.briolove.app.ui.AuraDivider
@@ -66,6 +70,7 @@ import com.briolove.app.ui.AuraThermometerIcon
 import com.briolove.app.ui.BrioVectorGlyph
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
+import com.briolove.app.ui.phaseAmbientBackground
 import com.briolove.shared.cycle.BrioGlyphKey
 import com.briolove.shared.cycle.LhTestResult
 import com.briolove.shared.domain.ShareCategory
@@ -78,10 +83,17 @@ import kotlinx.coroutines.launch
 /**
  * Artboard 04 — Meu Corpo / Níveis hormonais, biometria real do diário, exames laboratoriais e resumo clínico.
  */
-private enum class HormoneSeries(val label: String, val color: Color) {
-    ESTROGEN("estrogênio", BrioPalette.HormoneEstrogen),
-    PROGESTERONE("progesterona", BrioPalette.HormoneProgesterone),
-    TESTOSTERONE("testosterona", BrioPalette.HormoneTestosterone),
+private enum class HormoneSeries(val label: String) {
+    ESTROGEN("Estrogênio"),
+    PROGESTERONE("Progesterona"),
+    TESTOSTERONE("Testosterona"),
+    ;
+
+    fun colorFor(surfaces: BrioSurfaceTokens): Color = when (this) {
+        ESTROGEN -> surfaces.hormoneEstrogen
+        PROGESTERONE -> surfaces.hormoneProgesterone
+        TESTOSTERONE -> surfaces.hormoneTestosterone
+    }
 }
 
 private fun hormoneValue(series: HormoneSeries, d: Float): Float = when (series) {
@@ -133,6 +145,10 @@ private fun hormoneCopyFor(phase: CyclePhase): String = when (phase) {
 fun HormonesAndReportScreen(controller: BrioAppController) {
     val scope = rememberCoroutineScope()
     val ring = controller.ringState
+    val currentPhase = controller.effectivePhase
+    val surfaces = LocalBrioSurfaces.current
+    val phaseColors = LocalBrioPhaseColors.current
+    val phaseAccentInk = if (surfaces.isDark) phaseColors.ink else phaseColors.primary
     val isPartner = controller.activeRole == "parceiro"
     val canSeePhases = controller.canPartnerAccess(ShareCategory.FASES)
     val canSeeExams = controller.canPartnerAccess(ShareCategory.EXAMES)
@@ -144,7 +160,7 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
         mutableStateOf(ring.cycleDay.coerceIn(1, maxCycleDay).toFloat())
     }
     val dayInt = inspectedDay.roundToInt().coerceIn(1, maxCycleDay)
-    val copy = phaseCopyFor(ring.phase)
+    val copy = phaseCopyFor(currentPhase)
 
     var labHormone by remember { mutableStateOf("") }
     var labValue by remember { mutableStateOf("") }
@@ -154,7 +170,7 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .auraAmbientBackground(),
+            .phaseAmbientBackground(),
     ) {
         AuraScreenTopBar(
             title = "Meu Corpo",
@@ -178,7 +194,7 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                     ) {
                         BrioVectorGlyph(
                             key = BrioGlyphKey.SHIELD_SPACE,
-                            tint = BrioPalette.AccentAmber,
+                            tint = phaseColors.primary,
                             size = 20.dp,
                         )
                         Text(
@@ -208,7 +224,7 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .fillMaxWidth()
-                .padding(top = 6.dp),
+                .padding(top = 6.dp, bottom = 24.dp),
         ) {
             if (canSeePhases) {
                 // Card 1 — spline hormonal + scrubber interativo
@@ -220,22 +236,22 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                         horizontalArrangement = Arrangement.spacedBy(9.dp),
                         modifier = Modifier.padding(bottom = 8.dp),
                     ) {
-                        AuraDnaIcon(size = 20.dp)
+                        AuraDnaIcon(size = 20.dp, tint = phaseColors.primary)
                         Text(
                             text = "Níveis hormonais",
                             fontFamily = LocalBrioSerif.current,
                             fontSize = 22.sp,
                             lineHeight = 24.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = BrioPalette.InkDark,
+                            color = surfaces.inkPrimary,
                         )
                     }
                     Text(
-                        text = hormoneCopyFor(ring.phase),
+                        text = hormoneCopyFor(currentPhase),
                         fontFamily = LocalBrioUi.current,
                         fontSize = 11.5.sp,
                         lineHeight = 17.sp,
-                        color = BrioPalette.InkMuted,
+                        color = surfaces.inkMuted,
                     )
 
                     HormoneSpline(
@@ -250,25 +266,32 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(top = 8.dp),
                     ) {
                         HormoneSeries.entries.forEach { series ->
                             val dimmed = isolated != null && isolated != series
+                            val seriesColor = series.colorFor(surfaces)
                             Text(
                                 text = series.label,
                                 fontFamily = LocalBrioUi.current,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = series.color.copy(alpha = if (dimmed) 0.3f else 1f),
+                                color = seriesColor.copy(alpha = if (dimmed) 0.34f else 1f),
+                                maxLines = 1,
+                                softWrap = false,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        if (isolated == series) seriesColor.copy(alpha = 0.14f) else Color.Transparent,
+                                    )
                                     .clickable(role = Role.Button) {
                                         isolated = if (isolated == series) null else series
                                     }
-                                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                         }
                     }
@@ -285,7 +308,7 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                             fontFamily = LocalBrioUi.current,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = BrioPalette.InkSecondary,
+                            color = surfaces.inkSecondary,
                         )
                         val todayClamped = ring.cycleDay.coerceIn(1, maxCycleDay)
                         if (dayInt != todayClamped) {
@@ -294,7 +317,7 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                                 fontFamily = LocalBrioUi.current,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = BrioPalette.AccentAmberInk,
+                                color = phaseAccentInk,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
                                     .clickable(role = Role.Button) { inspectedDay = todayClamped.toFloat() }
@@ -367,7 +390,7 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                     BioPill(
                         value = tempText,
                         label = "Temp. Basal",
-                        icon = { AuraThermometerIcon(size = 17.dp) },
+                        icon = { AuraThermometerIcon(size = 17.dp, tint = phaseColors.primary) },
                         onClick = openBioNotes,
                         modifier = Modifier.weight(1f),
                     )
@@ -377,7 +400,7 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                         icon = {
                             BrioVectorGlyph(
                                 key = BrioGlyphKey.SPARKLE,
-                                tint = BrioPalette.AccentAmber,
+                                tint = phaseColors.primary,
                                 size = 17.dp,
                             )
                         },
@@ -449,7 +472,7 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                                                 fontFamily = LocalBrioUi.current,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = BrioPalette.AccentTealInk,
+                                                color = phaseAccentInk,
                                             )
                                         }
                                         val meta = buildList {
@@ -472,26 +495,26 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                     if (!isPartner) {
                         AuraDivider(modifier = Modifier.padding(bottom = 10.dp))
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             CompactLabField(
                                 value = labHormone,
                                 placeholder = "Hormônio",
                                 onValueChange = { labHormone = it },
-                                modifier = Modifier.weight(1.2f),
+                                modifier = Modifier.weight(1.25f),
                             )
                             CompactLabField(
                                 value = labValue,
                                 placeholder = "Valor",
                                 onValueChange = { labValue = it },
-                                modifier = Modifier.weight(0.9f),
+                                modifier = Modifier.weight(0.80f),
                             )
                             CompactLabField(
                                 value = labUnit,
                                 placeholder = "Unidade",
                                 onValueChange = { labUnit = it },
-                                modifier = Modifier.weight(0.9f),
+                                modifier = Modifier.weight(0.95f),
                             )
                         }
                         CompactLabField(
@@ -507,9 +530,9 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                             modifier = Modifier
                                 .padding(top = 10.dp)
                                 .fillMaxWidth()
-                                .heightIn(min = 42.dp)
+                                .heightIn(min = 44.dp)
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(BrioPalette.AccentTeal)
+                                .background(phaseColors.primary)
                                 .iosSpringPress()
                                 .clickable(role = Role.Button) {
                                     val beforeCount = controller.labResults.size
@@ -569,9 +592,9 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 42.dp)
+                                .heightIn(min = 44.dp)
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(BrioPalette.AccentCoral)
+                                .background(phaseColors.primary)
                                 .iosSpringPress()
                                 .clickable(role = Role.Button) {
                                     scope.launch { controller.exportClinicalReport("pdf") }
@@ -591,10 +614,10 @@ fun HormonesAndReportScreen(controller: BrioAppController) {
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 42.dp)
+                                .heightIn(min = 44.dp)
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(BrioPalette.ChipWarmBg)
-                                .border(1.dp, BrioPalette.DividerWarm, RoundedCornerShape(999.dp))
+                                .background(surfaces.surfaceChip)
+                                .border(1.dp, surfaces.borderHairline, RoundedCornerShape(999.dp))
                                 .iosSpringPress()
                                 .clickable(role = Role.Button) {
                                     scope.launch { controller.exportClinicalReport("json") }
@@ -640,23 +663,27 @@ private fun CompactLabField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val surfaces = LocalBrioSurfaces.current
+    val phaseColors = LocalBrioPhaseColors.current
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
-            .height(38.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(BrioPalette.ChipWarmBg)
-            .border(1.dp, BrioPalette.DividerWarm, RoundedCornerShape(999.dp))
+            .height(44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(surfaces.surfaceChip)
+            .border(1.dp, surfaces.borderHairline, RoundedCornerShape(12.dp))
             .semantics { contentDescription = placeholder }
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 10.dp),
     ) {
         if (value.isEmpty()) {
             Text(
                 text = placeholder,
                 fontFamily = LocalBrioUi.current,
-                fontSize = 11.5.sp,
-                color = BrioPalette.InkMuted,
+                fontSize = 11.sp,
+                color = surfaces.inkMuted,
                 maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         BasicTextField(
@@ -666,9 +693,9 @@ private fun CompactLabField(
             textStyle = TextStyle(
                 fontFamily = LocalBrioUi.current,
                 fontSize = 11.5.sp,
-                color = BrioPalette.InkDark,
+                color = surfaces.inkPrimary,
             ),
-            cursorBrush = SolidColor(BrioPalette.AccentAmber),
+            cursorBrush = SolidColor(phaseColors.primary),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -733,6 +760,9 @@ private fun HormoneSpline(
     isolated: HormoneSeries?,
     modifier: Modifier = Modifier,
 ) {
+    val surfaces = LocalBrioSurfaces.current
+    val fullPath = remember { Path() }
+    val activePath = remember { Path() }
     val reveal = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         reveal.animateTo(1f, tween(durationMillis = 2000, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)))
@@ -755,7 +785,7 @@ private fun HormoneSpline(
         fun normalizedCurveDay(d: Float) = 1f + ((d - 1f) / span) * 27f
 
         drawLine(
-            color = BrioPalette.DividerWarm,
+            color = surfaces.divider,
             start = Offset(padX, h - padY),
             end = Offset(w - padX, h - padY),
             strokeWidth = 1.dp.toPx(),
@@ -765,46 +795,47 @@ private fun HormoneSpline(
         val targetDay = 1f + (animDay - 1f) * reveal.value
 
         HormoneSeries.entries.forEach { series ->
+            val seriesColor = series.colorFor(surfaces)
             val opFull = if (isolated != null && isolated != series) 0.14f else 1f
             val opFade = if (isolated != null && isolated != series) 0.05f else 0.18f
 
-            val full = Path()
+            fullPath.reset()
             var d = 1f
             while (d <= maxFullDay) {
                 val x = toX(d)
                 val y = toY(hormoneValue(series, normalizedCurveDay(d)))
-                if (d == 1f) full.moveTo(x, y) else full.lineTo(x, y)
+                if (d == 1f) fullPath.moveTo(x, y) else fullPath.lineTo(x, y)
                 d += 0.5f
             }
-            full.lineTo(toX(maxFullDay), toY(hormoneValue(series, normalizedCurveDay(maxFullDay))))
+            fullPath.lineTo(toX(maxFullDay), toY(hormoneValue(series, normalizedCurveDay(maxFullDay))))
             drawPath(
-                path = full,
-                color = series.color,
+                path = fullPath,
+                color = seriesColor,
                 alpha = opFade,
                 style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round),
             )
 
-            val active = Path()
+            activePath.reset()
             var a = 1f
             while (a <= targetDay) {
                 val x = toX(a)
                 val y = toY(hormoneValue(series, normalizedCurveDay(a)))
-                if (a == 1f) active.moveTo(x, y) else active.lineTo(x, y)
+                if (a == 1f) activePath.moveTo(x, y) else activePath.lineTo(x, y)
                 a += 0.5f
             }
-            active.lineTo(toX(targetDay), toY(hormoneValue(series, normalizedCurveDay(targetDay))))
+            activePath.lineTo(toX(targetDay), toY(hormoneValue(series, normalizedCurveDay(targetDay))))
             drawPath(
-                path = active,
-                color = series.color,
+                path = activePath,
+                color = seriesColor,
                 alpha = opFull,
                 style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round),
             )
 
             val cx = toX(targetDay)
             val cy = toY(hormoneValue(series, normalizedCurveDay(targetDay)))
-            drawCircle(color = series.color, radius = 4.2.dp.toPx(), center = Offset(cx, cy), alpha = opFull)
+            drawCircle(color = seriesColor, radius = 4.2.dp.toPx(), center = Offset(cx, cy), alpha = opFull)
             drawCircle(
-                color = BrioPalette.SurfaceCard,
+                color = surfaces.surfaceCard,
                 radius = 4.2.dp.toPx(),
                 center = Offset(cx, cy),
                 alpha = opFull,
@@ -821,6 +852,8 @@ private fun AuraDayScrubber(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val surfaces = LocalBrioSurfaces.current
+    val phaseColors = LocalBrioPhaseColors.current
     val span = (maxDay - 1).coerceAtLeast(1).toFloat()
     val fraction = ((value - 1f) / span).coerceIn(0f, 1f)
 
@@ -854,26 +887,26 @@ private fun AuraDayScrubber(
         val tx = startX + fraction * (endX - startX)
 
         drawLine(
-            color = BrioPalette.DividerWarm,
+            color = surfaces.waveTrack,
             start = Offset(startX, cy),
             end = Offset(endX, cy),
             strokeWidth = 4.dp.toPx(),
             cap = StrokeCap.Round,
         )
         drawLine(
-            color = BrioPalette.AccentAmber,
+            color = phaseColors.primary,
             start = Offset(startX, cy),
             end = Offset(tx, cy),
             strokeWidth = 4.dp.toPx(),
             cap = StrokeCap.Round,
         )
         drawCircle(
-            color = BrioPalette.SurfaceCard,
+            color = if (surfaces.isDark) surfaces.inkPrimary else surfaces.surfaceCard,
             radius = r,
             center = Offset(tx, cy),
         )
         drawCircle(
-            color = BrioPalette.AccentAmber,
+            color = phaseColors.primary,
             radius = r,
             center = Offset(tx, cy),
             style = Stroke(width = 2.dp.toPx()),

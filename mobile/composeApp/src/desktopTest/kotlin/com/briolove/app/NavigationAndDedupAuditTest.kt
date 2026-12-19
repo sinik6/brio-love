@@ -239,4 +239,38 @@ class NavigationAndDedupAuditTest {
             }
         }
     }
+
+    @Test
+    fun t20_coupleRoseContextAndCompactOvulatoryViewportRenderCleanly() {
+        val controller = newController()
+        controller.previewPhaseOverride = com.briolove.shared.prediction.CyclePhase.OVULATORY
+        assertEquals(com.briolove.shared.prediction.CyclePhase.OVULATORY, controller.effectivePhase)
+
+        assertTrue(isCoupleRoseContext(AppPrimaryTab.COUPLE, null))
+        assertTrue(isCoupleRoseContext(AppPrimaryTab.TODAY, AppOverlay.PARTNER_NUDGES))
+        assertTrue(isCoupleRoseContext(AppPrimaryTab.TODAY, AppOverlay.COUPLE_CHAT))
+        assertTrue(isCoupleRoseContext(AppPrimaryTab.TODAY, AppOverlay.COUPLE_PERMISSIONS))
+        assertFalse(isCoupleRoseContext(AppPrimaryTab.TODAY, null))
+        assertFalse(isCoupleRoseContext(AppPrimaryTab.MORE, null))
+        assertFalse(isCoupleRoseContext(AppPrimaryTab.DIARY, null))
+        assertFalse(isCoupleRoseContext(AppPrimaryTab.CALENDAR, null))
+
+        listOf(false, true).forEach { dark ->
+            listOf(640, 780).forEach { widthPx ->
+                controller.darkThemeEnabled = dark
+                val scene = ImageComposeScene(width = widthPx, height = 1688, density = Density(2f)) {
+                    BrioComposeApp(controller)
+                }
+                try {
+                    AppPrimaryTab.entries.forEach { tab ->
+                        controller.activeOverlay = null
+                        controller.activeTab = tab
+                        scene.render()
+                    }
+                } finally {
+                    scene.close()
+                }
+            }
+        }
+    }
 }

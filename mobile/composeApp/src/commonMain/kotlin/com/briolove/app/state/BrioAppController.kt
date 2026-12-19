@@ -173,6 +173,12 @@ class BrioAppController(
 
     /** Ferramenta de diagnóstico visual (debug/desktop) — sem PII. */
     var themeInspectorOpen by mutableStateOf(false)
+    /** Sobrescrita local temporária de fase para teste visual (nunca persistida). */
+    var previewPhaseOverride by mutableStateOf<CyclePhase?>(null)
+    var previewFertileOverride by mutableStateOf<Boolean?>(null)
+
+    val effectivePhase: CyclePhase
+        get() = previewPhaseOverride ?: ringState.phase
     var mossPhaseCardEnabled by mutableStateOf(false)
     var banner by mutableStateOf<UiFeedbackBanner>(UiFeedbackBanner.Idle)
 

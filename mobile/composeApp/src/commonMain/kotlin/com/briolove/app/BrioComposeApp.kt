@@ -1,6 +1,7 @@
 package com.briolove.app
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -8,8 +9,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -71,6 +76,7 @@ import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.theme.PhaseColorScheme
 import com.briolove.app.theme.brioSurfaceTokensFor
+import com.briolove.app.theme.coupleRoseSchemeFor
 import com.briolove.app.theme.phaseColorSchemeFor
 import com.briolove.app.ui.AuraBottomNav
 import com.briolove.app.ui.BrioVectorGlyph
@@ -135,14 +141,22 @@ fun BrioComposeApp(controller: BrioAppController) {
     val isDark = controller.resolveIsDark(isSystemInDarkTheme())
     val surfaces = brioSurfaceTokensFor(isDark)
     val selectedWeekCell = controller.currentWeekCells.firstOrNull { it.date == controller.activeTodayDate }
-    val isFertileDay = selectedWeekCell != null &&
-        CalendarDayMarker.FERTILE_WINDOW in selectedWeekCell.markers &&
-        controller.ringState.phase != CyclePhase.OVULATORY
-    val targetPhaseScheme = phaseColorSchemeFor(
-        phase = controller.ringState.phase,
-        isFertileDay = isFertileDay,
-        darkTheme = isDark,
-    )
+    val effectivePhase = controller.effectivePhase
+    val isFertileDay = controller.previewFertileOverride ?: (
+        selectedWeekCell != null &&
+            CalendarDayMarker.FERTILE_WINDOW in selectedWeekCell.markers &&
+            controller.ringState.phase != CyclePhase.OVULATORY
+        )
+    val useCoupleRose = isCoupleRoseContext(controller.activeTab, controller.activeOverlay)
+    val targetPhaseScheme = if (useCoupleRose) {
+        coupleRoseSchemeFor(darkTheme = isDark)
+    } else {
+        phaseColorSchemeFor(
+            phase = effectivePhase,
+            isFertileDay = isFertileDay,
+            darkTheme = isDark,
+        )
+    }
     val pPrimary by animateColorAsState(targetPhaseScheme.primary, tween(600), label = "sysPrimary")
     val pSoft by animateColorAsState(targetPhaseScheme.softAccent, tween(600), label = "sysSoft")
     val pInk by animateColorAsState(targetPhaseScheme.ink, tween(600), label = "sysInk")
@@ -154,7 +168,7 @@ fun BrioComposeApp(controller: BrioAppController) {
 
     BrioTheme(
         darkTheme = isDark,
-        phase = controller.ringState.phase,
+        phase = effectivePhase,
         isFertileDay = isFertileDay,
     ) {
         // Fundo real sob a barra de status/navegação do Android (INV-09)
@@ -241,19 +255,31 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                 controller.enlargedPhoto = null
             }
         }
-        if (overlay != null) {
-            AnimatedContent(
-                targetState = overlay,
-                transitionSpec = {
-                    (fadeIn(tween(180))) togetherWith (fadeOut(tween(140)))
-                },
-                label = "overlayTransition",
-                modifier = Modifier.fillMaxSize(),
-            ) { layer ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(BrioPalette.BgIvory),
+        AnimatedVisibility(
+            visible = overlay != null,
+            enter = slideInHorizontally(
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+                initialOffsetX = { it / 3 },
+            ) + fadeIn(tween(220)),
+            exit = slideOutHorizontally(
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+                targetOffsetX = { it / 3 },
+            ) + fadeOut(tween(170)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            overlay?.let { currentOverlay ->
+                AnimatedContent(
+                    targetState = currentOverlay,
+                    transitionSpec = {
+                        iosSlideTransition(forward = true)
+                    },
+                    label = "overlayTransition",
+                    modifier = Modifier.fillMaxSize(),
+                ) { layer ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(BrioPalette.BgIvory),
                 ) {
                     when (layer) {
                         AppOverlay.COUPLE_PERMISSIONS -> CouplePermissionsScreen(controller)
@@ -265,73 +291,109 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                     }
                 }
             }
+            }
         }
 
-        // Lightbox in-window para foto ampliada (sem Dialog separado que alterava a cor da status bar)
+        // Lightbox in-window para foto ampliada (animação iOS scale + fade)
         val lbSurfaces = LocalBrioSurfaces.current
-        controller.enlargedPhoto?.let { photo ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(lbSurfaces.scrim) // color-allow: overlay de lightbox
-                    .clickable(role = Role.Button, onClickLabel = "Fechar foto ampliada") {
-                        controller.enlargedPhoto = null
-                    }
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    bitmap = photo.image,
-                    contentDescription = "Foto recebida ampliada",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 680.dp)
-                        .clip(RoundedCornerShape(22.dp)),
-                    contentScale = ContentScale.Fit,
-                )
+        AnimatedVisibility(
+            visible = controller.enlargedPhoto != null,
+            enter = fadeIn(tween(220)) + scaleIn(
+                initialScale = 0.92f,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
+            ),
+            exit = fadeOut(tween(170)) + scaleOut(targetScale = 0.94f, animationSpec = tween(170)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            controller.enlargedPhoto?.let { photo ->
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(lbSurfaces.surfaceElevated.copy(alpha = 0.90f))
-                        .border(1.dp, lbSurfaces.borderStrong, RoundedCornerShape(999.dp))
-                        .clickable(role = Role.Button) { controller.enlargedPhoto = null }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .fillMaxSize()
+                        .background(lbSurfaces.scrim) // color-allow: overlay de lightbox
+                        .clickable(role = Role.Button, onClickLabel = "Fechar foto ampliada") {
+                            controller.enlargedPhoto = null
+                        }
+                        .padding(16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = "Fechar",
-                        fontFamily = LocalBrioUi.current,
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = lbSurfaces.inkPrimary,
+                    Image(
+                        bitmap = photo.image,
+                        contentDescription = "Foto recebida ampliada",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 680.dp)
+                            .clip(RoundedCornerShape(22.dp)),
+                        contentScale = ContentScale.Fit,
                     )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(lbSurfaces.surfaceElevated.copy(alpha = 0.90f))
+                            .border(1.dp, lbSurfaces.borderStrong, RoundedCornerShape(999.dp))
+                            .clickable(role = Role.Button) { controller.enlargedPhoto = null }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "Fechar",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = lbSurfaces.inkPrimary,
+                        )
+                    }
                 }
             }
         }
 
-        if (controller.themeInspectorOpen) {
+        AnimatedVisibility(
+            visible = controller.themeInspectorOpen,
+            enter = slideInVertically(
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+                initialOffsetY = { it / 2 },
+            ) + fadeIn(tween(200)),
+            exit = slideOutVertically(
+                animationSpec = tween(180),
+                targetOffsetY = { it / 2 },
+            ) + fadeOut(tween(150)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
             val selectedCell = controller.currentWeekCells.firstOrNull { it.date == controller.activeTodayDate }
-            val fertile = selectedCell != null &&
+            val realFertile = selectedCell != null &&
                 CalendarDayMarker.FERTILE_WINDOW in selectedCell.markers &&
                 controller.ringState.phase != CyclePhase.OVULATORY
             ThemeInspectorOverlay(
                 currentMode = controller.themeMode,
-                currentPhase = controller.ringState.phase,
-                currentFertile = fertile,
+                currentPhase = controller.previewPhaseOverride ?: controller.ringState.phase,
+                currentFertile = controller.previewFertileOverride ?: realFertile,
                 mossEnabled = controller.mossPhasesEnabled,
                 onClose = { controller.themeInspectorOpen = false },
                 onApplyThemeMode = { controller.setThemeMode(it) },
+                onPreviewPhase = { p, fertile ->
+                    controller.previewPhaseOverride = p
+                    controller.previewFertileOverride = fertile
+                },
                 onToggleMoss = { controller.mossPhasesEnabled = it },
             )
         }
 
         val notice = controller.inAppNotification
-        if (notice != null && overlay == null) {
+        AnimatedVisibility(
+            visible = notice != null && overlay == null,
+            enter = slideInVertically(
+                animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
+                initialOffsetY = { -it - 40 },
+            ) + fadeIn(tween(220)) + scaleIn(initialScale = 0.96f, animationSpec = tween(220)),
+            exit = slideOutVertically(
+                animationSpec = tween(200),
+                targetOffsetY = { -it - 40 },
+            ) + fadeOut(tween(170)),
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
             Row(
                 Modifier
-                    .align(Alignment.TopCenter)
                     .padding(top = 12.dp, start = 16.dp, end = 16.dp)
                     .fillMaxWidth()
                     .shadow(8.dp, RoundedCornerShape(18.dp), ambientColor = BrioPalette.WarmShadow, spotColor = BrioPalette.WarmShadow)
@@ -349,12 +411,12 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
             ) {
                 BrioVectorGlyph(
                     key = BrioGlyphKey.CHAT_HEART,
-                    tint = if (controller.darkThemeEnabled) BrioPalette.NightCoral else BrioPalette.AccentCoralInk,
+                    tint = LocalBrioPhaseColors.current.primary,
                     size = 20.dp,
                     modifier = Modifier.padding(end = 12.dp),
                 )
                 Text(
-                    text = notice,
+                    text = notice.orEmpty(),
                     fontFamily = LocalBrioUi.current,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
@@ -363,9 +425,21 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
             }
         }
 
-        // Banner global de feedback (INV-07) — visível em qualquer aba ou overlay
+        // Banner global de feedback (INV-07) — animação iOS suave de entrada/saída
         val feedback = controller.banner
-        if (feedback is UiFeedbackBanner.Success || feedback is UiFeedbackBanner.Error) {
+        val feedbackVisible = feedback is UiFeedbackBanner.Success || feedback is UiFeedbackBanner.Error
+        AnimatedVisibility(
+            visible = feedbackVisible,
+            enter = slideInVertically(
+                animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
+                initialOffsetY = { it + 32 },
+            ) + fadeIn(tween(200)) + scaleIn(initialScale = 0.96f, animationSpec = tween(200)),
+            exit = slideOutVertically(
+                animationSpec = tween(180),
+                targetOffsetY = { it + 32 },
+            ) + fadeOut(tween(150)),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
             val isError = feedback is UiFeedbackBanner.Error
             val message = when (feedback) {
                 is UiFeedbackBanner.Success -> feedback.message
@@ -378,7 +452,6 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
             }
             Row(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
                     .padding(
                         start = 16.dp,
                         end = 16.dp,
@@ -415,3 +488,13 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
         }
     }
 }
+
+private val COUPLE_ROSE_OVERLAYS = setOf(
+    AppOverlay.COUPLE_PERMISSIONS,
+    AppOverlay.PARTNER_NUDGES,
+    AppOverlay.COUPLE_CHAT,
+)
+
+fun isCoupleRoseContext(activeTab: AppPrimaryTab, activeOverlay: AppOverlay?): Boolean =
+    activeOverlay in COUPLE_ROSE_OVERLAYS ||
+        (activeOverlay == null && activeTab == AppPrimaryTab.COUPLE)

@@ -442,6 +442,29 @@ fun phaseColorSchemeFor(
     }
 }
 
+private val LightCoupleRoseScheme = PhaseColorScheme(
+    primary = Color(0xFFC24975),
+    softAccent = Color(0xFFEAA2B9),
+    ink = Color(0xFF8F2A50),
+    onPrimary = Color(0xFFFFFFFF),
+    bg = Color(0xFFFDF5F8),
+    glow = Color(0x73F4B8C8),
+    container = Color(0xFFFCEAF0),
+)
+
+private val DarkCoupleRoseScheme = PhaseColorScheme(
+    primary = Color(0xFFF2A7BE),
+    softAccent = Color(0xFFF7C3D4),
+    ink = Color(0xFFFFD6E3),
+    onPrimary = Color(0xFF171513),
+    bg = Color(0xFF121211),
+    glow = Color(0x33EFA5BC),
+    container = Color(0xFF2D1E24),
+)
+
+fun coupleRoseSchemeFor(darkTheme: Boolean = BrioPalette.darkMode): PhaseColorScheme =
+    if (darkTheme) DarkCoupleRoseScheme else LightCoupleRoseScheme
+
 val LocalBrioPhaseColors = staticCompositionLocalOf {
     phaseColorSchemeFor(CyclePhase.FOLLICULAR, isFertileDay = false, darkTheme = false)
 }

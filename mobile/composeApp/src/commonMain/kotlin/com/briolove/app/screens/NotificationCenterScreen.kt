@@ -218,11 +218,12 @@ fun NotificationCenterScreen(controller: BrioAppController) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp),
                 ) {
-                    items(nudges.size) { index ->
+                    items(nudges.size, key = { nudges[it].id }) { index ->
                         val item = nudges[index]
                         Column(
                             Modifier
                                 .fillMaxWidth()
+                                .animateItem()
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(BrioPalette.SurfaceCard)
                                 .border(1.dp, BrioPalette.CardHairline, RoundedCornerShape(20.dp))

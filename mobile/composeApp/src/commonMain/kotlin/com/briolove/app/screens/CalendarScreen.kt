@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +46,7 @@ import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
 import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
+import com.briolove.app.theme.phaseColorSchemeFor
 import com.briolove.app.ui.AuraEditorialCard
 import com.briolove.app.ui.AuraMonthChevron
 import com.briolove.app.ui.AuraRoundIconButton
@@ -53,9 +55,11 @@ import com.briolove.app.ui.AuraTopBar
 import com.briolove.app.ui.IntimacyHeartIndicator
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
+import com.briolove.app.ui.phaseAmbientBackground
 import com.briolove.shared.cycle.CalendarDayCell
 import com.briolove.shared.cycle.CalendarDayMarker
 import com.briolove.shared.domain.ShareCategory
+import com.briolove.shared.prediction.CyclePhase
 
 private val MONTH_NAMES = listOf(
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -87,10 +91,16 @@ fun CalendarScreen(controller: BrioAppController) {
         grid.days.first().date.dayOfWeek.ordinal % 7
     }.getOrDefault(0)
 
+    val surfaces = LocalBrioSurfaces.current
+    val phaseColors = LocalBrioPhaseColors.current
+    val menstrualScheme = remember(surfaces.isDark) {
+        phaseColorSchemeFor(CyclePhase.MENSTRUAL, isFertileDay = false, darkTheme = surfaces.isDark)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .auraAmbientBackground(com.briolove.app.ui.AuraWash.CORAL),
+            .phaseAmbientBackground(),
     ) {
         if (!canSeePhases) {
             AuraTopBar(
@@ -163,7 +173,7 @@ fun CalendarScreen(controller: BrioAppController) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(BrioPalette.AccentCoral)
+                            .background(phaseColors.primary)
                             .clickable(role = Role.Button) { controller.jumpCalendarToToday() }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     ) {
@@ -172,14 +182,14 @@ fun CalendarScreen(controller: BrioAppController) {
                             fontFamily = LocalBrioUi.current,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = LocalBrioPhaseColors.current.onPrimary,
+                            color = phaseColors.onPrimary,
                         )
                     }
                 } else {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(LocalBrioPhaseColors.current.container)
+                            .background(phaseColors.container)
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
                         Text(
@@ -187,7 +197,7 @@ fun CalendarScreen(controller: BrioAppController) {
                             fontFamily = LocalBrioUi.current,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (controller.darkThemeEnabled) BrioPalette.NightCoral else BrioPalette.AccentCoralInk,
+                            color = if (surfaces.isDark) phaseColors.ink else phaseColors.primary,
                         )
                     }
                 }
@@ -290,7 +300,7 @@ fun CalendarScreen(controller: BrioAppController) {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(if (isMenstrual) BrioPalette.AccentCoral else BrioPalette.ChipWarmBg)
+                                    .background(if (isMenstrual) menstrualScheme.primary else surfaces.surfaceChip)
                                     .clickable(role = Role.Button) {
                                         controller.toggleMenstrualDay(selDate)
                                     }
@@ -301,7 +311,7 @@ fun CalendarScreen(controller: BrioAppController) {
                                     fontFamily = LocalBrioUi.current,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (isMenstrual) LocalBrioPhaseColors.current.onPrimary else LocalBrioSurfaces.current.inkPrimary,
+                                    color = if (isMenstrual) menstrualScheme.onPrimary else surfaces.inkPrimary,
                                 )
                             }
                         }
@@ -426,10 +436,13 @@ fun CalendarScreen(controller: BrioAppController) {
 
 @Composable
 private fun QuickIntimacyChip(label: String, active: Boolean, onClick: () -> Unit) {
+    val phaseColors = LocalBrioPhaseColors.current
+    val surfaces = LocalBrioSurfaces.current
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(if (active) BrioPalette.AccentCoral else BrioPalette.ChipWarmBg)
+            .background(if (active) phaseColors.primary else surfaces.surfaceChip)
+            .border(1.dp, if (active) phaseColors.primary else surfaces.borderHairline, RoundedCornerShape(999.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 6.dp),
     ) {
@@ -438,7 +451,7 @@ private fun QuickIntimacyChip(label: String, active: Boolean, onClick: () -> Uni
             fontFamily = LocalBrioUi.current,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (active) LocalBrioPhaseColors.current.onPrimary else LocalBrioSurfaces.current.inkPrimary,
+            color = if (active) phaseColors.onPrimary else surfaces.inkPrimary,
         )
     }
 }
@@ -475,21 +488,24 @@ private fun daySummary(cell: CalendarDayCell): String = when {
 
 @Composable
 private fun CalendarActionPill(label: String, primary: Boolean, onClick: () -> Unit) {
+    val phaseColors = LocalBrioPhaseColors.current
+    val surfaces = LocalBrioSurfaces.current
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(if (primary) BrioPalette.AccentCoral else BrioPalette.ChipWarmBg)
+            .background(if (primary) phaseColors.primary else surfaces.surfaceChip)
+            .border(1.dp, if (primary) phaseColors.primary else surfaces.borderHairline, RoundedCornerShape(999.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
     ) {
         Text(
             text = label,
             fontFamily = LocalBrioUi.current,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (primary) LocalBrioPhaseColors.current.onPrimary else LocalBrioSurfaces.current.inkPrimary,
+            color = if (primary) phaseColors.onPrimary else surfaces.inkPrimary,
         )
     }
 }
@@ -513,6 +529,15 @@ private fun CalendarDay(
     orgasmCount: Int = 0,
     onClick: () -> Unit,
 ) {
+    val surfaces = LocalBrioSurfaces.current
+    val phaseColors = LocalBrioPhaseColors.current
+    val menstrualScheme = remember(surfaces.isDark) {
+        phaseColorSchemeFor(CyclePhase.MENSTRUAL, isFertileDay = false, darkTheme = surfaces.isDark)
+    }
+    val ovulatoryScheme = remember(surfaces.isDark) {
+        phaseColorSchemeFor(CyclePhase.OVULATORY, isFertileDay = true, darkTheme = surfaces.isDark)
+    }
+
     val isLogged = CalendarDayMarker.LOGGED_MENSTRUATION in cell.markers
     val isPredicted = CalendarDayMarker.PREDICTED_MENSTRUATION in cell.markers
     val isFertile = CalendarDayMarker.FERTILE_WINDOW in cell.markers ||
@@ -524,8 +549,10 @@ private fun CalendarDay(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 44.dp)
             .iosSpringPress()
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
@@ -536,60 +563,63 @@ private fun CalendarDay(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(31.dp)
-                .then(
-                    when {
-                        solid -> Modifier.background(BrioPalette.AccentCoral, CircleShape)
-                        else -> Modifier
-                    },
-                )
-                .then(
+                .size(34.dp)
+                .drawBehind {
+                    val c = center
+                    val innerR = size.minDimension / 2f
+                    val dashStroke = 1.6.dp.toPx()
+                    if (solid) {
+                        drawCircle(
+                            color = menstrualScheme.primary,
+                            radius = innerR,
+                            center = c,
+                        )
+                    }
+                    if (dashedCoral) {
+                        drawCircle(
+                            color = menstrualScheme.primary,
+                            radius = innerR - dashStroke / 2f,
+                            center = c,
+                            style = Stroke(
+                                width = dashStroke,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.2f, 4.2f), 0f),
+                            ),
+                        )
+                    }
+                    if (dottedTeal) {
+                        drawCircle(
+                            color = ovulatoryScheme.primary,
+                            radius = innerR - dashStroke / 2f,
+                            center = c,
+                            style = Stroke(
+                                width = dashStroke,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.2f, 4.2f), 0f),
+                            ),
+                        )
+                    }
                     if (selected) {
-                        Modifier.drawBehind {
-                            drawCircle(
-                                color = BrioPalette.AccentAmber,
-                                radius = size.minDimension / 2f + 2.dp.toPx(),
-                                style = Stroke(width = 2.dp.toPx()),
-                            )
-                        }
-                    } else {
-                        Modifier
-                    },
-                ),
+                        val ringStroke = 1.8.dp.toPx()
+                        drawCircle(
+                            color = phaseColors.primary,
+                            radius = innerR + 2.4.dp.toPx(),
+                            center = c,
+                            style = Stroke(width = ringStroke),
+                        )
+                    }
+                },
         ) {
-            if (dashedCoral) {
-                Canvas(modifier = Modifier.size(31.dp)) {
-                    drawCircle(
-                        color = BrioPalette.AccentCoral,
-                        style = Stroke(
-                            width = 1.6.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 3.4f), 0f),
-                        ),
-                    )
-                }
-            }
-            if (dottedTeal) {
-                Canvas(modifier = Modifier.size(31.dp)) {
-                    drawCircle(
-                        color = BrioPalette.AccentTeal,
-                        style = Stroke(
-                            width = 1.6.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 3.4f), 0f),
-                        ),
-                    )
-                }
-            }
             Text(
                 text = cell.date.dayOfMonth.toString(),
                 fontFamily = LocalBrioUi.current,
                 fontSize = 12.5.sp,
-                fontWeight = if (solid || dashedCoral || dottedTeal) FontWeight.Bold else FontWeight.SemiBold,
+                lineHeight = 12.5.sp,
+                textAlign = TextAlign.Center,
+                fontWeight = if (solid || dashedCoral || dottedTeal || selected) FontWeight.Bold else FontWeight.SemiBold,
                 color = when {
-                    solid -> LocalBrioPhaseColors.current.onPrimary
-                    // Tons "ink" garantem contraste AA no número (coral/azul puros ficavam ~3.5:1).
-                    dashedCoral -> BrioPalette.AccentCoralInk
-                    dottedTeal -> BrioPalette.AccentTealInk
-                    else -> BrioPalette.InkDark
+                    solid -> menstrualScheme.onPrimary
+                    dashedCoral -> if (surfaces.isDark) menstrualScheme.ink else menstrualScheme.ink
+                    dottedTeal -> if (surfaces.isDark) ovulatoryScheme.ink else ovulatoryScheme.ink
+                    else -> surfaces.inkPrimary
                 },
             )
         }
@@ -604,11 +634,10 @@ private fun CalendarDay(
                     hasMultiOrgasm = orgasmCount > 1,
                     hasOverTwoOrgasms = orgasmCount > 2,
                     size = 10.dp,
-                    tint = BrioPalette.PhaseMenstrual,
+                    tint = menstrualScheme.primary,
                 )
             } else if (cell.hasDailyLog) {
-                // Ponto = dia com humor/sintomas registrados (antes era decorativo por dayOfMonth % 3/% 4).
-                Dot(color = BrioPalette.AccentCoralInk)
+                Dot(color = phaseColors.primary)
             }
         }
     }
@@ -627,6 +656,14 @@ private enum class LegendKind { SOLID_CORAL, DOTTED_CORAL, DOTTED_TEAL, LOG_DOT 
 
 @Composable
 private fun LegendDot(label: String, kind: LegendKind) {
+    val surfaces = LocalBrioSurfaces.current
+    val phaseColors = LocalBrioPhaseColors.current
+    val menstrualColor = remember(surfaces.isDark) {
+        phaseColorSchemeFor(CyclePhase.MENSTRUAL, isFertileDay = false, darkTheme = surfaces.isDark).primary
+    }
+    val ovulatoryColor = remember(surfaces.isDark) {
+        phaseColorSchemeFor(CyclePhase.OVULATORY, isFertileDay = true, darkTheme = surfaces.isDark).primary
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -635,28 +672,28 @@ private fun LegendDot(label: String, kind: LegendKind) {
             LegendKind.SOLID_CORAL -> Box(
                 modifier = Modifier
                     .size(9.dp)
-                    .background(BrioPalette.AccentCoral, CircleShape),
+                    .background(menstrualColor, CircleShape),
             )
             LegendKind.DOTTED_CORAL -> Canvas(modifier = Modifier.size(9.dp)) {
                 drawCircle(
-                    color = BrioPalette.AccentCoral,
+                    color = menstrualColor,
                     style = Stroke(
                         width = 1.5.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.2f, 2.2f), 0f),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.6f, 2.4f), 0f),
                     ),
                 )
             }
             LegendKind.LOG_DOT -> Box(
                 modifier = Modifier
                     .size(5.dp)
-                    .background(BrioPalette.AccentCoralInk, CircleShape),
+                    .background(phaseColors.primary, CircleShape),
             )
             LegendKind.DOTTED_TEAL -> Canvas(modifier = Modifier.size(9.dp)) {
                 drawCircle(
-                    color = BrioPalette.AccentTeal,
+                    color = ovulatoryColor,
                     style = Stroke(
                         width = 1.5.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.2f, 2.2f), 0f),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.6f, 2.4f), 0f),
                     ),
                 )
             }

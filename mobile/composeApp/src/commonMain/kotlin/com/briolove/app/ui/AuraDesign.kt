@@ -690,7 +690,7 @@ fun AuraPersonIcon(size: Dp = 20.dp, tint: Color = BrioPalette.InkDark) {
 }
 
 @Composable
-fun AuraThermometerIcon(size: Dp = 17.dp, tint: Color = BrioPalette.AccentTeal) {
+fun AuraThermometerIcon(size: Dp = 17.dp, tint: Color = LocalBrioPhaseColors.current.primary) {
     Canvas(modifier = Modifier.size(size)) {
         val s = this.size.width / 24f
         val stroke = drawStroke(1.5f)
@@ -701,7 +701,7 @@ fun AuraThermometerIcon(size: Dp = 17.dp, tint: Color = BrioPalette.AccentTeal) 
 }
 
 @Composable
-fun AuraStepsIcon(size: Dp = 17.dp, tint: Color = BrioPalette.AccentAmber) {
+fun AuraStepsIcon(size: Dp = 17.dp, tint: Color = LocalBrioPhaseColors.current.primary) {
     Canvas(modifier = Modifier.size(size)) {
         val s = this.size.width / 24f
         val stroke = drawStroke(1.5f)
@@ -728,7 +728,7 @@ fun AuraPlusIcon(size: Dp = 14.dp, tint: Color = LocalBrioPhaseColors.current.on
 }
 
 @Composable
-fun AuraCheckIcon(size: Dp = 14.dp, tint: Color = BrioPalette.AccentTeal) {
+fun AuraCheckIcon(size: Dp = 14.dp, tint: Color = LocalBrioPhaseColors.current.primary) {
     Canvas(modifier = Modifier.size(size)) {
         val s = this.size.width / 24f
         val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -893,6 +893,7 @@ fun AuraSlider(
     }
 
     val surfaces = LocalBrioSurfaces.current
+    val phaseColors = LocalBrioPhaseColors.current
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -921,7 +922,7 @@ fun AuraSlider(
             cap = StrokeCap.Round,
         )
         drawLine(
-            color = BrioPalette.AccentAmber,
+            color = phaseColors.primary,
             start = Offset(startX, cy),
             end = Offset(tx, cy),
             strokeWidth = 4.dp.toPx(),
@@ -929,7 +930,7 @@ fun AuraSlider(
         )
         drawCircle(if (surfaces.isDark) surfaces.inkPrimary else surfaces.surfaceCard, radius = r, center = Offset(tx, cy))
         drawCircle(
-            color = BrioPalette.AccentAmber,
+            color = phaseColors.primary,
             radius = r,
             center = Offset(tx, cy),
             style = Stroke(width = 2.dp.toPx()),

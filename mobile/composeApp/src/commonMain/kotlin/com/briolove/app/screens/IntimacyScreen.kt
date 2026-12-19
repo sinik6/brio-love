@@ -294,8 +294,8 @@ fun IntimacyScreen(controller: BrioAppController) {
                             selected = selfOrgasm == choice,
                             onClick = { selfOrgasm = choice },
                             glyph = BrioGlyphKey.SPARKLE,
-                            selectedAccent = BrioPalette.AccentCoralInk,
-                            selectedContainer = BrioPalette.AccentCoralSoft,
+                            selectedAccent = LocalBrioPhaseColors.current.primary,
+                            selectedContainer = LocalBrioPhaseColors.current.container,
                         )
                     }
                 }
@@ -343,7 +343,7 @@ fun IntimacyScreen(controller: BrioAppController) {
                     .padding(bottom = 20.dp)
                     .height(46.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(BrioPalette.AccentCoral)
+                    .background(LocalBrioPhaseColors.current.primary)
                     .iosSpringPress()
                     .clickable {
                         val saved = controller.logIntimacyEvent(

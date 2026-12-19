@@ -40,7 +40,9 @@ import com.briolove.app.state.CoupleChatItem
 import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
+import com.briolove.app.ui.iosSpringPress
 import com.briolove.app.ui.rememberCameraCapture
 import com.briolove.app.ui.rememberImagePicker
 import kotlinx.coroutines.launch
@@ -63,7 +65,7 @@ fun CoupleConnectionScreen(controller: BrioAppController) {
     val isChat = controller.activeOverlay == AppOverlay.COUPLE_CHAT
     val scope = rememberCoroutineScope()
     val softRoseBg = LocalBrioPhaseColors.current.container
-    val coralAccentText = if (controller.darkThemeEnabled) BrioPalette.NightCoral else BrioPalette.AccentCoral
+    val coralAccentText = if (LocalBrioSurfaces.current.isDark) LocalBrioPhaseColors.current.ink else LocalBrioPhaseColors.current.primary
     val pickPhoto = rememberImagePicker { image -> image?.let { scope.launch { controller.sendPartnerPhoto(it) } } }
     val capturePhoto = rememberCameraCapture { image -> image?.let { scope.launch { controller.sendPartnerPhoto(it) } } }
 
@@ -160,9 +162,11 @@ fun CoupleConnectionScreen(controller: BrioAppController) {
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            .animateItem()
                             .clip(RoundedCornerShape(18.dp))
                             .background(BrioPalette.SurfaceCard)
                             .border(1.dp, BrioPalette.CardHairline, RoundedCornerShape(18.dp))
+                            .iosSpringPress()
                             .clickable(role = Role.Button) {
                                 scope.launch { controller.sendPartnerNudge(card.phrase, card.id) }
                             }
@@ -238,12 +242,21 @@ fun CoupleConnectionScreen(controller: BrioAppController) {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(vertical = 14.dp),
                 ) {
-                    items(controller.coupleChat) { item ->
+                    items(
+                        items = controller.coupleChat,
+                        key = { item ->
+                            when (item) {
+                                is CoupleChatItem.Nudge -> "n_${item.id}"
+                                is CoupleChatItem.Photo -> "p_${item.id}"
+                            }
+                        },
+                    ) { item ->
                         when (item) {
                             is CoupleChatItem.Nudge -> Text(
                                 text = "♡  ${item.preset}",
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .animateItem()
                                     .clip(RoundedCornerShape(18.dp))
                                     .background(softRoseBg)
                                     .padding(16.dp),
@@ -256,8 +269,10 @@ fun CoupleConnectionScreen(controller: BrioAppController) {
                                 contentDescription = "Foto compartilhada no Nosso cantinho",
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .animateItem()
                                     .heightIn(max = 320.dp)
                                     .clip(RoundedCornerShape(20.dp))
+                                    .iosSpringPress()
                                     .clickable(role = Role.Button) { controller.enlargedPhoto = item },
                                 contentScale = ContentScale.Crop,
                             )
@@ -285,7 +300,8 @@ private fun ActionPill(label: String, modifier: Modifier, onClick: () -> Unit) {
         modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(BrioPalette.AccentCoral)
+            .background(LocalBrioPhaseColors.current.primary)
+            .iosSpringPress()
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

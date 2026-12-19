@@ -104,7 +104,7 @@ fun CouplePermissionsScreen(controller: BrioAppController) {
 
                 controller.inviteCode?.let { code ->
                     val badgeBg = LocalBrioPhaseColors.current.container
-                    val badgeInk = if (controller.darkThemeEnabled) BrioPalette.NightCoral else BrioPalette.AccentCoralInk
+                    val badgeInk = if (LocalBrioSurfaces.current.isDark) LocalBrioPhaseColors.current.ink else LocalBrioPhaseColors.current.primary
                     Box(
                         modifier = Modifier
                             .padding(top = 10.dp)
@@ -282,10 +282,10 @@ private fun RolePreviewPill(
         modifier = modifier
             .height(36.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) BrioPalette.AccentCoral else BrioPalette.ChipWarmBg)
+            .background(if (selected) LocalBrioPhaseColors.current.primary else LocalBrioSurfaces.current.surfaceChip)
             .border(
                 width = 1.dp,
-                color = if (selected) BrioPalette.AccentCoral else BrioPalette.DividerWarm,
+                color = if (selected) LocalBrioPhaseColors.current.primary else LocalBrioSurfaces.current.borderHairline,
                 shape = RoundedCornerShape(999.dp),
             )
             .clickable(role = Role.Tab, onClick = onClick)

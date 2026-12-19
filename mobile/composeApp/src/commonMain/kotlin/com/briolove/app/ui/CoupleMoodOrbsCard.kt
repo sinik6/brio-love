@@ -68,10 +68,39 @@ import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+
+internal const val LIBIDO_MATCH_TOLERANCE = 0.025f
+
+fun shouldTriggerOrbKiss(
+    leftMoodIndex: Int,
+    rightMoodIndex: Int,
+    leftLibido: Float,
+    rightLibido: Float,
+): Boolean =
+    abs(leftMoodIndex - rightMoodIndex) <= 1 ||
+        abs(leftLibido - rightLibido) <= LIBIDO_MATCH_TOLERANCE
+
+fun orbHarmonyCaption(
+    leftMoodIndex: Int,
+    rightMoodIndex: Int,
+    leftLibido: Float,
+    rightLibido: Float,
+): String? {
+    val moodClose = abs(leftMoodIndex - rightMoodIndex) <= 1
+    val libidoMatched = abs(leftLibido - rightLibido) <= LIBIDO_MATCH_TOLERANCE
+    return when {
+        moodClose && libidoMatched -> "Em sintonia"
+        moodClose -> "Clima próximo"
+        libidoMatched -> "Mesma sintonia"
+        else -> null
+    }
+}
 
 private val MOOD_LABELS = listOf("Sensível", "Ruim", "Tranquila", "Bem", "Radiante")
 
@@ -217,6 +246,8 @@ fun CoupleMoodOrbsCard(
     val rightGrain = remember { generateGrainDots(seed = 42, count = 95) }
     val leftSparks = remember { generateSparks(seed = 7, count = 14) }
     val rightSparks = remember { generateSparks(seed = 23, count = 16) }
+    val sphereScratchPath = remember { Path() }
+    val featureScratchPath = remember { Path() }
 
     val animLeftLibido by animateFloatAsState(
         targetValue = leftLibido.coerceIn(0f, 1f),
@@ -228,6 +259,38 @@ fun CoupleMoodOrbsCard(
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = "animRightLibido",
     )
+
+    // Beijinho quando diff de humor <= 1 OU libidos iguais (repete ao abrir a Home enquanto válido)
+    val libidoMatched = abs(leftLibido - rightLibido) <= LIBIDO_MATCH_TOLERANCE
+    val shouldKiss = shouldTriggerOrbKiss(leftMoodIndex, rightMoodIndex, leftLibido, rightLibido)
+    val harmonyCaption = orbHarmonyCaption(leftMoodIndex, rightMoodIndex, leftLibido, rightLibido)
+    val kissProgress = remember { Animatable(0f) }
+    val kissHeartFloat = remember { Animatable(0f) }
+    LaunchedEffect(leftMoodIndex, rightMoodIndex, libidoMatched) {
+        if (shouldKiss) {
+            delay(260)
+            kissHeartFloat.snapTo(0f)
+            kissProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing),
+            )
+            kissHeartFloat.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 1250, easing = FastOutSlowInEasing),
+            )
+            delay(240)
+            kissProgress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing),
+            )
+        } else {
+            kissHeartFloat.snapTo(0f)
+            kissProgress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+            )
+        }
+    }
 
     // Alvo de olhar: se houver toque, acompanha o toque; senão, se olham de cantinho!
     fun idleGlance(phase: Float, towardX: Float): Pair<Float, Float> {
@@ -264,19 +327,37 @@ fun CoupleMoodOrbsCard(
     val rightLookX by animateFloatAsState(rawRightX, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessLow), label = "rlx")
     val rightLookY by animateFloatAsState(rawRightY, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessLow), label = "rly")
 
-    // Paleta fiel à foto (orbe esquerda rosa-malva suave, orbe direita sol dourado-pêssego)
-    val leftCoreLight = if (surfaces.isDark) Color(0xFFF0DDE4) else Color(0xFFF7E5EC) // color-allow: pigmento 3D da carinha
-    val leftCoreMid = if (surfaces.isDark) Color(0xFFCFAAB8) else Color(0xFFDFB8C6) // color-allow: pigmento 3D da carinha
-    val leftCoreEdge = if (surfaces.isDark) Color(0xFF8C6B79) else Color(0xFFB892A2) // color-allow: pigmento 3D da carinha
-    val leftSunGlow = Color(0xFFEFA5BC) // color-allow: brilho solar da carinha
+    // Orbe esquerda (dela): SEMPRE rosa suave e luminosa
+    val leftCoreLight = if (surfaces.isDark) Color(0xFFFFF2F6) else Color(0xFFFFF7FA) // color-allow: pigmento rosa fixo da carinha dela
+    val leftCoreMid = if (surfaces.isDark) Color(0xFFE8B4C6) else Color(0xFFF2BACD) // color-allow: pigmento rosa fixo da carinha dela
+    val leftCoreEdge = if (surfaces.isDark) Color(0xFFB57C91) else Color(0xFFDF8EAA) // color-allow: pigmento rosa fixo da carinha dela
+    val leftSunGlow = if (surfaces.isDark) Color(0xFFFF8CB2) else Color(0xFFF46494) // color-allow: brilho solar rosa intenso
 
-    val rightCoreLight = Color(0xFFFFF1DB) // color-allow: pigmento sol 3D da carinha
-    val rightCoreMid = Color(0xFFF2C8A0) // color-allow: pigmento sol 3D da carinha
-    val rightCoreEdge = Color(0xFFD69A6B) // color-allow: pigmento sol 3D da carinha
-    val rightSunGlow = Color(0xFFFFAD57) // color-allow: brilho solar da carinha
+    // Orbe direita (parceiro): acompanha a cor da fase atual com pigmento solar vibrante (sem marrom escuro no claro!)
+    val vibrantPartnerSun = if (surfaces.isDark) {
+        phaseColors.primary
+    } else {
+        lerp(phaseColors.softAccent, Color(0xFFFF9B4E), 0.28f) // color-allow: reforço solar luminoso no modo claro
+    }
+    val rightCoreLight = Color(0xFFFFFAF2) // color-allow: núcleo incandescente 3D da fase do parceiro
+    val rightCoreMid = if (surfaces.isDark) {
+        lerp(Color(0xFFFFEFE0), vibrantPartnerSun, 0.58f) // color-allow: tom principal 3D da fase do parceiro
+    } else {
+        lerp(Color(0xFFFFEDD8), vibrantPartnerSun, 0.68f) // color-allow: tom principal 3D luminoso no claro
+    }
+    val rightCoreEdge = if (surfaces.isDark) {
+        lerp(Color(0xFF6E4B3A), vibrantPartnerSun, 0.76f) // color-allow: borda quente 3D no escuro
+    } else {
+        lerp(vibrantPartnerSun, phaseColors.primary, 0.38f) // color-allow: borda solar saturada sem marrom no claro
+    }
+    val rightSunGlow = if (surfaces.isDark) {
+        lerp(phaseColors.primary, phaseColors.softAccent, 0.25f)
+    } else {
+        lerp(phaseColors.softAccent, phaseColors.primary, 0.30f)
+    }
 
-    val cardBg = if (surfaces.isDark) surfaces.surfaceCard else surfaces.surfaceCard
-    val amberAccent = if (surfaces.isDark) Color(0xFFF2AC57) else phaseColors.primary // color-allow: acento dourado libido
+    val cardBg = surfaces.surfaceCard
+    val amberAccent = phaseColors.primary
 
     Column(
         modifier = modifier
@@ -290,7 +371,7 @@ fun CoupleMoodOrbsCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(148.dp)
+                .height(166.dp)
                 .onSizeChanged { stageSize = it }
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -313,18 +394,23 @@ fun CoupleMoodOrbsCard(
         ) {
             Canvas(modifier = Modifier.matchParentSize()) {
                 val r = (size.height * 0.34f).coerceAtMost(size.width * 0.19f)
-                val cxLeft = size.width * 0.31f
-                val cxRight = size.width * 0.69f
+                val kiss = kissProgress.value
+                val restLeft = size.width * 0.31f
+                val restRight = size.width * 0.69f
+                val meetOffset = ((restRight - restLeft) - r * 1.82f).coerceAtLeast(0f) * 0.5f * kiss
+                val cxLeft = restLeft + meetOffset
+                val cxRight = restRight - meetOffset
                 val cyBase = size.height * 0.52f
 
                 val leftFloatY = sin(leftBreath * PI.toFloat()) * (-3.2.dp.toPx())
                 val rightFloatY = sin(rightBreath * PI.toFloat() + 0.7f) * (-3.2.dp.toPx())
-                val leftScale = 0.986f + leftBreath * 0.026f
-                val rightScale = 0.986f + rightBreath * 0.026f
-                val leftTilt = (leftLookX * 2.8f) + (leftBreath - 0.5f) * 1.8f
-                val rightTilt = (rightLookX * 2.8f) - (rightBreath - 0.5f) * 1.8f
+                val leftScale = 0.986f + leftBreath * 0.026f + kiss * 0.03f
+                val rightScale = 0.986f + rightBreath * 0.026f + kiss * 0.03f
+                val leftTilt = (leftLookX * 2.8f) + (leftBreath - 0.5f) * 1.8f + kiss * 8.5f
+                val rightTilt = (rightLookX * 2.8f) - (rightBreath - 0.5f) * 1.8f - kiss * 8.5f
+                val isKissing = kiss > 0.55f
 
-                // Orbe esquerda (rosa-malva com anel de vidro sutil quando calma, brilho solar quando libido sobe)
+                // Orbe esquerda (SEMPRE rosa suave)
                 drawGlowingFaceOrb(
                     center = Offset(cxLeft, cyBase + leftFloatY),
                     radius = r * leftScale,
@@ -332,45 +418,114 @@ fun CoupleMoodOrbsCard(
                     coreMid = leftCoreMid,
                     coreEdge = leftCoreEdge,
                     sunGlowColor = leftSunGlow,
-                    libido = animLeftLibido,
-                    moodIndex = leftMoodIndex,
-                    lookX = leftLookX,
-                    lookY = leftLookY,
+                    libido = (animLeftLibido + kiss * 0.22f).coerceIn(0f, 1f),
+                    moodIndex = if (isKissing) 4 else leftMoodIndex,
+                    lookX = if (isKissing) 0.92f else leftLookX,
+                    lookY = if (isKissing) -0.05f else leftLookY,
                     tiltDeg = leftTilt,
-                    blink = leftBlink.value,
+                    blink = if (isKissing) 0f else leftBlink.value,
                     breath = leftBreath,
                     sparkClock = sparkClock,
                     grain = leftGrain,
                     sparks = leftSparks,
                     showGlassRing = animLeftLibido < 0.45f,
                     isDarkSurface = surfaces.isDark,
+                    spherePath = sphereScratchPath,
+                    featurePath = featureScratchPath,
                 )
 
-                // Orbe direita (sol dourado 3D sem raios — brilho cresce com a libido)
+                // Orbe direita (acompanha a cor da fase atual da companheira)
                 drawGlowingFaceOrb(
                     center = Offset(cxRight, cyBase + rightFloatY),
                     radius = r * rightScale,
                     coreLight = rightCoreLight,
-                    coreMid = lerp(rightCoreMid, Color(0xFFF6BE83), animRightLibido * 0.40f), // color-allow: aquecimento solar libido
+                    coreMid = lerp(rightCoreMid, phaseColors.softAccent, animRightLibido * 0.42f),
                     coreEdge = rightCoreEdge,
                     sunGlowColor = rightSunGlow,
-                    libido = animRightLibido,
-                    moodIndex = rightMoodIndex,
-                    lookX = rightLookX,
-                    lookY = rightLookY,
+                    libido = (animRightLibido + kiss * 0.22f).coerceIn(0f, 1f),
+                    moodIndex = if (isKissing) 4 else rightMoodIndex,
+                    lookX = if (isKissing) -0.92f else rightLookX,
+                    lookY = if (isKissing) -0.05f else rightLookY,
                     tiltDeg = rightTilt,
-                    blink = rightBlink.value,
+                    blink = if (isKissing) 0f else rightBlink.value,
                     breath = rightBreath,
                     sparkClock = (sparkClock + 0.35f) % 1f,
                     grain = rightGrain,
                     sparks = rightSparks,
                     showGlassRing = animRightLibido < 0.25f,
                     isDarkSurface = surfaces.isDark,
+                    spherePath = sphereScratchPath,
+                    featurePath = featureScratchPath,
                 )
+
+                // Coração flutuante delicado subindo entre os dois durante o beijo
+                val hf = kissHeartFloat.value
+                if (hf > 0.01f && hf < 0.99f) {
+                    val heartAlpha = sin(hf * PI.toFloat()).coerceIn(0f, 1f)
+                    val hx = size.width * 0.5f
+                    val hy = cyBase - r * (0.48f + hf * 0.72f)
+                    val hs = (8.dp.toPx() + 5.dp.toPx() * heartAlpha)
+                    featureScratchPath.reset()
+                    featureScratchPath.moveTo(hx, hy + hs * 0.55f)
+                    featureScratchPath.cubicTo(hx - hs * 1.1f, hy - hs * 0.1f, hx - hs * 0.8f, hy - hs * 0.95f, hx, hy - hs * 0.35f)
+                    featureScratchPath.cubicTo(hx + hs * 0.8f, hy - hs * 0.95f, hx + hs * 1.1f, hy - hs * 0.1f, hx, hy + hs * 0.55f)
+                    featureScratchPath.close()
+                    drawPath(
+                        path = featureScratchPath,
+                        color = lerp(leftSunGlow, phaseColors.primary, 0.35f).copy(alpha = heartAlpha * 0.95f),
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(4.dp))
+        // Micro-linha editorial discreta e integrada (substitui pílula flutuante sobre as carinhas)
+        if (harmonyCaption != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(22.dp)
+                        .height(1.dp)
+                        .background(surfaces.divider),
+                )
+                Canvas(
+                    modifier = Modifier
+                        .padding(start = 8.dp, end = 5.dp)
+                        .size(9.dp),
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    featureScratchPath.reset()
+                    featureScratchPath.moveTo(w * 0.5f, h * 0.88f)
+                    featureScratchPath.cubicTo(w * 0.05f, h * 0.52f, w * 0.12f, h * 0.10f, w * 0.5f, h * 0.34f)
+                    featureScratchPath.cubicTo(w * 0.88f, h * 0.10f, w * 0.95f, h * 0.52f, w * 0.5f, h * 0.88f)
+                    featureScratchPath.close()
+                    drawPath(featureScratchPath, color = leftSunGlow)
+                }
+                Text(
+                    text = harmonyCaption,
+                    fontFamily = ui,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.4.sp,
+                    color = surfaces.inkSecondary,
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .width(22.dp)
+                        .height(1.dp)
+                        .background(surfaces.divider),
+                )
+            }
+        } else {
+            Spacer(Modifier.height(4.dp))
+        }
 
         // Cabeçalhos e humor lado a lado (fiel à foto)
         Row(
@@ -498,6 +653,7 @@ fun CoupleMoodOrbsCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             OrbLibidoSlider(
+                ownerName = leftName,
                 value = leftLibido,
                 onValueChange = onLeftLibidoChange,
                 accent = lerp(leftSunGlow, amberAccent, 0.35f),
@@ -506,6 +662,7 @@ fun CoupleMoodOrbsCard(
                 modifier = Modifier.weight(0.95f),
             )
             OrbLibidoSlider(
+                ownerName = rightName,
                 value = rightLibido,
                 onValueChange = onRightLibidoChange,
                 accent = amberAccent,
@@ -536,19 +693,26 @@ private fun DrawScope.drawGlowingFaceOrb(
     sparks: List<SparkDot>,
     showGlassRing: Boolean,
     isDarkSurface: Boolean,
+    spherePath: Path,
+    featurePath: Path,
 ) {
     val glowPulse = 0.94f + sin(breath * PI.toFloat()) * 0.12f
     val l = libido.coerceIn(0f, 1f)
 
-    // 1. Efeito Sol 3D SEM raios: camadas concêntricas de brilho radial que crescem com a libido
-    val outerGlowAlpha = (0.08f + l * 0.38f) * glowPulse
-    val outerGlowRadius = radius * (1.28f + l * 0.56f)
+    // 1. Efeito Sol 3D SEM raios — brilho reforçado no escuro e ainda mais intenso no modo claro!
+    val outerGlowAlpha = if (isDarkSurface) {
+        (0.22f + l * 0.54f) * glowPulse
+    } else {
+        (0.36f + l * 0.56f) * glowPulse
+    }
+    val outerGlowRadius = radius * (if (isDarkSurface) (1.56f + l * 0.76f) else (1.66f + l * 0.84f))
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(
-                sunGlowColor.copy(alpha = outerGlowAlpha),
-                sunGlowColor.copy(alpha = outerGlowAlpha * 0.36f),
-                Color.Transparent,
+            colorStops = arrayOf(
+                0.0f to sunGlowColor.copy(alpha = outerGlowAlpha),
+                0.42f to sunGlowColor.copy(alpha = outerGlowAlpha * (if (isDarkSurface) 0.56f else 0.66f)),
+                0.74f to sunGlowColor.copy(alpha = outerGlowAlpha * (if (isDarkSurface) 0.20f else 0.28f)),
+                1.0f to Color.Transparent,
             ),
             center = center,
             radius = outerGlowRadius,
@@ -557,15 +721,40 @@ private fun DrawScope.drawGlowingFaceOrb(
         center = center,
     )
 
-    // Corona próxima (calor suave colado à borda do orbe)
-    val coronaAlpha = (0.06f + l * 0.44f) * glowPulse
-    val coronaRadius = radius * (1.10f + l * 0.16f)
+    // Halo solar intermediário (volume luminoso intenso ao redor da esfera)
+    val midHaloAlpha = if (isDarkSurface) {
+        (0.28f + l * 0.56f) * glowPulse
+    } else {
+        (0.44f + l * 0.52f) * glowPulse
+    }
+    val midHaloRadius = radius * (1.24f + l * 0.34f)
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(
-                Color.Transparent, // color-allow: transição corona solar
-                sunGlowColor.copy(alpha = coronaAlpha),
-                Color.Transparent,
+            colorStops = arrayOf(
+                0.0f to sunGlowColor.copy(alpha = midHaloAlpha),
+                0.68f to sunGlowColor.copy(alpha = midHaloAlpha * 0.52f),
+                1.0f to Color.Transparent,
+            ),
+            center = center,
+            radius = midHaloRadius,
+        ),
+        radius = midHaloRadius,
+        center = center,
+    )
+
+    // Corona incandescente colada à borda do orbe
+    val coronaAlpha = if (isDarkSurface) {
+        (0.34f + l * 0.62f) * glowPulse
+    } else {
+        (0.52f + l * 0.46f) * glowPulse
+    }
+    val coronaRadius = radius * (1.11f + l * 0.16f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0.62f to Color.Transparent, // color-allow: anel corona solar
+                0.86f to sunGlowColor.copy(alpha = coronaAlpha),
+                1.0f to Color.Transparent,
             ),
             center = center,
             radius = coronaRadius,
@@ -574,21 +763,33 @@ private fun DrawScope.drawGlowingFaceOrb(
         center = center,
     )
 
-    // Faíscas/partículas delicadas flutuando no topo (proporcionais à libido, sem raios!)
-    if (l > 0.28f) {
-        val sparkStrength = ((l - 0.28f) / 0.72f).coerceIn(0f, 1f)
-        val countVisible = (4 + (sparkStrength * (sparks.size - 4)).toInt()).coerceAtMost(sparks.size)
+    // Faíscas/partículas delicadas flutuando no topo (saturadas no modo claro para aparecerem sobre o branco!)
+    if (l > 0.14f) {
+        val sparkStrength = ((l - 0.14f) / 0.86f).coerceIn(0f, 1f)
+        val countVisible = (5 + (sparkStrength * (sparks.size - 5)).toInt()).coerceAtMost(sparks.size)
+        val sparkCoreColor = if (isDarkSurface) {
+            lerp(coreLight, sunGlowColor, 0.22f)
+        } else {
+            sunGlowColor
+        }
         for (i in 0 until countVisible) {
             val sp = sparks[i]
             val cycle = (sparkClock + sp.phase) % 1f
-            val rise = cycle * radius * (0.18f + sparkStrength * 0.20f)
+            val rise = cycle * radius * (0.20f + sparkStrength * 0.24f)
             val dist = radius * sp.baseDist + rise
             val px = center.x + cos(sp.angleRad) * dist
             val py = center.y + sin(sp.angleRad) * dist
             val twinkle = sin(cycle * PI.toFloat()).coerceIn(0f, 1f)
+            val sparkR = radius * sp.size * (0.85f + 0.55f * twinkle)
+            val sparkAlpha = twinkle * (0.45f + 0.55f * sparkStrength)
             drawCircle(
-                color = coreLight.copy(alpha = twinkle * sparkStrength * 0.85f),
-                radius = radius * sp.size * (0.7f + 0.5f * twinkle),
+                color = sunGlowColor.copy(alpha = sparkAlpha * 0.42f),
+                radius = sparkR * 2.1f,
+                center = Offset(px, py),
+            )
+            drawCircle(
+                color = sparkCoreColor.copy(alpha = sparkAlpha),
+                radius = sparkR,
                 center = Offset(px, py),
             )
         }
@@ -617,9 +818,8 @@ private fun DrawScope.drawGlowingFaceOrb(
         center.x - radius * 0.24f + lookX * radius * 0.08f,
         center.y - radius * 0.30f + lookY * radius * 0.08f,
     )
-    val spherePath = Path().apply {
-        addOval(androidx.compose.ui.geometry.Rect(center, radius))
-    }
+    spherePath.reset()
+    spherePath.addOval(androidx.compose.ui.geometry.Rect(center, radius))
     drawCircle(
         brush = Brush.radialGradient(
             colorStops = arrayOf(
@@ -645,18 +845,31 @@ private fun DrawScope.drawGlowingFaceOrb(
                 center = Offset(gx, gy),
             )
         }
-        // Brilho de borda solar interna quando libido está alta
-        if (l > 0.15f) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color.Transparent, sunGlowColor.copy(alpha = l * 0.26f)),
-                    center = center,
-                    radius = radius,
+        // Brilho especular quente no topo-esquerdo + brilho de borda solar interno (efeito 3D auto-iluminado)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFFFFFFF).copy(alpha = 0.34f + l * 0.24f), // color-allow: highlight especular 3D
+                    Color.Transparent,
                 ),
-                radius = radius,
+                center = lightOffset,
+                radius = radius * 0.62f,
+            ),
+            radius = radius * 0.62f,
+            center = lightOffset,
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0.52f to Color.Transparent,
+                    1.0f to sunGlowColor.copy(alpha = 0.16f + l * 0.36f),
+                ),
                 center = center,
-            )
-        }
+                radius = radius,
+            ),
+            radius = radius,
+            center = center,
+        )
     }
 
     // 5. Rostinho com paralaxe 3D (move mais que a esfera ao acompanhar o toque!)
@@ -707,14 +920,13 @@ private fun DrawScope.drawGlowingFaceOrb(
                 cap = StrokeCap.Round,
             )
         } else if (moodIndex == 4 && blink < 0.5f) {
-            // Olhinhos felizes em arco ^ ^
+            // Olhinhos felizes em arco ^ ^ (sem alocar Path por frame)
             val arcR = radius * 0.085f
             listOf(leftEye, rightEye).forEach { eye ->
-                val p = Path().apply {
-                    moveTo(eye.x - arcR, eye.y + arcR * 0.3f)
-                    quadraticTo(eye.x, eye.y - arcR * 0.95f, eye.x + arcR, eye.y + arcR * 0.3f)
-                }
-                drawPath(p, color = eyeColor, style = Stroke(width = strokeW * 0.85f, cap = StrokeCap.Round))
+                featurePath.reset()
+                featurePath.moveTo(eye.x - arcR, eye.y + arcR * 0.3f)
+                featurePath.quadraticTo(eye.x, eye.y - arcR * 0.95f, eye.x + arcR, eye.y + arcR * 0.3f)
+                drawPath(featurePath, color = eyeColor, style = Stroke(width = strokeW * 0.85f, cap = StrokeCap.Round))
             }
         } else {
             // Olhinhos redondos luminosos (como na orbe direita da foto)
@@ -729,35 +941,34 @@ private fun DrawScope.drawGlowingFaceOrb(
             }
         }
 
-        // Boquinha por humor
+        // Boquinha por humor (reaproveita featurePath — zero alocação por frame)
         val mouthY = faceOffset.y + radius * 0.23f
         val mouthHalf = radius * 0.16f
-        val mouthPath = Path().apply {
-            when (moodIndex) {
-                0 -> {
-                    moveTo(faceOffset.x - mouthHalf * 0.95f, mouthY + radius * 0.06f)
-                    quadraticTo(faceOffset.x, mouthY - radius * 0.10f, faceOffset.x + mouthHalf * 0.95f, mouthY + radius * 0.06f)
-                }
-                1 -> {
-                    moveTo(faceOffset.x - mouthHalf * 0.85f, mouthY + radius * 0.04f)
-                    quadraticTo(faceOffset.x, mouthY - radius * 0.07f, faceOffset.x + mouthHalf * 0.85f, mouthY + radius * 0.04f)
-                }
-                2 -> {
-                    moveTo(faceOffset.x - mouthHalf * 0.70f, mouthY)
-                    quadraticTo(faceOffset.x, mouthY + radius * 0.02f, faceOffset.x + mouthHalf * 0.70f, mouthY)
-                }
-                3 -> {
-                    moveTo(faceOffset.x - mouthHalf * 0.95f, mouthY - radius * 0.01f)
-                    quadraticTo(faceOffset.x, mouthY + radius * 0.11f, faceOffset.x + mouthHalf * 0.95f, mouthY - radius * 0.01f)
-                }
-                else -> {
-                    moveTo(faceOffset.x - mouthHalf * 1.05f, mouthY - radius * 0.03f)
-                    quadraticTo(faceOffset.x, mouthY + radius * 0.17f, faceOffset.x + mouthHalf * 1.05f, mouthY - radius * 0.03f)
-                }
+        featurePath.reset()
+        when (moodIndex) {
+            0 -> {
+                featurePath.moveTo(faceOffset.x - mouthHalf * 0.95f, mouthY + radius * 0.06f)
+                featurePath.quadraticTo(faceOffset.x, mouthY - radius * 0.10f, faceOffset.x + mouthHalf * 0.95f, mouthY + radius * 0.06f)
+            }
+            1 -> {
+                featurePath.moveTo(faceOffset.x - mouthHalf * 0.85f, mouthY + radius * 0.04f)
+                featurePath.quadraticTo(faceOffset.x, mouthY - radius * 0.07f, faceOffset.x + mouthHalf * 0.85f, mouthY + radius * 0.04f)
+            }
+            2 -> {
+                featurePath.moveTo(faceOffset.x - mouthHalf * 0.70f, mouthY)
+                featurePath.quadraticTo(faceOffset.x, mouthY + radius * 0.02f, faceOffset.x + mouthHalf * 0.70f, mouthY)
+            }
+            3 -> {
+                featurePath.moveTo(faceOffset.x - mouthHalf * 0.95f, mouthY - radius * 0.01f)
+                featurePath.quadraticTo(faceOffset.x, mouthY + radius * 0.11f, faceOffset.x + mouthHalf * 0.95f, mouthY - radius * 0.01f)
+            }
+            else -> {
+                featurePath.moveTo(faceOffset.x - mouthHalf * 1.05f, mouthY - radius * 0.03f)
+                featurePath.quadraticTo(faceOffset.x, mouthY + radius * 0.17f, faceOffset.x + mouthHalf * 1.05f, mouthY - radius * 0.03f)
             }
         }
         drawPath(
-            path = mouthPath,
+            path = featurePath,
             color = eyeColor,
             style = Stroke(width = (radius * 0.056f).coerceAtLeast(1.6.dp.toPx()), cap = StrokeCap.Round),
         )
@@ -766,6 +977,7 @@ private fun DrawScope.drawGlowingFaceOrb(
 
 @Composable
 private fun OrbLibidoSlider(
+    ownerName: String,
     value: Float,
     onValueChange: (Float) -> Unit,
     accent: Color,
@@ -774,6 +986,7 @@ private fun OrbLibidoSlider(
     modifier: Modifier = Modifier,
 ) {
     val ui = LocalBrioUi.current
+    val flamePath = remember { Path() }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = "LIBIDO",
@@ -792,21 +1005,23 @@ private fun OrbLibidoSlider(
             Canvas(modifier = Modifier.size(16.dp)) {
                 val w = size.width
                 val h = size.height
-                val p = Path().apply {
-                    moveTo(w * 0.52f, h * 0.10f)
-                    cubicTo(w * 0.72f, h * 0.34f, w * 0.86f, h * 0.54f, w * 0.80f, h * 0.74f)
-                    cubicTo(w * 0.74f, h * 0.92f, w * 0.28f, h * 0.94f, w * 0.20f, h * 0.72f)
-                    cubicTo(w * 0.14f, h * 0.52f, w * 0.32f, h * 0.34f, w * 0.52f, h * 0.10f)
-                    close()
-                }
-                drawPath(p, color = accent, style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round))
+                flamePath.reset()
+                flamePath.moveTo(w * 0.52f, h * 0.10f)
+                flamePath.cubicTo(w * 0.72f, h * 0.34f, w * 0.86f, h * 0.54f, w * 0.80f, h * 0.74f)
+                flamePath.cubicTo(w * 0.74f, h * 0.92f, w * 0.28f, h * 0.94f, w * 0.20f, h * 0.72f)
+                flamePath.cubicTo(w * 0.14f, h * 0.52f, w * 0.32f, h * 0.34f, w * 0.52f, h * 0.10f)
+                flamePath.close()
+                drawPath(flamePath, color = accent, style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round))
             }
 
             // Trilho arrastável suave
             Canvas(
                 modifier = Modifier
                     .weight(1f)
-                    .height(22.dp)
+                    .height(28.dp)
+                    .semantics {
+                        contentDescription = "Libido de $ownerName: ${(value * 100f).roundToInt()} por cento"
+                    }
                     .pointerInput(Unit) {
                         detectTapGestures { offset ->
                             onValueChange((offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))

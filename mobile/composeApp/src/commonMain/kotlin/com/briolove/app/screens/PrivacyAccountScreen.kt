@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ import com.briolove.app.theme.LocalBrioSerif
 import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.theme.ThemeMode
+import com.briolove.app.theme.coupleRoseSchemeFor
 import com.briolove.app.ui.AuraEditorialCard
 import com.briolove.app.ui.AuraKicker
 import com.briolove.app.ui.AuraScreenTopBar
@@ -61,6 +63,7 @@ import com.briolove.app.ui.BrioAbstractCoverCanvas
 import com.briolove.app.ui.BrioAvatarCanvas
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
+import com.briolove.app.ui.phaseAmbientBackground
 import com.briolove.app.ui.rememberImagePicker
 import com.briolove.shared.importer.ImportMergePolicy
 import com.briolove.shared.prediction.CyclePredictor
@@ -77,8 +80,12 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
     var confirmDeletionStep by remember { mutableStateOf(false) }
     var editingAvatarRole by remember { mutableStateOf<String?>(null) }
     val isPartner = controller.activeRole == "parceiro"
-    val coralText = if (controller.darkThemeEnabled) BrioPalette.NightCoral else BrioPalette.AccentCoralInk
-    val amberText = if (controller.darkThemeEnabled) BrioPalette.NightAmber else BrioPalette.AccentAmberInk
+    val surfaces = LocalBrioSurfaces.current
+    val coupleRose = remember(surfaces.isDark) { coupleRoseSchemeFor(surfaces.isDark) }
+
+    CompositionLocalProvider(LocalBrioPhaseColors provides coupleRose) {
+    val coralText = if (surfaces.isDark) coupleRose.ink else coupleRose.primary
+    val amberText = surfaces.successAccent
 
     val pickCoverPhoto = rememberImagePicker { bmp ->
         if (bmp != null) controller.updateCoupleCoverPhoto(bmp)
@@ -93,7 +100,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .auraAmbientBackground(),
+            .phaseAmbientBackground(),
     ) {
         AuraScreenTopBar(
             title = "Nosso Espaço & Conta",
@@ -121,7 +128,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                     .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
             ) {
                 listOf(
-                    "none" to "Capa escura",
+                    "none" to "Padrão",
                     "ondas" to "Ondas",
                     "coracoes" to "Corações",
                     "botanico" to "Folhas",
@@ -172,13 +179,13 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     FilledPill(
-                        label = "Mandar um carinho",
-                        background = BrioPalette.AccentCoral,
+                        label = "Enviar carinho",
+                        background = LocalBrioPhaseColors.current.primary,
                         onClick = { controller.activeOverlay = AppOverlay.PARTNER_NUDGES },
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedPill(
-                        label = "Abrir nosso chat",
+                        label = "Nosso chat",
                         textColor = coralText,
                         onClick = { controller.activeOverlay = AppOverlay.COUPLE_CHAT },
                         modifier = Modifier.weight(1f),
@@ -405,7 +412,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(if (skipOn) BrioPalette.AccentCoral else BrioPalette.ChipWarmBg)
+                                    .background(if (skipOn) LocalBrioPhaseColors.current.primary else LocalBrioSurfaces.current.surfaceChip)
                                     .clickable(role = Role.Button) { mergePolicy = ImportMergePolicy.SKIP_EXISTING }
                                     .padding(horizontal = 10.dp, vertical = 5.dp),
                             ) {
@@ -420,7 +427,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
-                                    .background(if (!skipOn) BrioPalette.AccentCoral else BrioPalette.ChipWarmBg)
+                                    .background(if (!skipOn) LocalBrioPhaseColors.current.primary else LocalBrioSurfaces.current.surfaceChip)
                                     .clickable(role = Role.Button) { mergePolicy = ImportMergePolicy.OVERWRITE_EXISTING }
                                     .padding(horizontal = 10.dp, vertical = 5.dp),
                             ) {
@@ -439,7 +446,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                         ) {
                             FilledPill(
                                 label = "Confirmar importação",
-                                background = BrioPalette.AccentCoral,
+                                background = LocalBrioPhaseColors.current.primary,
                                 onClick = { controller.confirmHistoryImport(mergePolicy) },
                                 modifier = Modifier.weight(1f),
                             )
@@ -497,7 +504,8 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                 if (!confirmDeletionStep) {
                     OutlinedPill(
                         label = "Solicitar exclusão total da conta",
-                        textColor = coralText,
+                        textColor = surfaces.alertError,
+                        borderColor = surfaces.alertError.copy(alpha = 0.45f),
                         onClick = { confirmDeletionStep = true },
                     )
                 } else {
@@ -506,12 +514,13 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                         fontFamily = LocalBrioUi.current,
                         fontSize = 11.sp,
                         lineHeight = 15.sp,
-                        color = coralText,
+                        color = surfaces.alertError,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                     FilledPill(
                         label = "Confirmar exclusão permanente",
-                        background = BrioPalette.AccentCoral,
+                        background = surfaces.alertError,
+                        textColor = if (surfaces.isDark) surfaces.inkOnAccent else surfaces.surfaceCard,
                         onClick = {
                             confirmDeletionStep = false
                             scope.launch { controller.deleteAccountPermanently() }
@@ -526,6 +535,7 @@ fun PrivacyAccountScreen(controller: BrioAppController) {
                 }
             }
         }
+    }
     }
 }
 
@@ -588,23 +598,40 @@ private fun PremiumCard(
     onPickCover: () -> Unit,
     onClearCover: () -> Unit,
 ) {
+    val surfaces = LocalBrioSurfaces.current
+    val phaseColors = LocalBrioPhaseColors.current
     val coverBmp = controller.coupleCoverPhoto
     val coverPreset = controller.coupleCoverPreset
-    val hasLightCover = coverBmp == null && coverPreset != "none" && coverPreset != "custom"
+    val hasAbstractPreset = coverBmp == null && coverPreset != "none" && coverPreset != "custom"
+    val useLightCardPalette = coverBmp == null && (!surfaces.isDark || hasAbstractPreset)
     val titularLabel = controller.userName.ifBlank { "Meu ciclo" }
-    val primaryTextColor = if (hasLightCover) Color(0xFF18181B) else Color(0xFFF4F1EA) // color-allow: overlay capa do casal
-    val secondaryTextColor = if (hasLightCover) Color(0xFF4B4540) else Color(0xFFD0CCC2) // color-allow: overlay capa do casal
-    val avatarTileBg = if (hasLightCover) Color(0xCCFFFFFF) else Color(0x66161412) // color-allow: overlay capa do casal
-    val avatarTileBorder = if (hasLightCover) Color(0x2418181B) else Color(0x38FFFFFF) // color-allow: overlay capa do casal
+    val primaryTextColor = if (useLightCardPalette) surfaces.inkPrimary else Color(0xFFF4F1EA) // color-allow: overlay capa do casal
+    val secondaryTextColor = if (useLightCardPalette) surfaces.inkSecondary else Color(0xFFD0CCC2) // color-allow: overlay capa do casal
+    val avatarTileBg = if (useLightCardPalette) surfaces.surfaceCard.copy(alpha = 0.88f) else Color(0x66161412) // color-allow: overlay capa do casal
+    val avatarTileBorder = if (useLightCardPalette) phaseColors.primary.copy(alpha = 0.20f) else Color(0x38FFFFFF) // color-allow: overlay capa do casal
+    val defaultCardGradient = if (surfaces.isDark) {
+        listOf(Color(0xFF241A1E), Color(0xFF171315)) // color-allow: capa escura rose-obsidian
+    } else {
+        listOf(surfaces.surfaceCard, phaseColors.container)
+    }
+    val leafTint = if (surfaces.isDark) Color(0x1AFFFFFF) else phaseColors.primary.copy(alpha = 0.10f) // color-allow: marca d'água folha
+    val coverBtnBg = if (useLightCardPalette) surfaces.surfaceCard.copy(alpha = 0.92f) else Color(0xB32B2D24) // color-allow: pill capa
+    val coverBtnBorder = if (useLightCardPalette) phaseColors.primary.copy(alpha = 0.28f) else Color(0x804A4D40) // color-allow: borda pill capa
+    val coverBtnText = if (useLightCardPalette) phaseColors.ink else Color(0xFFF4F1EA) // color-allow: texto pill capa
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF262820), Color(0xFF171814)))) // color-allow: capa escura do casal
+            .background(Brush.linearGradient(defaultCardGradient))
+            .border(
+                width = 1.dp,
+                color = if (useLightCardPalette) phaseColors.primary.copy(alpha = 0.22f) else surfaces.borderHairline,
+                shape = RoundedCornerShape(18.dp),
+            )
             .drawBehind {
-                if (coverBmp == null && !hasLightCover) {
+                if (coverBmp == null && !hasAbstractPreset) {
                     val box = 140.dp.toPx()
                     val s = box / 120f
                     val ox = size.width - box - 8.dp.toPx()
@@ -620,7 +647,7 @@ private fun PremiumCard(
                         cubicTo(x(98f), y(54f), x(104f), y(30f), x(98f), y(14f))
                         close()
                     }
-                    drawPath(leaf, color = Color(0x1AFFFFFF)) // color-allow: textura capa do casal
+                    drawPath(leaf, color = leafTint)
                 }
             },
     ) {
@@ -636,7 +663,7 @@ private fun PremiumCard(
                     .matchParentSize()
                     .background(Brush.verticalGradient(listOf(Color(0x66161412), Color(0xCC161412)))), // color-allow: scrim foto capa do casal
             )
-        } else if (hasLightCover) {
+        } else if (hasAbstractPreset) {
             BrioAbstractCoverCanvas(
                 presetKey = coverPreset,
                 modifier = Modifier.matchParentSize(),
@@ -673,17 +700,19 @@ private fun PremiumCard(
                     )
                 }
                 Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Brush.linearGradient(listOf(BrioPalette.AccentCoral, BrioPalette.AccentAmber)))
-                        .padding(horizontal = 11.dp, vertical = 4.dp),
+                        .background(phaseColors.primary)
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
                 ) {
                     Text(
                         text = "Nosso Espaço",
                         fontFamily = LocalBrioUi.current,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF161412), // color-allow: badge sobre capa do casal
+                        lineHeight = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = phaseColors.onPrimary,
                     )
                 }
             }
@@ -719,10 +748,13 @@ private fun PremiumCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "Personalizar",
+                            text = "Editar",
                             fontFamily = LocalBrioUi.current,
                             fontSize = 10.5.sp,
                             color = secondaryTextColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -754,10 +786,13 @@ private fun PremiumCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "Personalizar",
+                            text = "Editar",
                             fontFamily = LocalBrioUi.current,
                             fontSize = 10.5.sp,
                             color = secondaryTextColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -770,8 +805,8 @@ private fun PremiumCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xB32B2D24)) // color-allow: pill sobre foto capa do casal
-                        .border(1.dp, Color(0x804A4D40), RoundedCornerShape(999.dp)) // color-allow: pill sobre foto capa do casal
+                        .background(coverBtnBg)
+                        .border(1.dp, coverBtnBorder, RoundedCornerShape(999.dp))
                         .clickable(role = Role.Button, onClick = onPickCover)
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
@@ -780,7 +815,7 @@ private fun PremiumCard(
                         fontFamily = LocalBrioUi.current,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFFF4F1EA), // color-allow: pill sobre foto capa do casal
+                        color = coverBtnText,
                     )
                 }
                 if (coverBmp != null) {
@@ -914,19 +949,20 @@ fun ClinicalHelpScreen(controller: BrioAppController) {
 @Composable
 private fun OutlinedPill(
     label: String,
-    textColor: Color = BrioPalette.AccentCoralInk,
+    textColor: Color = LocalBrioPhaseColors.current.ink,
+    borderColor: Color = textColor.copy(alpha = 0.42f),
     onClick: () -> Unit,
     modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .height(42.dp)
+            .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(999.dp))
-            .border(1.dp, LocalBrioSurfaces.current.alertError.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(999.dp))
             .iosSpringPress()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Text(
             text = label,
@@ -944,25 +980,26 @@ private fun OutlinedPill(
 private fun FilledPill(
     label: String,
     background: Color,
+    textColor: Color = LocalBrioPhaseColors.current.onPrimary,
     onClick: () -> Unit,
     modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .height(42.dp)
+            .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(background)
             .iosSpringPress()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Text(
             text = label,
             fontFamily = LocalBrioUi.current,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            color = LocalBrioPhaseColors.current.onPrimary,
+            color = textColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

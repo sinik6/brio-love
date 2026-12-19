@@ -1,0 +1,89 @@
+{
+  "slug": "t20-design-harmony-and-kiss-polish",
+  "title": "Harmonia Visual Global, Calendário Centralizado, Aba Casal Rosa Leve e Polimento do Beijo",
+  "stack": ["frontend", "docs"],
+  "spec_path": ".specs/t20-design-harmony-and-kiss-polish/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :composeApp:desktopTest --no-daemon",
+    "./mobile/gradlew -p mobile :composeApp:assembleDebug --no-daemon",
+    "python3 ~/.agents/skills/lgpd-privacy-compliance/scripts/lgpd_sec_scan.py"
+  ],
+  "tasks": [
+    {
+      "id": "T20_TDD_RED",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Criar testes TDD-Red para shouldTriggerOrbKiss/orbHarmonyCaption (diff de humor <= 1 ou libido igual), contraste WCAG de coupleRoseSchemeFor e isCoupleRoseContext/effectivePhase.",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/CoupleMoodOrbsLogicTest.kt",
+        "mobile/composeApp/src/commonTest/kotlin/com/briolove/app/theme/ContrastAuditTest.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03"]
+    },
+    {
+      "id": "T20_THEME_SHELL_AND_COUPLE_ROSE",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar coupleRoseSchemeFor em BrioTheme.kt, effectivePhase em BrioAppController.kt, contexto rosa leve em BrioComposeApp.kt, corrigir OutlinedPill/truncamentos em PrivacyAccountScreen.kt e defaults de AuraDesign.kt.",
+      "depends_on": ["T20_TDD_RED"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/theme/BrioTheme.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/BrioComposeApp.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/PrivacyAccountScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/AuraDesign.kt"
+      ],
+      "acceptance_refs": ["AC-02", "AC-03", "AC-04", "AC-05"]
+    },
+    {
+      "id": "T20_ORBS_KISS_AND_HARMONY_UI",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Substituir pílula flutuante por micro-linha editorial integrada, implementar shouldTriggerOrbKiss (abs(moodDiff) <= 1 || libido igual), LaunchedEffect(leftMoodIndex, rightMoodIndex, libidoMatched) e semântica em CoupleMoodOrbsCard.kt.",
+      "depends_on": ["T20_TDD_RED"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/CoupleMoodOrbsCard.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-05"]
+    },
+    {
+      "id": "T20_PHASES_HORMONES_CALENDAR_NAV",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Unificar acentos de fase e geometria responsiva de PhaseSCurve, séries hormonais WCAG/campos 44dp em HormonesAndReportScreen, círculos 34dp concêntricos centralizados em CalendarScreen e folga em AuraBottomNav.",
+      "depends_on": ["T20_THEME_SHELL_AND_COUPLE_ROSE"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/PhasesScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/HormonesAndReportScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CalendarScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/AuraHomeComponents.kt"
+      ],
+      "acceptance_refs": ["AC-03", "AC-04", "AC-05"]
+    },
+    {
+      "id": "T20_TDD_GREEN_AND_VERIFY",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Adicionar testes de renderização multi-largura (320dp e 390dp) e contexto rosa leve em NavigationAndDedupAuditTest.kt e validar desktopTest + assembleDebug.",
+      "depends_on": [
+        "T20_THEME_SHELL_AND_COUPLE_ROSE",
+        "T20_ORBS_KISS_AND_HARMONY_UI",
+        "T20_PHASES_HORMONES_CALENDAR_NAV"
+      ],
+      "owned_files": [
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/NavigationAndDedupAuditTest.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04", "AC-05"]
+    },
+    {
+      "id": "T20_AUDIT_SEC_LGPD",
+      "agent": "04-sec-lgpd-auditor",
+      "phase": "audit",
+      "summary": "Executar lgpd_sec_scan.py e confirmar preservação das guardas Zero-Trust do parceiro.",
+      "depends_on": ["T20_TDD_GREEN_AND_VERIFY"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-05"]
+    }
+  ]
+}

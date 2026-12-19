@@ -2,6 +2,9 @@ package com.briolove.app.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -567,19 +570,32 @@ fun AuraBottomNav(
                             onClick = { onSelect(tab) },
                         ),
                 ) {
-                    AuraNavGlyph(kind = kind, tint = tint, active = active, size = 18.dp)
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (active) 1.09f else 1f,
+                        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
+                        label = "navIconScale",
+                    )
+                    Box(
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        },
+                    ) {
+                        AuraNavGlyph(kind = kind, tint = tint, active = active, size = 18.dp)
+                    }
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = label,
                         fontFamily = ui,
-                        fontSize = 11.sp,
-                        lineHeight = 13.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
                         color = tint,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = TextOverflow.Visible,
+                        overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 2.dp),
                     )
                 }
             }

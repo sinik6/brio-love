@@ -331,27 +331,6 @@ fun TodayScreen(controller: BrioAppController) {
                     modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 10.dp),
                 )
 
-                AuraAssistantBar(
-                    onClick = { showAssistantSheet = true },
-                    placeholder = "Tire dúvidas sobre sua fase, corpo ou sintonia a dois...",
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
-                )
-
-                AuraMoodSummaryCard(
-                    title = "Como estou hoje",
-                    summary = summary,
-                    badges = loggedBadges,
-                    onClick = {
-                        if (!isPartner) {
-                            controller.openDailyLog(
-                                date = controller.activeTodayDate,
-                                section = DiarySectionFilter.ALL,
-                            )
-                        }
-                    },
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
-                )
-
                 if (!isPartner) {
                     val todayNote = controller.getPrivateNoteForDate(controller.activeTodayDate)
                     WrittenDiaryPromptCard(
@@ -364,9 +343,15 @@ fun TodayScreen(controller: BrioAppController) {
                                 section = DiarySectionFilter.NOTES,
                             )
                         },
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
                     )
                 }
+
+                AuraAssistantBar(
+                    onClick = { showAssistantSheet = true },
+                    placeholder = "Tire dúvidas sobre sua fase, corpo ou sintonia a dois...",
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+                )
 
                 // Ações rápidas não duplicadas — intimidade e carinho do casal
                 Row(
@@ -378,7 +363,7 @@ fun TodayScreen(controller: BrioAppController) {
                     AuraStoryCard(
                         kicker = "Momento a dois",
                         title = "Registrar intimidade",
-                        kickerColor = BrioPalette.AccentCoral,
+                        kickerColor = if (surfaces.isDark) phaseColors.ink else phaseColors.primary,
                         background = listOf(surfaces.surfaceCard, phaseColors.container),
                         onClick = { controller.openIntimacyLog(controller.activeTodayDate) },
                         modifier = Modifier.weight(1f),

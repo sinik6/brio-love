@@ -55,6 +55,19 @@ class ContrastAuditTest {
     }
 
     @Test
+    fun coupleRoseSchemeMeetsWcag22AaInLightAndDark() {
+        listOf(false, true).forEach { dark ->
+            val mode = if (dark) "DARK" else "LIGHT"
+            val s = brioSurfaceTokensFor(darkTheme = dark)
+            val rose = coupleRoseSchemeFor(darkTheme = dark)
+            assertContrast(mode, "COUPLE_ROSE ink on bg", rose.ink, rose.bg, 4.5)
+            assertContrast(mode, "COUPLE_ROSE ink on container", rose.ink, rose.container, 4.5)
+            assertContrast(mode, "COUPLE_ROSE onPrimary on primary", rose.onPrimary, rose.primary, 4.5)
+            assertContrast(mode, "COUPLE_ROSE primary on surfaceCard", rose.primary, s.surfaceCard, 3.0)
+        }
+    }
+
+    @Test
     fun wcagBadgeHelperReportsAccurateTier() {
         assertTrue(wcagBadgeFor(Color(0xFFF3EFE8), Color(0xFF121211)) == "AAA")
         assertTrue(wcagBadgeFor(Color(0xFF121211), Color(0xFF1A1917)) == "FAIL")

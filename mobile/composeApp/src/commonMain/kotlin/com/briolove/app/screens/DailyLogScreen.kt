@@ -300,7 +300,7 @@ fun DailyLogScreen(controller: BrioAppController) {
                                     ) {
                                         BrioVectorGlyph(
                                             key = painSpec.glyph,
-                                            tint = BrioPalette.AccentCoralInk,
+                                            tint = if (surfaces.isDark) phaseColors.ink else phaseColors.primary,
                                             size = 15.dp,
                                         )
                                         Text(
@@ -512,7 +512,7 @@ fun DailyLogScreen(controller: BrioAppController) {
                     .fillMaxWidth()
                     .height(50.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(BrioPalette.AccentCoral)
+                    .background(LocalBrioPhaseColors.current.primary)
                     .iosSpringPress()
                     .clickable {
                         val painsMap = buildMap {

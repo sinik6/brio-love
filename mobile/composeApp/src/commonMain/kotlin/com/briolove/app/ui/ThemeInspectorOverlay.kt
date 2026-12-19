@@ -56,6 +56,7 @@ fun ThemeInspectorOverlay(
     mossEnabled: Boolean,
     onClose: () -> Unit,
     onApplyThemeMode: (ThemeMode) -> Unit,
+    onPreviewPhase: (CyclePhase?, Boolean?) -> Unit = { _, _ -> },
     onToggleMoss: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -170,6 +171,7 @@ fun ThemeInspectorOverlay(
                             .clickable {
                                 previewPhase = p
                                 previewFertile = fertile
+                                onPreviewPhase(p, fertile)
                             }
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center,
@@ -177,36 +179,6 @@ fun ThemeInspectorOverlay(
                         Text(label, fontFamily = ui, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = ps.ink)
                     }
                 }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (previewMoss) surfaces.mossCardBg else surfaces.surfaceCard)
-                    .border(1.dp, surfaces.borderHairline, RoundedCornerShape(12.dp))
-                    .clickable {
-                        previewMoss = !previewMoss
-                        onToggleMoss(previewMoss)
-                    }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Modo Musgo na tela de Fases",
-                    fontFamily = ui,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (previewMoss) surfaces.mossCardInk else surfaces.inkPrimary,
-                )
-                Text(
-                    text = if (previewMoss) "ON" else "OFF",
-                    fontFamily = ui,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (previewMoss) surfaces.mossCardInk else surfaces.inkMuted,
-                )
             }
 
             SwatchRow("bgCanvas / inkPrimary", surfaces.bgCanvas, surfaces.inkPrimary, ui)
