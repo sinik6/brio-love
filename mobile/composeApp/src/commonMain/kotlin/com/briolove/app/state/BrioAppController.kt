@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import com.briolove.app.network.BackendApiClient
+import com.briolove.app.theme.ThemeMode
 import com.briolove.app.ui.imageBitmapDataUri
 import com.briolove.app.ui.decodeImageBitmapDataUri
 import com.briolove.shared.cycle.CalendarDayCell
@@ -65,23 +66,26 @@ enum class AppPrimaryTab(val label: String) {
     MORE("Fases"),
 }
 
-/** Camada modal acima do shell principal (artboard 06 e fluxos do casal). */
+/** Camada modal acima do shell principal (fluxos contextuais e conexão do casal). */
 enum class AppOverlay {
     COUPLE_PERMISSIONS,
     INTIMACY,
     DAILY_LOG,
-    HORMONES_REPORT,
     PARTNER_NUDGES,
     COUPLE_CHAT,
     NOTIFICATION_CENTER,
     NUDGE_INBOX,
     PHOTO_INBOX,
+    CLINICAL_HELP,
 }
 
-enum class MoreDestination(val title: String) {
-    INTIMACY("Relações"),
-    HORMONES_REPORT("Hormônios e relatório"),
-    PRIVACY_ACCOUNT("Avisos, privacidade e conta"),
+enum class DiarySectionFilter {
+    ALL,
+    FLOW,
+    MOODS,
+    BODY,
+    LIBIDO,
+    NOTES,
 }
 
 sealed interface UiFeedbackBanner {
@@ -122,22 +126,53 @@ class BrioAppController(
         private set
 
     var activeTab by mutableStateOf(AppPrimaryTab.TODAY)
-    var activeMoreDestination by mutableStateOf(MoreDestination.INTIMACY)
-    /** Telas secundárias empilhadas sobre o shell (artboards 06 e fluxos do casal). */
+    /** Telas secundárias empilhadas sobre o shell (fluxos contextuais e casal). */
     var activeOverlay by mutableStateOf<AppOverlay?>(null)
+    /** Seção inicial ao abrir o Diário do Ciclo (`AppOverlay.DAILY_LOG`). */
+    var dailyLogInitialSection by mutableStateOf(DiarySectionFilter.ALL)
+    /** Data alvo ao abrir `AppOverlay.INTIMACY`. */
+    var intimacyTargetDate by mutableStateOf<LocalDate?>(null)
+    /** Lightbox de foto ampliada dentro da mesma janela (sem Dialog separado que quebra status bar). */
+    var enlargedPhoto by mutableStateOf<CoupleChatItem.Photo?>(null)
     /** Modo Musgo na tela de Fases (Artboard 03). */
     var mossPhasesEnabled by mutableStateOf(false)
-    /** Meta do perfil — Artboard 06: "cycle" | "conceive" | "pregnancy". */
-    var goalMode by mutableStateOf("cycle")
-    private val darkThemePreference = mutableStateOf(
-        db.brioDatabaseQueries.selectAppPreference("dark_theme_enabled").executeAsOneOrNull() == "true",
+    private val dismissedCheckInDatePref = mutableStateOf(
+        db.brioDatabaseQueries.selectAppPreference("dismissed_menstrual_checkin_date").executeAsOneOrNull(),
     )
+    private val themeModePreference = mutableStateOf(
+        ThemeMode.fromStorage(
+            db.brioDatabaseQueries.selectAppPreference("theme_mode").executeAsOneOrNull(),
+        ) ?: if (
+            db.brioDatabaseQueries.selectAppPreference("dark_theme_enabled").executeAsOneOrNull() == "true"
+        ) {
+            ThemeMode.DARK
+        } else {
+            ThemeMode.LIGHT
+        },
+    )
+    val themeMode: ThemeMode
+        get() = themeModePreference.value
+
+    fun setThemeMode(mode: ThemeMode) {
+        themeModePreference.value = mode
+        db.brioDatabaseQueries.upsertAppPreference("theme_mode", mode.storageValue)
+        db.brioDatabaseQueries.upsertAppPreference("dark_theme_enabled", (mode == ThemeMode.DARK).toString())
+    }
+
+    fun resolveIsDark(systemInDarkTheme: Boolean): Boolean = when (themeModePreference.value) {
+        ThemeMode.SYSTEM -> systemInDarkTheme
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
     var darkThemeEnabled: Boolean
-        get() = darkThemePreference.value
+        get() = themeModePreference.value == ThemeMode.DARK
         set(value) {
-            darkThemePreference.value = value
-            db.brioDatabaseQueries.upsertAppPreference("dark_theme_enabled", value.toString())
+            setThemeMode(if (value) ThemeMode.DARK else ThemeMode.LIGHT)
         }
+
+    /** Ferramenta de diagnóstico visual (debug/desktop) — sem PII. */
+    var themeInspectorOpen by mutableStateOf(false)
     var mossPhaseCardEnabled by mutableStateOf(false)
     var banner by mutableStateOf<UiFeedbackBanner>(UiFeedbackBanner.Idle)
 
@@ -213,10 +248,12 @@ class BrioAppController(
     }
 
     // Avisos & Privacidade (T5 / T8)
-    var discreetNotificationsEnabled by mutableStateOf(true)
+    var discreetNotificationsEnabled by mutableStateOf(
+        db.brioDatabaseQueries.selectAppPreference("discreet_notifications_enabled").executeAsOneOrNull()?.let { it == "true" } ?: true,
+    )
         private set
-    var pinLockEnabled by mutableStateOf(false)
-        private set
+
+    private val seenIncomingIds = mutableStateListOf<String>()
 
     // Calendário — mês exibido
     var calendarYear by mutableStateOf(today.year)
@@ -259,7 +296,7 @@ class BrioAppController(
         if (active) {
             // Marcar
             if (currentAuthor == "parceiro" && role == "titular") {
-                banner = UiFeedbackBanner.Error("Indicado por ele — este ritual pertence ao seu parceiro.")
+                banner = UiFeedbackBanner.Error("Esse mimo foi escolhido pelo seu par e fica guardado com carinho.")
                 return false
             }
             if (currentAuthor == "titular" && role == "parceiro" && _ritualCancelled[ritualId] == true) {
@@ -274,13 +311,13 @@ class BrioAppController(
 
         // Desmarcar
         if (role == "titular" && currentAuthor == "parceiro") {
-            banner = UiFeedbackBanner.Error("Indicado por ele — você não pode remover este ritual.")
+            banner = UiFeedbackBanner.Error("Esse mimo foi escolhido pelo seu par — ele cuida dessa parte hoje.")
             return false
         }
         val partnerRemovingHers = role == "parceiro" && currentAuthor == "titular"
         if (partnerRemovingHers) {
             if (partnerAdjustmentsRemaining <= 0) {
-                banner = UiFeedbackBanner.Error("Você já usou seus 2 ajustes de hoje.")
+                banner = UiFeedbackBanner.Error("Você já usou seus 2 ajustes carinhosos de hoje.")
                 return false
             }
             partnerAdjustmentsRemaining--
@@ -294,13 +331,115 @@ class BrioAppController(
         return true
     }
 
+    fun openDailyLog(
+        date: LocalDate = activeTodayDate,
+        section: DiarySectionFilter = DiarySectionFilter.ALL,
+    ) {
+        dailyLogTargetDate = date
+        dailyLogInitialSection = section
+        activeOverlay = AppOverlay.DAILY_LOG
+    }
+
+    fun openIntimacyLog(date: LocalDate = activeTodayDate) {
+        intimacyTargetDate = date
+        activeOverlay = AppOverlay.INTIMACY
+    }
+
+    fun canPartnerAccess(category: ShareCategory): Boolean =
+        activeRole != "parceiro" || (!isLinkPaused && sharePermissions[category] == true)
+
+    val unreadIncomingCount: Int by derivedStateOf {
+        coupleChat.count { item ->
+            when (item) {
+                is CoupleChatItem.Nudge -> item.incoming && item.id !in seenIncomingIds
+                is CoupleChatItem.Photo -> item.incoming && item.id !in seenIncomingIds
+            }
+        }
+    }
+
+    fun markNotificationsSeen() {
+        coupleChat.forEach { item ->
+            val id = when (item) {
+                is CoupleChatItem.Nudge -> if (item.incoming) item.id else null
+                is CoupleChatItem.Photo -> if (item.incoming) item.id else null
+            }
+            if (id != null && id !in seenIncomingIds) seenIncomingIds.add(id)
+        }
+    }
+
+    fun isDarkTopSystemBar(systemInDarkTheme: Boolean = false): Boolean =
+        resolveIsDark(systemInDarkTheme) ||
+            enlargedPhoto != null ||
+            themeInspectorOpen ||
+            (activeOverlay == null && activeTab == AppPrimaryTab.MORE && mossPhasesEnabled)
+
+    fun isDarkBottomSystemBar(systemInDarkTheme: Boolean = false): Boolean =
+        resolveIsDark(systemInDarkTheme) ||
+            enlargedPhoto != null ||
+            themeInspectorOpen ||
+            (activeOverlay == null && activeTab == AppPrimaryTab.MORE && mossPhasesEnabled)
+
+    val isDarkTopSystemBar: Boolean by derivedStateOf {
+        isDarkTopSystemBar(systemInDarkTheme = false)
+    }
+
+    val isDarkBottomSystemBar: Boolean by derivedStateOf {
+        isDarkBottomSystemBar(systemInDarkTheme = false)
+    }
+
+    val canHandleBackPress: Boolean by derivedStateOf {
+        themeInspectorOpen ||
+            enlargedPhoto != null ||
+            activeOverlay != null ||
+            activeTab != AppPrimaryTab.TODAY
+    }
+
+    fun handleBackPress(): Boolean {
+        if (themeInspectorOpen) {
+            themeInspectorOpen = false
+            return true
+        }
+        if (enlargedPhoto != null) {
+            enlargedPhoto = null
+            return true
+        }
+        when (activeOverlay) {
+            AppOverlay.NUDGE_INBOX, AppOverlay.PHOTO_INBOX -> {
+                activeOverlay = AppOverlay.NOTIFICATION_CENTER
+                return true
+            }
+            AppOverlay.COUPLE_CHAT -> {
+                activeOverlay = AppOverlay.PARTNER_NUDGES
+                return true
+            }
+            null -> Unit
+            else -> {
+                activeOverlay = null
+                dailyLogTargetDate = null
+                dailyLogInitialSection = DiarySectionFilter.ALL
+                intimacyTargetDate = null
+                return true
+            }
+        }
+        if (activeTab != AppPrimaryTab.TODAY) {
+            activeTab = AppPrimaryTab.TODAY
+            return true
+        }
+        return false
+    }
+
     suspend fun sendPartnerNudge(message: String, presetId: String) {
         val clean = message.trim()
         if (clean.isEmpty()) return
-        val token = jwtToken ?: run { banner = UiFeedbackBanner.Error("Entre na sua conta para enviar o cutuco."); return }
         val messageId = UUID.randomUUID().toString()
-        val result = api.sendCoupleNudge(token, messageId, presetId)
-        if (!result.ok) { banner = UiFeedbackBanner.Error("Não foi possível enviar. Verifique o vínculo e tente novamente."); return }
+        val token = jwtToken
+        if (token != null) {
+            val result = api.sendCoupleNudge(token, messageId, presetId)
+            if (!result.ok) {
+                banner = UiFeedbackBanner.Error("Não conseguimos entregar agora. Confira a conexão do casal e tente de novo.")
+                return
+            }
+        }
         val discreet = if (discreetNotificationsEnabled) {
             "Você recebeu um sinal carinhoso"
         } else {
@@ -308,18 +447,26 @@ class BrioAppController(
         }
         sentNudges.add(0, clean to discreet)
         coupleChat.add(0, CoupleChatItem.Nudge(messageId, clean, presetId, today.toString()))
-        banner = UiFeedbackBanner.Success("Cutucada enviada com carinho")
+        banner = UiFeedbackBanner.Success("Cutucada enviada com carinho para o Nosso cantinho.")
         activeOverlay = AppOverlay.COUPLE_CHAT
     }
 
     suspend fun sendPartnerPhoto(photo: ImageBitmap) {
-        val token = jwtToken ?: run { banner = UiFeedbackBanner.Error("Entre na sua conta para enviar fotos."); return }
-        val dataUri = imageBitmapDataUri(photo) ?: run { banner = UiFeedbackBanner.Error("Não foi possível preparar esta foto."); return }
         val messageId = UUID.randomUUID().toString()
-        val result = api.sendCouplePhoto(token, messageId, dataUri)
-        if (!result.ok) { banner = UiFeedbackBanner.Error("Não foi possível enviar a foto. Tente uma imagem menor."); return }
+        val token = jwtToken
+        if (token != null) {
+            val dataUri = imageBitmapDataUri(photo) ?: run {
+                banner = UiFeedbackBanner.Error("Não foi possível preparar esta foto.")
+                return
+            }
+            val result = api.sendCouplePhoto(token, messageId, dataUri)
+            if (!result.ok) {
+                banner = UiFeedbackBanner.Error("Não foi possível enviar a foto agora. Tente uma imagem menor.")
+                return
+            }
+        }
         coupleChat.add(0, CoupleChatItem.Photo(messageId, photo, today.toString()))
-        banner = UiFeedbackBanner.Success("Foto enviada")
+        banner = UiFeedbackBanner.Success("Foto guardada com carinho no Nosso cantinho.")
     }
 
     suspend fun pollCoupleInbox() {
@@ -560,6 +707,97 @@ class BrioAppController(
         return true
     }
 
+    val shouldShowMenstrualCheckIn: Boolean by derivedStateOf {
+        val nextCycleInDays = (prediction.medianCycleLengthDays - ringState.cycleDay + 1).coerceAtLeast(1)
+        activeRole != "parceiro" &&
+            dismissedCheckInDatePref.value != today.toString() &&
+            (ringState.phase == CyclePhase.MENSTRUAL || nextCycleInDays <= 2)
+    }
+
+    fun dismissMenstrualCheckInForToday() {
+        val iso = today.toString()
+        dismissedCheckInDatePref.value = iso
+        db.brioDatabaseQueries.upsertAppPreference("dismissed_menstrual_checkin_date", iso)
+    }
+
+    fun confirmMenstrualCheckIn(confirmedPeriod: Boolean, feelingKey: String) {
+        if (confirmedPeriod) {
+            recordCyclePeriod(startDate = today, endDate = null, flowLevel = FlowLevel.MEDIO)
+            val existing = getDailyLogForDate(today)
+            val moods = if (feelingKey == "cansaco") existing?.moods.orEmpty() else (existing?.moods.orEmpty() + feelingKey).distinct()
+            val sensations = if (feelingKey == "cansaco") (existing?.sensations.orEmpty() + "cansaco").distinct() else existing?.sensations.orEmpty()
+            saveDailyLogAndNote(
+                moods = moods,
+                moodIntensity = existing?.moodIntensity ?: 3,
+                pains = existing?.pains.orEmpty(),
+                sensations = sensations,
+                desire = existing?.desire,
+                wishes = existing?.wishes.orEmpty(),
+                noteText = "",
+                shareNoteWithPartner = false,
+                basalTempCelsius = existing?.basalTempCelsius,
+                lhTest = existing?.lhTest,
+                date = today,
+            )
+        }
+        dismissMenstrualCheckInForToday()
+    }
+
+    fun shiftCalendarMonth(deltaMonths: Int) {
+        val currentTotal = calendarYear * 12 + (calendarMonth - 1)
+        val nextTotal = (currentTotal + deltaMonths).coerceIn(1920 * 12, 2100 * 12 + 11)
+        calendarYear = nextTotal / 12
+        calendarMonth = (nextTotal % 12) + 1
+        selectedCalendarDay = null
+    }
+
+    fun jumpCalendarToToday() {
+        calendarYear = today.year
+        calendarMonth = today.monthNumber
+        selectedCalendarDay = null
+    }
+
+    fun toggleMenstrualDay(date: LocalDate, defaultFlow: FlowLevel = FlowLevel.MEDIO) {
+        val defaultDuration = CyclePredictor.DEFAULT_MENSTRUATION_DURATION_DAYS - 1
+        val coveringIdx = cycles.indexOfFirst { c ->
+            val end = c.endDate ?: kotlinx.datetime.LocalDate.fromEpochDays(c.startDate.toEpochDays() + defaultDuration)
+            date >= c.startDate && date <= end
+        }
+        if (coveringIdx >= 0) {
+            val c = cycles[coveringIdx]
+            val end = c.endDate ?: kotlinx.datetime.LocalDate.fromEpochDays(c.startDate.toEpochDays() + defaultDuration)
+            when {
+                c.startDate == end -> {
+                    if (cycles.size > 1) {
+                        cycles.removeAt(coveringIdx)
+                    } else {
+                        // Mantém registro histórico anterior para o preditor nunca ficar vazio
+                        cycles[coveringIdx] = CycleRecord(
+                            startDate = kotlinx.datetime.LocalDate.fromEpochDays(date.toEpochDays() - 28),
+                            endDate = kotlinx.datetime.LocalDate.fromEpochDays(date.toEpochDays() - 24),
+                        )
+                    }
+                }
+                date == c.startDate -> {
+                    cycles[coveringIdx] = CycleRecord(
+                        startDate = kotlinx.datetime.LocalDate.fromEpochDays(date.toEpochDays() + 1),
+                        endDate = end,
+                    )
+                }
+                else -> {
+                    cycles[coveringIdx] = CycleRecord(
+                        startDate = c.startDate,
+                        endDate = kotlinx.datetime.LocalDate.fromEpochDays(date.toEpochDays() - 1),
+                    )
+                }
+            }
+            cycles.sortBy { it.startDate }
+            banner = UiFeedbackBanner.Success("Dia desmarcado e previsões atualizadas com cuidado.")
+        } else {
+            recordCyclePeriod(startDate = date, endDate = date, flowLevel = defaultFlow)
+        }
+    }
+
     fun switchRolePreview(newRole: String) {
         activeRole = newRole
     }
@@ -625,19 +863,28 @@ class BrioAppController(
         dailyLogRevision++
 
         if (noteText.isNotBlank()) {
+            val existingNoteIdx = privateNotes.indexOfFirst { it.date == date }
+            val noteId = if (existingNoteIdx >= 0) privateNotes[existingNoteIdx].id else UUID.randomUUID().toString()
             val savedNote = repo.savePrivateNote(
                 ownerId = uid,
-                noteId = UUID.randomUUID().toString(),
+                noteId = noteId,
                 date = date,
                 text = noteText,
                 shared = shareNoteWithPartner,
                 mutationId = UUID.randomUUID().toString(),
                 nowIso = "${date}T14:01:00Z",
             )
-            privateNotes.add(0, savedNote)
+            if (existingNoteIdx >= 0) {
+                privateNotes[existingNoteIdx] = savedNote
+            } else {
+                privateNotes.add(0, savedNote)
+            }
         }
-        banner = UiFeedbackBanner.Success("Diário de ${date.dayOfMonth}/${date.monthNumber} salvo localmente e enfileirado para sincronização.")
+        banner = UiFeedbackBanner.Success("Tudo anotado com carinho no seu diário.")
     }
+
+    fun getPrivateNoteForDate(date: LocalDate): PrivateNoteEntry? =
+        privateNotes.firstOrNull { it.date == date }
 
     fun getDailyLogForDate(date: LocalDate): DailyLogEntry? {
         val _rev = dailyLogRevision
@@ -812,6 +1059,26 @@ class BrioAppController(
             }
     }
 
+    fun setQuickIntimacyForDate(date: LocalDate, orgasmBucket: Int?) {
+        val actorId = userId.ifEmpty { "local-self" }
+        val existingOnDate = intimacyEvents.filter { it.date == date && it.ownerId == actorId }
+        existingOnDate.forEach { ev ->
+            intimacyParticipants.remove("${ev.id}:$actorId")
+            intimacyEvents.remove(ev)
+        }
+        if (orgasmBucket == null || orgasmBucket <= 0) {
+            banner = UiFeedbackBanner.Success("Registro desse dia removido com cuidado.")
+            return
+        }
+        logIntimacyEvent(
+            date = date,
+            condom = TriChoice.NAO_INFORMAR,
+            methods = emptyList(),
+            selfOrgasm = TriChoice.SIM,
+            selfCount = orgasmBucket,
+        )
+    }
+
     fun logIntimacyEvent(
         date: LocalDate,
         condom: TriChoice,
@@ -822,9 +1089,17 @@ class BrioAppController(
     ): Boolean {
         val actorId = userId.ifEmpty { "local-self" }
         if (!IntimacyPolicy.canEditParticipant(actorId, targetParticipantUserId)) {
-            banner = UiFeedbackBanner.Error("Bloqueio CA06: cada pessoa pode editar apenas o próprio campo de orgasmo.")
+            banner = UiFeedbackBanner.Error("Esse detalhe é individual — cada um registra o seu próprio momento.")
             return false
         }
+
+        // Substitui registro anterior do mesmo autor na mesma data para evitar duplicação acidental
+        intimacyEvents
+            .filter { it.date == date && it.ownerId == actorId }
+            .forEach { prev ->
+                intimacyParticipants.remove("${prev.id}:$actorId")
+                intimacyEvents.remove(prev)
+            }
 
         val eventId = UUID.randomUUID().toString()
         val ev = IntimacyEventRecord(
@@ -846,7 +1121,7 @@ class BrioAppController(
             condom = condom,
             prediction = prediction,
         )
-        banner = UiFeedbackBanner.Success("Registro salvo com privacidade.")
+        banner = UiFeedbackBanner.Success("Momento registrado com privacidade.")
         return true
     }
 
@@ -899,7 +1174,7 @@ class BrioAppController(
         lastCoupleInboxCursor = null
         inAppNotification = null
         isLinkPaused = false
-        banner = UiFeedbackBanner.Success("Vínculo ativo. Todas as 6 permissões iniciam desligadas (CA02).")
+        banner = UiFeedbackBanner.Success("Vocês estão conectados! Tudo começa privado até você escolher o que dividir.")
     }
 
     suspend fun setCategoryPermission(category: ShareCategory, allowed: Boolean) {
@@ -944,10 +1219,11 @@ class BrioAppController(
 
     fun setDiscreetMode(enabled: Boolean) {
         discreetNotificationsEnabled = enabled
-    }
-
-    fun setPinLock(enabled: Boolean) {
-        pinLockEnabled = enabled
+        db.brioDatabaseQueries.upsertAppPreference("discreet_notifications_enabled", enabled.toString())
+        banner = UiFeedbackBanner.Success(
+            if (enabled) "Avisos discretos ativados para proteger a privacidade de vocês."
+            else "Avisos completos ativados.",
+        )
     }
 
     suspend fun exportClinicalReport(format: String) {
@@ -955,14 +1231,18 @@ class BrioAppController(
         if (token != null) {
             val res = api.exportData(token, format)
             if (res.ok) {
-                lastExportSummary = "Exportação $format concluída via API (${res.body.length} bytes)."
-                banner = UiFeedbackBanner.Success("Relatório $format gerado com sucesso.")
+                lastExportSummary = "Resumo para consulta (${format.uppercase()}) gerado com sucesso."
+                banner = UiFeedbackBanner.Success("Seu resumo do ciclo já está prontinho.")
                 return
             }
         }
+        val clinicalSymptoms = currentDailyLog?.sensations
+            .orEmpty()
+            .map { com.briolove.shared.cycle.ClinicalCycleTaxonomy.clinicalSymptomLabel(it) }
+        val symptomSuffix = if (clinicalSymptoms.isNotEmpty()) " · Sintomas clínicos: ${clinicalSymptoms.joinToString(", ")}" else ""
         lastExportSummary =
-            "Resumo clínico local ($format): ${cycles.size} ciclos, mediana ${prediction.medianCycleLengthDays}d, ${labResults.size} exames registrados."
-        banner = UiFeedbackBanner.Success("Pacote clínico $format preparado localmente.")
+            "Resumo para consulta (${format.uppercase()}): ${cycles.size} ciclos, mediana de ${prediction.medianCycleLengthDays} dias, ${labResults.size} exame(s)$symptomSuffix."
+        banner = UiFeedbackBanner.Success("Seu resumo do ciclo já está prontinho.")
     }
 
     /** CA10 / LGPD: Exclusão definitiva e irreversível de conta, dados locais e vínculo. */
@@ -983,6 +1263,8 @@ class BrioAppController(
         inAppNotification = null
         sharePermissions.clear()
         sharePermissions.putAll(ShareCategory.defaultPermissions())
+        seenIncomingIds.clear()
+        enlargedPhoto = null
         activeLinkId = null
         inviteCode = null
         jwtToken = null
@@ -990,6 +1272,6 @@ class BrioAppController(
         userName = ""
         userEmail = ""
         isAuthenticated = false
-        banner = UiFeedbackBanner.Success("Conta, vínculo e registros locais foram excluídos definitivamente.")
+        banner = UiFeedbackBanner.Success("Conta, conexão do casal e registros locais foram apagados definitivamente.")
     }
 }

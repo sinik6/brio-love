@@ -23,10 +23,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -34,7 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,18 +47,25 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.briolove.app.state.AppPrimaryTab
 import com.briolove.app.state.BrioAppController
 import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
-import com.briolove.app.ui.AuraBackArrow
-import com.briolove.app.ui.AuraRoundIconButton
+import com.briolove.app.ui.AuraDivider
+import com.briolove.app.ui.AuraEditorialCard
+import com.briolove.app.ui.BrioVectorGlyph
 import com.briolove.app.ui.iosSpringPress
+import com.briolove.shared.cycle.BrioGlyphKey
 import com.briolove.shared.cycle.ClinicalCycleTaxonomy
+import com.briolove.shared.domain.ShareCategory
 import com.briolove.shared.prediction.CyclePhase
 
 /**
@@ -83,17 +91,25 @@ private val PHASE_NODES = listOf(
 @Composable
 fun PhasesScreen(controller: BrioAppController) {
     val moss = controller.mossPhasesEnabled
+    val surfaces = LocalBrioSurfaces.current
+    val dark = surfaces.isDark
+    val isDarkSurface = moss || dark
     val ring = controller.ringState
     val activeIdx = PHASE_NODES.indexOfFirst { it.phase == ring.phase }.coerceAtLeast(0)
+    var inspectedIdx by remember(activeIdx) { mutableStateOf(activeIdx) }
 
-    val ink = if (moss) Color(0xFFF4F0E6) else BrioPalette.InkDark
-    val background: Brush = if (moss) {
-        Brush.verticalGradient(listOf(BrioPalette.BgMoss, BrioPalette.BgMossDeep))
-    } else {
-        Brush.verticalGradient(
-            0f to BrioPalette.BgIvory,
-            0.55f to Color(0xFFF7E8D4),
-            1f to BrioPalette.BgIvory,
+    val ink = when {
+        moss -> surfaces.mossCardInk
+        dark -> surfaces.inkPrimary
+        else -> surfaces.inkPrimary
+    }
+    val background: Brush = when {
+        moss -> Brush.verticalGradient(listOf(surfaces.mossCardBg, surfaces.mossCardBg.copy(alpha = 0.92f)))
+        dark -> Brush.verticalGradient(listOf(surfaces.bgCanvas, surfaces.surfaceCard))
+        else -> Brush.verticalGradient(
+            0f to surfaces.bgCanvas,
+            0.55f to surfaces.bgApricotTint,
+            1f to surfaces.bgCanvas,
         )
     }
 
@@ -102,37 +118,92 @@ fun PhasesScreen(controller: BrioAppController) {
             .fillMaxSize()
             .drawBehind { drawRect(brush = background) },
     ) {
-        // Top bar — kicker central, botão Musgo/Creme à direita
+        // Top bar raiz (sem botão Voltar — INV-03 / AC-01): kicker à esquerda e pill Creme/Musgo à direita
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 6.dp)
-                .height(34.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 6.dp)
+                .heightIn(min = 40.dp),
         ) {
-            AuraRoundIconButton(desc = "Voltar", onClick = { controller.activeTab = AppPrimaryTab.TODAY }) {
-                AuraBackArrow(size = 19.dp, tint = ink)
-            }
             Text(
                 text = if (moss) "MINHA FASE" else "SUAS FASES DO CICLO",
                 fontFamily = LocalBrioUi.current,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.47.sp,
-                color = ink.copy(alpha = 0.85f),
+                color = ink.copy(alpha = 0.88f),
             )
-            Text(
-                text = if (moss) "Creme" else "Musgo",
-                fontFamily = LocalBrioUi.current,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = ink,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
+                    .heightIn(min = 36.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(
+                        if (isDarkSurface) surfaces.inkPrimary.copy(alpha = 0.12f) else surfaces.surfaceCard.copy(alpha = 0.88f),
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (isDarkSurface) surfaces.inkPrimary.copy(alpha = 0.20f) else surfaces.borderHairline,
+                        shape = RoundedCornerShape(999.dp),
+                    )
                     .iosSpringPress()
-                    .clickable { controller.mossPhasesEnabled = !moss }
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-            )
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = if (moss) "Alternar para modo Creme" else "Alternar para modo Musgo",
+                    ) { controller.mossPhasesEnabled = !moss }
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+            ) {
+                Text(
+                    text = if (moss) "Creme" else "Musgo",
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ink,
+                )
+            }
+        }
+
+        // Guarda Zero-Trust do parceiro (AC-10)
+        if (!controller.canPartnerAccess(ShareCategory.FASES)) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+            ) {
+                AuraEditorialCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    ) {
+                        BrioVectorGlyph(
+                            key = BrioGlyphKey.SHIELD_SPACE,
+                            tint = BrioPalette.AccentAmber,
+                            size = 20.dp,
+                        )
+                        Text(
+                            text = "No tempinho dela",
+                            fontFamily = LocalBrioSerif.current,
+                            fontSize = 20.sp,
+                            lineHeight = 23.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = BrioPalette.InkDark,
+                        )
+                    }
+                    Text(
+                        text = "Por enquanto, esses detalhes estão guardados só para ela — ou o compartilhamento está em uma pausa rápida.",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 12.sp,
+                        lineHeight = 17.5.sp,
+                        color = BrioPalette.InkMuted,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+            return
         }
 
         Column(
@@ -143,40 +214,83 @@ fun PhasesScreen(controller: BrioAppController) {
         ) {
             PhaseSCurve(
                 activeIdx = activeIdx,
+                inspectedIdx = inspectedIdx,
+                currentCycleDay = ring.cycleDay,
                 moss = moss,
-                onSelectPhase = { node ->
-                    node.phase?.let { }
-                },
+                dark = dark,
+                onSelectPhase = { idx -> inspectedIdx = idx },
             )
 
-            val profile = ClinicalCycleTaxonomy.profileFor(ring.phase)
+            val inspectedNode = PHASE_NODES[inspectedIdx]
+            val profile = ClinicalCycleTaxonomy.profileFor(inspectedNode.phase)
+            val cardBg = when {
+                moss -> surfaces.mossCardInk.copy(alpha = 0.08f)
+                dark -> surfaces.surfaceCard
+                else -> surfaces.surfaceCard.copy(alpha = 0.88f)
+            }
+            val cardBorder = when {
+                moss -> surfaces.mossCardInk.copy(alpha = 0.16f)
+                dark -> surfaces.borderHairline
+                else -> surfaces.surfaceCard
+            }
+
             Column(
                 modifier = Modifier
                     .padding(start = 16.dp, end = 16.dp)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
-                    .background(if (moss) Color(0x14FFFFFF) else Color(0xB8FFFFFF))
+                    .background(cardBg)
                     .border(
                         width = 1.dp,
-                        color = if (moss) Color(0x1FFFFFFF) else Color.White,
+                        color = cardBorder,
                         shape = RoundedCornerShape(18.dp),
                     )
                     .padding(horizontal = 15.dp, vertical = 13.dp),
             ) {
-                Text(
-                    text = "Foco na ${PHASE_NODES[activeIdx].name}",
-                    fontFamily = LocalBrioUi.current,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = BrioPalette.AccentAmber,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "${if (inspectedIdx == activeIdx) "Fase atual" else "Explorando"} · ${inspectedNode.name}",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrioPalette.AccentAmber,
+                    )
+                    if (inspectedIdx != activeIdx) {
+                        Text(
+                            text = "Voltar para hoje",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ink.copy(alpha = 0.78f),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(role = Role.Button) { inspectedIdx = activeIdx }
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
                 Text(
                     text = profile.hormoneHeadlinePtBr,
                     fontFamily = LocalBrioUi.current,
                     fontSize = 11.5.sp,
                     lineHeight = 16.5.sp,
-                    color = ink.copy(alpha = 0.88f),
-                    modifier = Modifier.padding(top = 4.dp),
+                    color = ink.copy(alpha = 0.90f),
+                    modifier = Modifier.padding(top = 5.dp),
+                )
+                AuraDivider(
+                    color = if (isDarkSurface) surfaces.inkPrimary.copy(alpha = 0.12f) else surfaces.divider,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+                Text(
+                    text = profile.libidoDynamicsPtBr,
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    color = ink.copy(alpha = 0.80f),
                 )
             }
             Box(modifier = Modifier.height(14.dp))
@@ -187,13 +301,26 @@ fun PhasesScreen(controller: BrioAppController) {
 @Composable
 private fun PhaseSCurve(
     activeIdx: Int,
+    inspectedIdx: Int,
+    currentCycleDay: Int,
     moss: Boolean,
-    onSelectPhase: (PhaseNode) -> Unit,
+    dark: Boolean,
+    onSelectPhase: (Int) -> Unit,
 ) {
     val ui = LocalBrioUi.current
     val serif = LocalBrioSerif.current
-    val ink = if (moss) Color(0xFFF4F0E6) else BrioPalette.InkDark
-    val curveStroke = if (moss) Color(0xD9FFFFFF) else Color(0xEBFFFFFF)
+    val surfaces = LocalBrioSurfaces.current
+    val phaseColors = LocalBrioPhaseColors.current
+    val ink = when {
+        moss -> surfaces.mossCardInk
+        dark -> surfaces.inkPrimary
+        else -> surfaces.inkPrimary
+    }
+    val curveStroke = when {
+        moss -> surfaces.mossCardInk.copy(alpha = 0.85f)
+        dark -> surfaces.inkPrimary.copy(alpha = 0.34f)
+        else -> surfaces.surfaceCard.copy(alpha = 0.92f)
+    }
     val containerHeight = 495.dp
     val reveal = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
@@ -264,17 +391,29 @@ private fun PhaseSCurve(
                             val haloRadius = (22f + pulse * 8f).dp.toPx()
                             drawCircle(
                                 brush = Brush.radialGradient(
-                                    colors = listOf(Color(0x8CD88B30).copy(alpha = 0.55f * nodeAlpha), Color.Transparent),
+                                    colors = listOf(phaseColors.glow.copy(alpha = 0.55f * nodeAlpha), Color.Transparent),
                                     center = p,
                                     radius = haloRadius,
                                 ),
                                 radius = haloRadius,
                                 center = p,
                             )
-                            drawCircle(Color.White, radius = (11f * nodeAlpha).dp.toPx(), center = p)
+                            drawCircle(if (dark || moss) surfaces.inkPrimary else surfaces.surfaceCard, radius = (11f * nodeAlpha).dp.toPx(), center = p)
                         }
-                        i < activeIdx -> drawCircle(BrioPalette.AccentAmber, radius = (5.5f * nodeAlpha).dp.toPx(), center = p)
-                        else -> drawCircle(Color.White, radius = (4.2f * nodeAlpha).dp.toPx(), center = p, alpha = (if (i == 4) 0.55f else 0.95f) * nodeAlpha)
+                        i == inspectedIdx -> {
+                            drawCircle(
+                                color = phaseColors.primary.copy(alpha = 0.28f * nodeAlpha),
+                                radius = (12f * nodeAlpha).dp.toPx(),
+                                center = p,
+                            )
+                            drawCircle(
+                                color = phaseColors.primary,
+                                radius = (6.8f * nodeAlpha).dp.toPx(),
+                                center = p,
+                            )
+                        }
+                        i < activeIdx -> drawCircle(phaseColors.primary, radius = (5.5f * nodeAlpha).dp.toPx(), center = p)
+                        else -> drawCircle(if (dark || moss) surfaces.inkPrimary else surfaces.surfaceCard, radius = (4.2f * nodeAlpha).dp.toPx(), center = p, alpha = (if (i == 4) 0.55f else 0.95f) * nodeAlpha)
                     }
                 }
             }
@@ -282,28 +421,59 @@ private fun PhaseSCurve(
 
         PHASE_NODES.forEachIndexed { i, node ->
             val isActive = i == activeIdx
+            val isInspected = i == inspectedIdx
+            val verticalAdjust = when {
+                isActive -> 22.dp
+                isInspected -> 15.dp
+                else -> 9.dp
+            }
             Column(
                 modifier = Modifier
-                    .offset(x = 16.dp, y = node.y.dp - (if (isActive) 22.dp else 9.dp))
+                    .offset(x = 16.dp, y = node.y.dp - verticalAdjust)
                     .iosSpringPress()
+                    .semantics { selected = isInspected }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClick = { onSelectPhase(node) },
+                        role = Role.Button,
+                        onClickLabel = "Explorar ${node.name}",
+                        onClick = { onSelectPhase(i) },
                     )
-                    .padding(vertical = 2.dp),
+                    .padding(vertical = 4.dp, horizontal = 2.dp),
             ) {
                 Text(
                     text = node.name,
-                    fontFamily = if (isActive) serif else ui,
-                    fontSize = if (isActive) 32.sp else 14.sp,
-                    lineHeight = if (isActive) 33.sp else 18.sp,
-                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (isActive) BrioPalette.AccentAmber else ink.copy(alpha = if (i == 4) 0.62f else 0.78f),
+                    fontFamily = if (isActive || isInspected) serif else ui,
+                    fontSize = when {
+                        isActive -> 32.sp
+                        isInspected -> 20.sp
+                        else -> 14.sp
+                    },
+                    lineHeight = when {
+                        isActive -> 33.sp
+                        isInspected -> 22.sp
+                        else -> 18.sp
+                    },
+                    fontWeight = if (isActive || isInspected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = when {
+                        isActive -> BrioPalette.AccentAmber
+                        isInspected -> ink
+                        else -> ink.copy(alpha = if (i == 4) 0.62f else 0.78f)
+                    },
                 )
                 if (isActive) {
                     Text(
-                        text = "Hoje · Dia ${node.day}",
+                        text = "Hoje · Dia $currentCycleDay",
+                        fontFamily = ui,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.21.sp,
+                        color = BrioPalette.AccentAmber,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                } else if (isInspected) {
+                    Text(
+                        text = "Explorando fase",
                         fontFamily = ui,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,

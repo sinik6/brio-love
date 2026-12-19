@@ -124,4 +124,24 @@ class BrioAppControllerTest {
         assertFalse(controller.isAuthenticated)
         assertEquals("", controller.userId)
     }
+
+    @Test
+    fun themeModePersistsAndMigratesFromLegacyPreference() {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        BrioDatabase.Schema.create(driver)
+        val db = BrioDatabase(driver)
+
+        // Legado: apenas dark_theme_enabled = "true"
+        db.brioDatabaseQueries.upsertAppPreference("dark_theme_enabled", "true")
+        val migrated = BrioAppController(db = db, api = BackendApiClient(baseUrl = "http://localhost:0"))
+        assertEquals(com.briolove.app.theme.ThemeMode.DARK, migrated.themeMode)
+        assertTrue(migrated.resolveIsDark(systemInDarkTheme = false))
+
+        // Novo estado SYSTEM acompanha o SO
+        migrated.setThemeMode(com.briolove.app.theme.ThemeMode.SYSTEM)
+        val reloaded = BrioAppController(db = db, api = BackendApiClient(baseUrl = "http://localhost:0"))
+        assertEquals(com.briolove.app.theme.ThemeMode.SYSTEM, reloaded.themeMode)
+        assertTrue(reloaded.resolveIsDark(systemInDarkTheme = true))
+        assertFalse(reloaded.resolveIsDark(systemInDarkTheme = false))
+    }
 }

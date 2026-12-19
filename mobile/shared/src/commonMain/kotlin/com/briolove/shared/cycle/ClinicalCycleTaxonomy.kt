@@ -41,6 +41,7 @@ enum class SymptomGroup(val titlePtBr: String) {
     PELE_DIGESTAO("Pele, apetite e digestão"),
     SONO_MENTE("Sono e clareza mental"),
     MUCO_SINAIS("Muco cervical e sinais férteis"),
+    CLIMA_DESEJO("Clima e desejo a dois"),
 }
 
 @Serializable
@@ -67,6 +68,7 @@ data class SymptomOptionSpec(
     val group: SymptomGroup,
     val glyph: BrioGlyphKey,
     val commonPhases: Set<CyclePhase>,
+    val clinicalReportLabelPtBr: String = labelPtBr,
 )
 
 @Serializable
@@ -83,6 +85,7 @@ data class WishOptionSpec(
     val group: WishGroup,
     val glyph: BrioGlyphKey,
     val partnerHintPtBr: String,
+    val clinicalReportLabelPtBr: String = labelPtBr,
 )
 
 @Serializable
@@ -204,29 +207,152 @@ object ClinicalCycleTaxonomy {
     )
 
     val symptomOptions: List<SymptomOptionSpec> = listOf(
+        // Clima e desejo a dois (mantém key "safada" para compatibilidade com histórico/importador)
+        SymptomOptionSpec(
+            key = "safada",
+            labelPtBr = "Fogosinha / No clima",
+            group = SymptomGroup.CLIMA_DESEJO,
+            glyph = BrioGlyphKey.FLAME,
+            commonPhases = setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY),
+            clinicalReportLabelPtBr = "Libido elevada",
+        ),
+
         // Corpo e energia
-        SymptomOptionSpec("safada", "Safada", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.FLAME, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY)),
-        SymptomOptionSpec("energia_alta", "Energia em alta", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.SPARKLE, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY)),
-        SymptomOptionSpec("cansaco", "Preguicinha", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.MOON, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
-        SymptomOptionSpec("inchaco", "Bolotinha", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.WAVE, setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL)),
-        SymptomOptionSpec("dor_ovulatoria", "Fisgada ovulatória", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.SPARKLE, setOf(CyclePhase.OVULATORY)),
-        SymptomOptionSpec("tensao_muscular", "Tensão muscular", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.BOLT, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
-        SymptomOptionSpec("tontura", "Tontura leve", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.CLOUD, setOf(CyclePhase.MENSTRUAL)),
-        SymptomOptionSpec("ondas_calor", "Ondas de calor", SymptomGroup.CORPO_ENERGIA, BrioGlyphKey.FLAME, setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL)),
+        SymptomOptionSpec(
+            key = "energia_alta",
+            labelPtBr = "Energia em alta",
+            group = SymptomGroup.CORPO_ENERGIA,
+            glyph = BrioGlyphKey.SPARKLE,
+            commonPhases = setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY),
+            clinicalReportLabelPtBr = "Disposição física elevada",
+        ),
+        SymptomOptionSpec(
+            key = "cansaco",
+            labelPtBr = "Preguicinha e cansaço",
+            group = SymptomGroup.CORPO_ENERGIA,
+            glyph = BrioGlyphKey.MOON,
+            commonPhases = setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL),
+            clinicalReportLabelPtBr = "Fadiga / Cansaço",
+        ),
+        SymptomOptionSpec(
+            key = "inchaco",
+            labelPtBr = "Corpo inchadinho",
+            group = SymptomGroup.CORPO_ENERGIA,
+            glyph = BrioGlyphKey.WAVE,
+            commonPhases = setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL),
+            clinicalReportLabelPtBr = "Inchaço / Retenção hídrica",
+        ),
+        SymptomOptionSpec(
+            key = "dor_ovulatoria",
+            labelPtBr = "Fisgada ovulatória",
+            group = SymptomGroup.CORPO_ENERGIA,
+            glyph = BrioGlyphKey.SPARKLE,
+            commonPhases = setOf(CyclePhase.OVULATORY),
+            clinicalReportLabelPtBr = "Dor ovulatória (Mittelschmerz)",
+        ),
+        SymptomOptionSpec(
+            key = "tensao_muscular",
+            labelPtBr = "Tensão muscular",
+            group = SymptomGroup.CORPO_ENERGIA,
+            glyph = BrioGlyphKey.BOLT,
+            commonPhases = setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL),
+        ),
+        SymptomOptionSpec(
+            key = "tontura",
+            labelPtBr = "Tontura leve",
+            group = SymptomGroup.CORPO_ENERGIA,
+            glyph = BrioGlyphKey.CLOUD,
+            commonPhases = setOf(CyclePhase.MENSTRUAL),
+        ),
+        SymptomOptionSpec(
+            key = "ondas_calor",
+            labelPtBr = "Ondas de calor",
+            group = SymptomGroup.CORPO_ENERGIA,
+            glyph = BrioGlyphKey.FLAME,
+            commonPhases = setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL),
+        ),
 
         // Pele e digestão
-        SymptomOptionSpec("pele_radiante", "Pele viçosa (glow)", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.SUN, setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY)),
-        SymptomOptionSpec("acne", "Pele brilhosa", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.DROPLET, setOf(CyclePhase.LUTEAL)),
-        SymptomOptionSpec("nausea", "Estômago sensível", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.WAVE, setOf(CyclePhase.MENSTRUAL, CyclePhase.OVULATORY)),
-        SymptomOptionSpec("constipacao", "Barriguinha lenta", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.LEAF, setOf(CyclePhase.LUTEAL)),
-        SymptomOptionSpec("intestino_solto", "Barriguinha solta", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.WAVE, setOf(CyclePhase.MENSTRUAL)),
-        SymptomOptionSpec("apetite_elevado", "Fominha boa", SymptomGroup.PELE_DIGESTAO, BrioGlyphKey.COCOA, setOf(CyclePhase.LUTEAL)),
+        SymptomOptionSpec(
+            key = "pele_radiante",
+            labelPtBr = "Pele viçosa (glow)",
+            group = SymptomGroup.PELE_DIGESTAO,
+            glyph = BrioGlyphKey.SUN,
+            commonPhases = setOf(CyclePhase.FOLLICULAR, CyclePhase.OVULATORY),
+            clinicalReportLabelPtBr = "Pele hidratada / viçosa",
+        ),
+        SymptomOptionSpec(
+            key = "acne",
+            labelPtBr = "Pele sensível (acne)",
+            group = SymptomGroup.PELE_DIGESTAO,
+            glyph = BrioGlyphKey.DROPLET,
+            commonPhases = setOf(CyclePhase.LUTEAL),
+            clinicalReportLabelPtBr = "Acne / Oleosidade",
+        ),
+        SymptomOptionSpec(
+            key = "nausea",
+            labelPtBr = "Enjoadinha / Estômago sensível",
+            group = SymptomGroup.PELE_DIGESTAO,
+            glyph = BrioGlyphKey.WAVE,
+            commonPhases = setOf(CyclePhase.MENSTRUAL, CyclePhase.OVULATORY),
+            clinicalReportLabelPtBr = "Náusea / Enjoo",
+        ),
+        SymptomOptionSpec(
+            key = "constipacao",
+            labelPtBr = "Intestino preguiçoso",
+            group = SymptomGroup.PELE_DIGESTAO,
+            glyph = BrioGlyphKey.LEAF,
+            commonPhases = setOf(CyclePhase.LUTEAL),
+            clinicalReportLabelPtBr = "Constipação intestinal",
+        ),
+        SymptomOptionSpec(
+            key = "intestino_solto",
+            labelPtBr = "Barriga sensível (solta)",
+            group = SymptomGroup.PELE_DIGESTAO,
+            glyph = BrioGlyphKey.WAVE,
+            commonPhases = setOf(CyclePhase.MENSTRUAL),
+            clinicalReportLabelPtBr = "Trânsito intestinal acelerado",
+        ),
+        SymptomOptionSpec(
+            key = "apetite_elevado",
+            labelPtBr = "Fominha a mais",
+            group = SymptomGroup.PELE_DIGESTAO,
+            glyph = BrioGlyphKey.COCOA,
+            commonPhases = setOf(CyclePhase.LUTEAL),
+            clinicalReportLabelPtBr = "Apetite aumentado",
+        ),
 
         // Sono e mente
-        SymptomOptionSpec("sono_reparador", "Sono gostoso", SymptomGroup.SONO_MENTE, BrioGlyphKey.MOON, setOf(CyclePhase.FOLLICULAR)),
-        SymptomOptionSpec("insonia", "Sono picado", SymptomGroup.SONO_MENTE, BrioGlyphKey.CLOUD, setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL)),
-        SymptomOptionSpec("sonolencia", "Sonolência diurna", SymptomGroup.SONO_MENTE, BrioGlyphKey.MOON, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
-        SymptomOptionSpec("nevoa_mental", "Névoa mental", SymptomGroup.SONO_MENTE, BrioGlyphKey.CLOUD, setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL)),
+        SymptomOptionSpec(
+            key = "sono_reparador",
+            labelPtBr = "Sono gostoso",
+            group = SymptomGroup.SONO_MENTE,
+            glyph = BrioGlyphKey.MOON,
+            commonPhases = setOf(CyclePhase.FOLLICULAR),
+            clinicalReportLabelPtBr = "Sono reparador",
+        ),
+        SymptomOptionSpec(
+            key = "insonia",
+            labelPtBr = "Sono picado ou leve",
+            group = SymptomGroup.SONO_MENTE,
+            glyph = BrioGlyphKey.CLOUD,
+            commonPhases = setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL),
+            clinicalReportLabelPtBr = "Insônia / Sono fragmentado",
+        ),
+        SymptomOptionSpec(
+            key = "sonolencia",
+            labelPtBr = "Sonolência diurna",
+            group = SymptomGroup.SONO_MENTE,
+            glyph = BrioGlyphKey.MOON,
+            commonPhases = setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL),
+        ),
+        SymptomOptionSpec(
+            key = "nevoa_mental",
+            labelPtBr = "Névoa mental",
+            group = SymptomGroup.SONO_MENTE,
+            glyph = BrioGlyphKey.CLOUD,
+            commonPhases = setOf(CyclePhase.LUTEAL, CyclePhase.MENSTRUAL),
+        ),
 
         // Muco cervical e sinais
         SymptomOptionSpec("muco_seco", "Muco seco", SymptomGroup.MUCO_SINAIS, BrioGlyphKey.FEATHER, setOf(CyclePhase.MENSTRUAL, CyclePhase.LUTEAL)),
@@ -340,10 +466,11 @@ object ClinicalCycleTaxonomy {
         ),
         WishOptionSpec(
             key = "filme_ninho",
-            labelPtBr = "Filme e conforto em casa",
+            labelPtBr = "Filminho e ninho em casa",
             group = WishGroup.VONTADES_RELACIONAIS,
             glyph = BrioGlyphKey.HOME_CARE,
             partnerHintPtBr = "Programa aconchegante no sofá com manta e zero exigência social.",
+            clinicalReportLabelPtBr = "Repouso domiciliar",
         ),
         WishOptionSpec(
             key = "sexo",
@@ -400,6 +527,12 @@ object ClinicalCycleTaxonomy {
     fun symptomLabel(key: String): String =
         symptomOptions.firstOrNull { it.key == key }?.labelPtBr ?: key
 
+    fun clinicalSymptomLabel(key: String): String =
+        symptomOptions.firstOrNull { it.key == key }?.clinicalReportLabelPtBr ?: key
+
     fun wishLabel(key: String): String =
         wishOptions.firstOrNull { it.key == key }?.labelPtBr ?: key
+
+    fun clinicalWishLabel(key: String): String =
+        wishOptions.firstOrNull { it.key == key }?.clinicalReportLabelPtBr ?: key
 }

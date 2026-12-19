@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,12 +28,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,44 +48,36 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.briolove.app.state.AppPrimaryTab
-import com.briolove.app.state.BrioAppController
 import com.briolove.app.state.AppOverlay
-import com.briolove.app.state.MoreDestination
+import com.briolove.app.state.BrioAppController
+import com.briolove.app.state.DiarySectionFilter
 import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.ui.AuraAnimatedCheckInEmoji
 import com.briolove.app.ui.AuraAssistantBar
-import com.briolove.app.ui.AuraSereneWomanHeartIllustration
 import com.briolove.app.ui.AuraBadge
-import com.briolove.app.ui.AuraBottomNav
 import com.briolove.app.ui.AuraCloseIcon
 import com.briolove.app.ui.AuraHomeTopBar
 import com.briolove.app.ui.AuraMoodSummaryCard
-import com.briolove.app.ui.AuraQuickLogCard
+import com.briolove.app.ui.AuraSereneWomanHeartIllustration
 import com.briolove.app.ui.AuraSparkleIcon
 import com.briolove.app.ui.AuraStoryCard
 import com.briolove.app.ui.BotanicalTips4x3Grid
-import com.briolove.app.ui.EditorialAuraWaveHero
-import com.briolove.app.ui.FloWeekStrip
 import com.briolove.app.ui.GoldenPhaseHeroWidget
-import com.briolove.app.ui.MoodEmoji4ColumnGrid
-import com.briolove.app.ui.SymptomEmoji4ColumnGrid
 import com.briolove.app.ui.auraAmbientBackground
-import com.briolove.app.ui.iosSpringPress
+import com.briolove.shared.cycle.BrioGlyphKey
+import com.briolove.shared.cycle.CalendarDayMarker
+import com.briolove.shared.cycle.ClinicalCycleTaxonomy
+import com.briolove.shared.cycle.PhasePhysiologyProfile
+import com.briolove.shared.domain.ShareCategory
+import com.briolove.shared.prediction.CyclePhase
 import kotlinx.coroutines.delay
 import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.roundToInt
-import com.briolove.shared.cycle.BrioGlyphKey
-import com.briolove.shared.cycle.CalendarDayMarker
-import com.briolove.shared.cycle.ClinicalCycleTaxonomy
-import com.briolove.shared.domain.ShareCategory
-import com.briolove.shared.prediction.CyclePhase
-import com.briolove.shared.prediction.CyclePredictor
-import com.briolove.shared.prediction.FertilityForecast
 
 private val MONTHS_PT_BR = listOf(
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -94,11 +85,10 @@ private val MONTHS_PT_BR = listOf(
 )
 
 /**
- * Tela "Hoje" — Artboard 01 do design system Aura × Flo
- * (`design-system/aura-flo/aura_flo_design_system_h_brido_1.html`), pixel a pixel:
- * top bar 44dp, faixa semanal Flo, hero serif + onda orgânica 264dp,
- * grade 4×3 de 12 rituais, barra de IA flutuante, card editorial de humor
- * e strip de insights (abaixo da dobra).
+ * Tela "Hoje" — Artboard 01 do design system Aura × Flo:
+ * top bar canônica com conexão do casal + sino de notificações, hero de fase com
+ * faixa semanal, grade 4×3 de 12 rituais, barra única do Guia do Ciclo & Casal,
+ * resumo real do diário (sem badges fictícias) e atalhos rápidos não duplicados.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,10 +97,7 @@ fun TodayScreen(controller: BrioAppController) {
     val prediction = controller.prediction
     val isPartner = controller.activeRole == "parceiro"
 
-    var showQuickLogSheet by remember { mutableStateOf(false) }
     var showAssistantSheet by remember { mutableStateOf(false) }
-    var showMenstrualCheckIn by remember { mutableStateOf(false) }
-    var menstrualCheckInDismissed by remember { mutableStateOf(false) }
 
     val phaseProfile = ClinicalCycleTaxonomy.profileFor(ring.phase)
     val selectedWeekCell = controller.currentWeekCells.firstOrNull { it.date == controller.activeTodayDate }
@@ -118,21 +105,12 @@ fun TodayScreen(controller: BrioAppController) {
         CalendarDayMarker.FERTILE_WINDOW in selectedWeekCell.markers &&
         ring.phase != CyclePhase.OVULATORY
 
-    val targetPhaseColor = when {
-        ring.phase == CyclePhase.MENSTRUAL -> BrioPalette.PhaseMenstrual
-        ring.phase == CyclePhase.OVULATORY -> BrioPalette.PhaseOvulatory
-        isFertileDay -> BrioPalette.PhaseFertile
-        ring.phase == CyclePhase.FOLLICULAR -> BrioPalette.PhaseFollicular
-        else -> BrioPalette.PhaseLuteal
-    }
-    val targetGlowColor = when {
-        ring.phase == CyclePhase.MENSTRUAL -> BrioPalette.PhaseMenstrualGlow
-        ring.phase == CyclePhase.OVULATORY -> BrioPalette.PhaseOvulatoryGlow
-        isFertileDay -> BrioPalette.PhaseFertileGlow
-        ring.phase == CyclePhase.FOLLICULAR -> BrioPalette.PhaseFollicularGlow
-        else -> BrioPalette.PhaseLutealGlow
-    }
-    val targetBgColor = when {
+    val surfaces = LocalBrioSurfaces.current
+    val phaseColors = LocalBrioPhaseColors.current
+    val targetGlowColor = phaseColors.glow
+    val targetBgColor = if (surfaces.isDark) {
+        BrioPalette.StudioBg
+    } else when {
         ring.phase == CyclePhase.MENSTRUAL -> BrioPalette.PhaseMenstrualBg
         ring.phase == CyclePhase.OVULATORY -> BrioPalette.PhaseOvulatoryBg
         isFertileDay -> BrioPalette.PhaseFertileBg
@@ -140,7 +118,6 @@ fun TodayScreen(controller: BrioAppController) {
         else -> BrioPalette.PhaseLutealBg
     }
 
-    val phaseTitleColor by animateColorAsState(targetPhaseColor, tween(600), label = "phaseTitleColor")
     val animatedGlow by animateColorAsState(targetGlowColor, tween(600), label = "phaseGlowColor")
     val animatedBg by animateColorAsState(targetBgColor, tween(600), label = "phaseBgColor")
     val heroTitle = when (ring.phase) {
@@ -148,46 +125,70 @@ fun TodayScreen(controller: BrioAppController) {
         else -> phaseProfile.titlePtBr
     }
     val nextCycleInDays = (prediction.medianCycleLengthDays - ring.cycleDay + 1).coerceAtLeast(1)
-    LaunchedEffect(ring.phase, nextCycleInDays, menstrualCheckInDismissed) {
-        if (!menstrualCheckInDismissed && (ring.phase == CyclePhase.MENSTRUAL || nextCycleInDays <= 2)) {
-            showMenstrualCheckIn = true
-        }
-    }
-    val subtitle = when (prediction.fertility) {
-        is FertilityForecast.SuppressedByContraceptive -> "Dia ${ring.cycleDay} de ${prediction.medianCycleLengthDays} · Janela fértil oculta"
-        is FertilityForecast.Visible ->
-            if (isPartner) {
-                "Dia ${ring.cycleDay} de ${prediction.medianCycleLengthDays} · Visão de parceiro(a)"
-            } else {
-                "Dia ${ring.cycleDay} de ${prediction.medianCycleLengthDays} · Próximo ciclo em $nextCycleInDays dias"
-            }
-    }
     val monthLabel = MONTHS_PT_BR[controller.calendarMonth - 1]
 
-    val canShowCyclePhase = !isPartner ||
-        (!controller.isLinkPaused && controller.sharePermissions[ShareCategory.FASES] == true)
+    val canShowCyclePhase = controller.canPartnerAccess(ShareCategory.FASES)
+    val canSeeMood = controller.canPartnerAccess(ShareCategory.HUMOR)
+    val canSeeSymptoms = controller.canPartnerAccess(ShareCategory.SINTOMAS)
+    val canSeeDesire = controller.canPartnerAccess(ShareCategory.DESEJO)
+    val canSeeIntimacy = controller.canPartnerAccess(ShareCategory.RELACOES)
 
-    val loggedBadges = remember(controller.currentDailyLog, ring.cycleDay) {
+    val dayLog = controller.getDailyLogForDate(controller.activeTodayDate)
+    val loggedBadges = if (dayLog == null) {
+        emptyList()
+    } else {
         buildList {
-            controller.currentDailyLog?.let { log ->
-                log.moods.take(2).forEach { add(AuraBadge(ClinicalCycleTaxonomy.moodLabel(it), BrioGlyphKey.LOTUS, moodKey = it)) }
-                log.sensations.take(2).forEach { add(AuraBadge(ClinicalCycleTaxonomy.symptomLabel(it), BrioGlyphKey.FEATHER, symptomKey = it)) }
-                log.wishes.take(2).forEach { add(AuraBadge(ClinicalCycleTaxonomy.wishLabel(it), BrioGlyphKey.HEART_PULSE)) }
+            if (canSeeMood) {
+                dayLog.moods.take(2).forEach {
+                    add(AuraBadge(ClinicalCycleTaxonomy.moodLabel(it), BrioGlyphKey.LOTUS, moodKey = it))
+                }
             }
-            if (isEmpty()) {
-                add(AuraBadge("Sensível", BrioGlyphKey.FEATHER, moodKey = "sensivel"))
-                add(AuraBadge("Calma", BrioGlyphKey.LOTUS, moodKey = "calma"))
-                add(AuraBadge("Safada", BrioGlyphKey.FLAME, symptomKey = "safada"))
-                add(AuraBadge("Inchaço / Retenção", BrioGlyphKey.DROPLET, symptomKey = "inchaco"))
-                add(AuraBadge("Carinho sem pressa", BrioGlyphKey.HEART_PULSE))
-                add(AuraBadge("Chocolate / Cacau", BrioGlyphKey.COCOA))
+            dayLog.sensations
+                .filter { key -> if (key == "safada") canSeeDesire else canSeeSymptoms }
+                .take(2)
+                .forEach {
+                    add(AuraBadge(ClinicalCycleTaxonomy.symptomLabel(it), BrioGlyphKey.FEATHER, symptomKey = it))
+                }
+            if (canSeeDesire) {
+                dayLog.wishes.take(2).forEach {
+                    add(AuraBadge(ClinicalCycleTaxonomy.wishLabel(it), BrioGlyphKey.HEART_PULSE))
+                }
             }
         }
     }
-    val summary = controller.suggestions.firstOrNull()?.let {
+
+    val activeSuggestion = controller.suggestions.firstOrNull { item ->
+        if (!isPartner) {
+            true
+        } else {
+            when (item.priority) {
+                1 -> canSeeDesire
+                2 -> canSeeSymptoms
+                3 -> canSeeMood
+                else -> canShowCyclePhase
+            }
+        }
+    }
+    val baseSummary = activeSuggestion?.let {
+        val selo = when (it.priority) {
+            1 -> "Pedido do coração"
+            2 -> "Cuidado especial hoje"
+            3 -> "Sintonia a dois"
+            else -> "Dica da fase"
+        }
         val text = if (isPartner) it.partnerText else it.titularText
-        "Prioridade ${it.priority} · $text"
-    } ?: "Estes sintomas costumam aparecer nesta fase."
+        "$selo · $text"
+    }
+    val summary = when {
+        loggedBadges.isEmpty() && !isPartner && baseSummary != null ->
+            "$baseSummary Toque para anotar como você está hoje."
+        loggedBadges.isEmpty() && !isPartner ->
+            "Toque para anotar como você está hoje."
+        baseSummary != null ->
+            baseSummary
+        else ->
+            "Cada fase traz um ritmo único de cuidado e sintonia."
+    }
 
     Column(
         modifier = Modifier
@@ -199,9 +200,12 @@ fun TodayScreen(controller: BrioAppController) {
     ) {
         AuraHomeTopBar(
             monthLabel = monthLabel,
-            onMenuClick = { controller.activeTab = AppPrimaryTab.COUPLE },
-            onCalendarClick = { controller.activeTab = AppPrimaryTab.CALENDAR },
-            onNotificationsClick = { controller.activeOverlay = AppOverlay.NOTIFICATION_CENTER },
+            onCoupleConnectionClick = { controller.activeOverlay = AppOverlay.PARTNER_NUDGES },
+            onNotificationsClick = {
+                controller.markNotificationsSeen()
+                controller.activeOverlay = AppOverlay.NOTIFICATION_CENTER
+            },
+            hasUnreadNotifications = controller.unreadIncomingCount > 0,
         )
 
         Column(
@@ -231,9 +235,17 @@ fun TodayScreen(controller: BrioAppController) {
                     else -> "Suave"
                 }
 
-                val intimacyDatesSet = controller.intimacyEvents.map { it.date }.toSet()
-                val orgasmCountsMap = controller.currentWeekCells.associate { cell ->
-                    cell.date to controller.orgasmCountOn(cell.date)
+                val intimacyDatesSet = if (canSeeIntimacy) {
+                    controller.intimacyEvents.map { it.date }.toSet()
+                } else {
+                    emptySet()
+                }
+                val orgasmCountsMap = if (canSeeIntimacy) {
+                    controller.currentWeekCells.associate { cell ->
+                        cell.date to controller.orgasmCountOn(cell.date)
+                    }
+                } else {
+                    emptyMap()
                 }
 
                 GoldenPhaseHeroWidget(
@@ -251,11 +263,18 @@ fun TodayScreen(controller: BrioAppController) {
                         controller.activeTodayDate = cell.date
                     },
                     ctaLabel = if (ring.cycleDay <= 5) {
-                        "Editar datas da menstruação"
+                        "Editar menstruação e fluxo"
                     } else {
-                        "Registrar humor, sintomas e libido"
+                        "Registrar como estou hoje"
                     },
-                    onCtaClick = { showQuickLogSheet = true },
+                    onCtaClick = {
+                        if (!isPartner) {
+                            controller.openDailyLog(
+                                date = controller.activeTodayDate,
+                                section = if (ring.cycleDay <= 5) DiarySectionFilter.FLOW else DiarySectionFilter.ALL,
+                            )
+                        }
+                    },
                     intimacyDates = intimacyDatesSet,
                     orgasmCounts = orgasmCountsMap,
                 )
@@ -279,36 +298,47 @@ fun TodayScreen(controller: BrioAppController) {
 
                 AuraAssistantBar(
                     onClick = { showAssistantSheet = true },
+                    placeholder = "Tire dúvidas sobre sua fase, corpo ou sintonia a dois...",
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
                 )
 
                 AuraMoodSummaryCard(
-                    title = "Humor, Sintomas & Libido Hoje",
+                    title = "Como estou hoje",
                     summary = summary,
                     badges = loggedBadges,
-                    onClick = { showQuickLogSheet = true },
+                    onClick = {
+                        if (!isPartner) {
+                            controller.openDailyLog(
+                                date = controller.activeTodayDate,
+                                section = DiarySectionFilter.ALL,
+                            )
+                        }
+                    },
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 )
 
-                // Insights Flo — abaixo da primeira dobra
+                // Ações rápidas não duplicadas — intimidade e carinho do casal
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
                 ) {
-                    AuraQuickLogCard(onClick = { showQuickLogSheet = true })
                     AuraStoryCard(
-                        kicker = "Guia Diário",
-                        title = "Seu corpo na ${phaseProfile.titlePtBr.removePrefix("Fase ").lowercase().replaceFirstChar { it.uppercase() }}",
-                        kickerColor = LocalBrioPhaseColors.current.softAccent,
-                        background = listOf(Color.White, LocalBrioPhaseColors.current.container),
-                        onClick = { controller.activeTab = AppPrimaryTab.DIARY },
+                        kicker = "Momento a dois",
+                        title = "Registrar intimidade",
+                        kickerColor = BrioPalette.AccentCoral,
+                        background = listOf(surfaces.surfaceCard, phaseColors.container),
+                        onClick = { controller.openIntimacyLog(controller.activeTodayDate) },
+                        modifier = Modifier.weight(1f),
                     )
                     AuraStoryCard(
-                        kicker = "Assistente",
-                        title = "Assistente de Saúde",
-                        kickerColor = BrioPalette.AccentCoral,
-                        background = listOf(Color(0xFFFDF1F4), Color(0xFFF7DCE4)),
-                        onClick = { showAssistantSheet = true },
+                        kicker = "Nosso cantinho",
+                        title = "Mandar um carinho",
+                        kickerColor = LocalBrioPhaseColors.current.softAccent,
+                        background = listOf(BrioPalette.SurfaceCard, LocalBrioPhaseColors.current.container),
+                        onClick = { controller.activeOverlay = AppOverlay.PARTNER_NUDGES },
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -323,40 +353,24 @@ fun TodayScreen(controller: BrioAppController) {
         )
     }
 
-    if (showQuickLogSheet) {
-        QuickLogSheet(
-            controller = controller,
-            cycleDay = ring.cycleDay,
-            disclaimer = CyclePredictor.FERTILITY_DISCLAIMER,
-            onDismiss = { showQuickLogSheet = false },
-        )
-    }
-    if (showMenstrualCheckIn) {
+    if (controller.shouldShowMenstrualCheckIn) {
         MenstrualCheckInModal(
             isMenstrualPhase = ring.phase == CyclePhase.MENSTRUAL,
             daysUntil = nextCycleInDays,
-            onConfirm = { feelingKey: String ->
-                val existing = controller.currentDailyLog
-                val moods = if (feelingKey == "cansaco") existing?.moods.orEmpty() else listOf(feelingKey)
-                val sensations = if (feelingKey == "cansaco") listOf("cansaco") else existing?.sensations.orEmpty()
-                controller.saveDailyLogAndNote(
-                    moods = moods,
-                    moodIntensity = existing?.moodIntensity ?: 3,
-                    pains = existing?.pains.orEmpty(),
-                    sensations = sensations,
-                    desire = existing?.desire,
-                    wishes = existing?.wishes.orEmpty(),
-                    noteText = "",
-                    shareNoteWithPartner = false,
-                    basalTempCelsius = existing?.basalTempCelsius,
-                    lhTest = existing?.lhTest,
+            onConfirmPeriod = { feelingKey: String ->
+                controller.confirmMenstrualCheckIn(
+                    confirmedPeriod = true,
+                    feelingKey = feelingKey,
                 )
-                menstrualCheckInDismissed = true
-                showMenstrualCheckIn = false
+            },
+            onNotYet = { feelingKey: String ->
+                controller.confirmMenstrualCheckIn(
+                    confirmedPeriod = false,
+                    feelingKey = feelingKey,
+                )
             },
             onDismiss = {
-                menstrualCheckInDismissed = true
-                showMenstrualCheckIn = false
+                controller.dismissMenstrualCheckInForToday()
             },
         )
     }
@@ -365,14 +379,14 @@ fun TodayScreen(controller: BrioAppController) {
 @Composable
 private fun PartnerPrivacyCard(controller: BrioAppController) {
     Column(modifier = Modifier.padding(16.dp)) {
-        androidx.compose.material3.Surface(
-            color = Color.White,
+        Surface(
+            color = BrioPalette.SurfaceCard,
             shape = RoundedCornerShape(22.dp),
             border = BorderStroke(1.dp, BrioPalette.CardHairline),
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Privacidade opt-in",
+                    text = "No tempinho dela",
                     fontFamily = LocalBrioUi.current,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -380,9 +394,9 @@ private fun PartnerPrivacyCard(controller: BrioAppController) {
                 )
                 Text(
                     text = if (controller.isLinkPaused) {
-                        "Compartilhamento em pausa temporária pela titular."
+                        "O compartilhamento está em uma pausa rápida agora."
                     } else {
-                        "A titular ainda não liberou a categoria Fases para visualização."
+                        "Por enquanto, esses detalhes estão guardados só para ela."
                     },
                     fontFamily = LocalBrioUi.current,
                     fontSize = 11.sp,
@@ -415,8 +429,12 @@ private fun SheetChip(
     accent: Color,
     onClick: () -> Unit,
 ) {
-    val bg = if (selected) Color(0xFFFCEAF0) else Color.White
-    val borderColor = if (selected) accent else Color(0xFFE3DACD)
+    val bg = when {
+        selected && BrioPalette.darkMode -> accent.copy(alpha = 0.22f)
+        selected -> LocalBrioPhaseColors.current.container
+        else -> BrioPalette.SurfaceCard
+    }
+    val borderColor = if (selected) accent else BrioPalette.DividerWarm
     val fg = if (selected) accent else BrioPalette.InkDark
     Box(
         modifier = Modifier
@@ -440,7 +458,8 @@ private fun SheetChip(
 private fun MenstrualCheckInModal(
     isMenstrualPhase: Boolean,
     daysUntil: Int,
-    onConfirm: (String) -> Unit,
+    onConfirmPeriod: (String) -> Unit,
+    onNotYet: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var showFollowUpQuestions by remember { mutableStateOf(false) }
@@ -521,7 +540,7 @@ private fun MenstrualCheckInModal(
                         }
                         SheetChip("Ainda não", confirmedPeriod == false, BrioPalette.InkMuted) {
                             confirmedPeriod = false
-                            onDismiss()
+                            onNotYet(selectedFeeling)
                         }
                     }
 
@@ -571,7 +590,7 @@ private fun MenstrualCheckInModal(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(999.dp))
                             .background(BrioPalette.PhaseMenstrual)
-                            .clickable { onConfirm(selectedFeeling) }
+                            .clickable { onConfirmPeriod(selectedFeeling) }
                             .padding(vertical = 11.dp),
                     ) {
                         Text(
@@ -579,7 +598,7 @@ private fun MenstrualCheckInModal(
                             fontFamily = LocalBrioUi.current,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = LocalBrioPhaseColors.current.onPrimary,
                         )
                     }
                 }
@@ -591,11 +610,12 @@ private fun MenstrualCheckInModal(
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun AssistantSheet(
-    profile: com.briolove.shared.cycle.PhasePhysiologyProfile,
+    profile: PhasePhysiologyProfile,
     cycleDay: Int,
     onDismiss: () -> Unit,
 ) {
     var customQuestion by remember { mutableStateOf("") }
+    var selectedChipIndex by remember(cycleDay) { mutableStateOf<Int?>(null) }
     var answer by remember(cycleDay) {
         mutableStateOf(
             "Dia $cycleDay (${profile.titlePtBr}): ${profile.hormoneHeadlinePtBr}\n\n${profile.neuroAndMoodPtBr}",
@@ -622,7 +642,7 @@ private fun AssistantSheet(
             ) {
                 AuraSparkleIcon(size = 18.dp)
                 Text(
-                    text = "Assistente Aura",
+                    text = "Guia do Ciclo & Casal",
                     fontFamily = LocalBrioSerif.current,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -633,7 +653,7 @@ private fun AssistantSheet(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(26.dp)
-                        .background(Color(0xFFEFE7DC), CircleShape)
+                        .background(BrioPalette.DividerWarm, CircleShape)
                         .clickable(onClick = onDismiss),
                 ) {
                     AuraCloseIcon(size = 13.dp, tint = BrioPalette.InkDark)
@@ -644,8 +664,8 @@ private fun AssistantSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .border(1.dp, Color(0x2ED88B30), RoundedCornerShape(16.dp))
+                    .background(BrioPalette.SurfaceCard)
+                    .border(1.dp, LocalBrioPhaseColors.current.softAccent.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
                     .padding(horizontal = 13.dp, vertical = 11.dp),
             ) {
                 Text(
@@ -661,14 +681,17 @@ private fun AssistantSheet(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                SheetChip("Inchaço na fase lútea?", false, BrioPalette.AccentCoral) {
-                    answer = profile.nutritionAndMovementPtBr
-                }
-                SheetChip("O que comer hoje?", false, BrioPalette.AccentCoral) {
-                    answer = profile.nutritionAndMovementPtBr
-                }
-                SheetChip("Como está meu estrogênio?", false, BrioPalette.AccentCoral) {
+                SheetChip("Hormônios hoje", selectedChipIndex == 0, BrioPalette.AccentCoral) {
+                    selectedChipIndex = 0
                     answer = profile.hormoneHeadlinePtBr
+                }
+                SheetChip("Alimentação e corpo", selectedChipIndex == 1, BrioPalette.AccentCoral) {
+                    selectedChipIndex = 1
+                    answer = profile.nutritionAndMovementPtBr
+                }
+                SheetChip("Dica para o casal", selectedChipIndex == 2, BrioPalette.AccentCoral) {
+                    selectedChipIndex = 2
+                    answer = profile.partnerActionGuidePtBr
                 }
             }
 
@@ -685,8 +708,8 @@ private fun AssistantSheet(
                         .weight(1f)
                         .height(38.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFDED5C8), RoundedCornerShape(999.dp))
+                        .background(BrioPalette.SurfaceCard)
+                        .border(1.dp, BrioPalette.DividerWarm, RoundedCornerShape(999.dp))
                         .padding(horizontal = 14.dp),
                 ) {
                     if (customQuestion.isEmpty()) {
@@ -701,7 +724,7 @@ private fun AssistantSheet(
                         value = customQuestion,
                         onValueChange = { customQuestion = it },
                         singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(
+                        textStyle = TextStyle(
                             fontFamily = LocalBrioUi.current,
                             fontSize = 12.sp,
                             color = BrioPalette.InkDark,
@@ -717,11 +740,12 @@ private fun AssistantSheet(
                         .clip(RoundedCornerShape(999.dp))
                         .background(BrioPalette.AccentAmber)
                         .clickable {
+                            selectedChipIndex = null
                             val q = customQuestion.lowercase()
                             answer = when {
                                 "libido" in q || "desejo" in q -> profile.libidoDynamicsPtBr
                                 "comer" in q || "doce" in q -> profile.nutritionAndMovementPtBr
-                                "parceir" in q || "ajudar" in q -> profile.partnerActionGuidePtBr
+                                "parceir" in q || "ajudar" in q || "casal" in q -> profile.partnerActionGuidePtBr
                                 else -> "${profile.hormoneHeadlinePtBr} ${profile.bodyAndCervicalSignalsPtBr}"
                             }
                             customQuestion = ""
@@ -733,7 +757,7 @@ private fun AssistantSheet(
                         fontFamily = LocalBrioUi.current,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = LocalBrioPhaseColors.current.onPrimary,
                     )
                 }
             }
@@ -741,141 +765,3 @@ private fun AssistantSheet(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
-@Composable
-private fun QuickLogSheet(
-    controller: BrioAppController,
-    cycleDay: Int,
-    disclaimer: String,
-    onDismiss: () -> Unit,
-) {
-    val quickMoods = remember {
-        mutableStateListOf<String>().apply { addAll(controller.currentDailyLog?.moods ?: listOf("calma")) }
-    }
-    val quickSymptoms = remember {
-        mutableStateListOf<String>().apply { addAll(controller.currentDailyLog?.sensations.orEmpty()) }
-    }
-    val quickWishes = remember {
-        mutableStateListOf<String>().apply { addAll(controller.currentDailyLog?.wishes.orEmpty()) }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = BrioPalette.BgIvory,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
-        dragHandle = { SheetHandle() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = "Registrar sintomas",
-                fontFamily = LocalBrioSerif.current,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = BrioPalette.InkDark,
-            )
-            Text(
-                text = "Dia $cycleDay · Selecione os indicadores de hoje:",
-                fontFamily = LocalBrioUi.current,
-                fontSize = 11.5.sp,
-                color = BrioPalette.InkMuted,
-            )
-
-            SectionLabel("Humor e sentimentos")
-            MoodEmoji4ColumnGrid(
-                options = ClinicalCycleTaxonomy.moodOptions.take(12),
-                selectedKeys = quickMoods,
-                onToggle = { key ->
-                    if (key in quickMoods) quickMoods.remove(key) else quickMoods.add(key)
-                },
-            )
-
-            SectionLabel("Sintomas e muco cervical")
-            SymptomEmoji4ColumnGrid(
-                options = ClinicalCycleTaxonomy.symptomOptions.take(8),
-                selectedKeys = quickSymptoms,
-                onToggle = { key ->
-                    if (key in quickSymptoms) quickSymptoms.remove(key) else quickSymptoms.add(key)
-                },
-            )
-
-            SectionLabel("Libido, desejos e vontades")
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                ClinicalCycleTaxonomy.wishOptions.take(8).forEach { opt ->
-                    val active = opt.key in quickWishes
-                    SheetChip(opt.labelPtBr, active, BrioPalette.AccentTeal) {
-                        if (active) quickWishes.remove(opt.key) else quickWishes.add(opt.key)
-                    }
-                }
-            }
-
-            Text(
-                text = disclaimer,
-                fontFamily = LocalBrioUi.current,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                color = BrioPalette.InkMuted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp),
-            )
-
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(BrioPalette.AccentCoral)
-                    .clickable {
-                        val existing = controller.currentDailyLog
-                        controller.saveDailyLogAndNote(
-                            moods = quickMoods.toList(),
-                            moodIntensity = existing?.moodIntensity ?: 3,
-                            pains = existing?.pains.orEmpty(),
-                            sensations = quickSymptoms.toList(),
-                            desire = existing?.desire,
-                            wishes = quickWishes.toList(),
-                            noteText = "",
-                            shareNoteWithPartner = false,
-                            basalTempCelsius = existing?.basalTempCelsius,
-                            lhTest = existing?.lhTest,
-                        )
-                        onDismiss()
-                    }
-                    .padding(bottom = 0.dp),
-            ) {
-                Text(
-                    text = "Salvar (${quickMoods.size + quickSymptoms.size + quickWishes.size})",
-                    fontFamily = LocalBrioUi.current,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                )
-            }
-            Spacer(modifier = Modifier.height(18.dp))
-        }
-    }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        fontFamily = LocalBrioUi.current,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        color = BrioPalette.InkDark,
-        modifier = Modifier.padding(top = 2.dp),
-    )
-}

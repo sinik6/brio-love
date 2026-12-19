@@ -1,0 +1,123 @@
+{
+  "slug": "t19-dark-mode-pro-palette-and-tools",
+  "title": "Modo Escuro Editorial Brio com Paleta Completa e Ferramentas de Auditoria",
+  "stack": ["frontend", "docs"],
+  "spec_path": ".specs/t19-dark-mode-pro-palette-and-tools/SPEC.md",
+  "test_commands": [
+    "./mobile/gradlew -p mobile :composeApp:desktopTest --no-daemon",
+    "./mobile/gradlew -p mobile :composeApp:assembleDebug --no-daemon",
+    "python3 ~/.agents/skills/lgpd-privacy-compliance/scripts/lgpd_sec_scan.py"
+  ],
+  "tasks": [
+    {
+      "id": "T19_TDD_RED",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-red",
+      "summary": "Escrever testes TDD-Red para paleta escura, auditoria de contraste WCAG 2.2 AA, lint de cores hardcoded e migração de ThemeMode.",
+      "depends_on": [],
+      "owned_files": [
+        "mobile/composeApp/src/commonTest/kotlin/com/briolove/app/theme/BrioThemeTest.kt",
+        "mobile/composeApp/src/commonTest/kotlin/com/briolove/app/theme/ContrastAuditTest.kt",
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/HardcodedColorLintTest.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-04", "AC-08"]
+    },
+    {
+      "id": "T19_THEME_CORE_AND_STATE",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Implementar ThemeMode (SYSTEM/LIGHT/DARK), BrioSurfaceTokens, PhaseColorScheme escuro para as 5 fases, CompositionLocals sem estado global mutável e persistência migrada.",
+      "depends_on": ["T19_TDD_RED"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/theme/BrioTheme.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/state/BrioAppController.kt",
+        "mobile/composeApp/src/androidMain/kotlin/com/briolove/app/MainActivity.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-05"]
+    },
+    {
+      "id": "T19_SHARED_UI_MIGRATION",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Migrar shell principal e componentes compartilhados (AuraDesign, AuraHomeComponents, BrioCanvasGraphics, BrioAvatarCanvas) para tokens semânticos.",
+      "depends_on": ["T19_THEME_CORE_AND_STATE"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/BrioComposeApp.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/AuraDesign.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/AuraHomeComponents.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/BrioCanvasGraphics.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/BrioAvatarCanvas.kt"
+      ],
+      "acceptance_refs": ["AC-04", "AC-05", "AC-07"]
+    },
+    {
+      "id": "T19_SCREENS_CYCLE_BATCH",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Migrar telas de ciclo e diário (Today, DailyLog, Phases, HormonesAndReport, Calendar) para tokens escuros mantendo identidade das 5 fases.",
+      "depends_on": ["T19_THEME_CORE_AND_STATE"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/TodayScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/DailyLogScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/PhasesScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/HormonesAndReportScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CalendarScreen.kt"
+      ],
+      "acceptance_refs": ["AC-04", "AC-06"]
+    },
+    {
+      "id": "T19_SCREENS_COUPLE_ACCOUNT_BATCH",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Migrar telas de casal, privacidade e onboarding (Intimacy, CoupleConnection, CouplePermissions, NotificationCenter, PrivacyAccount, Onboarding) e seletor 3 estados.",
+      "depends_on": ["T19_THEME_CORE_AND_STATE"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/IntimacyScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CoupleConnectionScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/CouplePermissionsScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/NotificationCenterScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/PrivacyAccountScreen.kt",
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/screens/OnboardingScreen.kt"
+      ],
+      "acceptance_refs": ["AC-03", "AC-04", "AC-06"]
+    },
+    {
+      "id": "T19_THEME_INSPECTOR_TOOL",
+      "agent": "02-frontend-dev",
+      "phase": "build",
+      "summary": "Criar ferramenta de diagnóstico visual ThemeInspectorOverlay (debug/desktop) com swatches, hex e razão de contraste WCAG em tempo real.",
+      "depends_on": ["T19_THEME_CORE_AND_STATE"],
+      "owned_files": [
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/ThemeInspectorOverlay.kt"
+      ],
+      "acceptance_refs": ["AC-08"]
+    },
+    {
+      "id": "T19_TDD_GREEN_AND_SCREENSHOTS",
+      "agent": "05-qa-test-engineer",
+      "phase": "tdd-green",
+      "summary": "Executar testes de contraste, lint de cores, controller e matriz completa de screenshots Light x Dark x Fases + Moss + Lightbox.",
+      "depends_on": [
+        "T19_SHARED_UI_MIGRATION",
+        "T19_SCREENS_CYCLE_BATCH",
+        "T19_SCREENS_COUPLE_ACCOUNT_BATCH",
+        "T19_THEME_INSPECTOR_TOOL"
+      ],
+      "owned_files": [
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/BrioAppControllerTest.kt",
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/NavigationAndDedupAuditTest.kt",
+        "mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/AllScreensScreenshotTest.kt"
+      ],
+      "acceptance_refs": ["AC-01", "AC-02", "AC-03", "AC-04", "AC-05", "AC-06", "AC-07", "AC-08"]
+    },
+    {
+      "id": "T19_AUDIT_SEC_LGPD",
+      "agent": "04-sec-lgpd-auditor",
+      "phase": "audit",
+      "summary": "Validar zero exposição de PII no ThemeMode e ThemeInspectorOverlay e rodar lgpd_sec_scan.py.",
+      "depends_on": ["T19_TDD_GREEN_AND_SCREENSHOTS"],
+      "owned_files": [],
+      "acceptance_refs": ["AC-08"]
+    }
+  ]
+}

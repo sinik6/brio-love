@@ -20,6 +20,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 import com.briolove.app.resources.Res
 import com.briolove.app.resources.cormorant_garamond_400
 import com.briolove.app.resources.cormorant_garamond_500
@@ -182,61 +185,265 @@ object BrioPalette {
     val NightTeal = Color(0xFF56D4E0)
 }
 
+enum class ThemeMode(val storageValue: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark"),
+    ;
+
+    companion object {
+        fun fromStorage(raw: String?): ThemeMode? = entries.firstOrNull {
+            it.storageValue.equals(raw?.trim(), ignoreCase = true)
+        }
+    }
+}
+
+fun relativeLuminance(color: Color): Double {
+    fun linearize(channel: Float): Double {
+        val c = channel.toDouble().coerceIn(0.0, 1.0)
+        return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+    }
+    return 0.2126 * linearize(color.red) +
+        0.7152 * linearize(color.green) +
+        0.0722 * linearize(color.blue)
+}
+
+fun contrastRatio(foreground: Color, background: Color): Double {
+    val l1 = relativeLuminance(foreground)
+    val l2 = relativeLuminance(background)
+    return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+}
+
+fun wcagBadgeFor(foreground: Color, background: Color): String {
+    val ratio = contrastRatio(foreground, background)
+    return when {
+        ratio >= 7.0 -> "AAA"
+        ratio >= 4.5 -> "AA"
+        ratio >= 3.0 -> "AA-UI"
+        else -> "FAIL"
+    }
+}
+
+@Immutable
+data class BrioSurfaceTokens(
+    val isDark: Boolean,
+    val bgCanvas: Color,
+    val bgApricotTint: Color,
+    val surfaceCard: Color,
+    val surfaceElevated: Color,
+    val surfaceChip: Color,
+    val borderHairline: Color,
+    val borderStrong: Color,
+    val divider: Color,
+    val inkPrimary: Color,
+    val inkSecondary: Color,
+    val inkMuted: Color,
+    val inkOnAccent: Color,
+    val navSurface: Color,
+    val navInactive: Color,
+    val scrim: Color,
+    val shadowAmbient: Color,
+    val shadowSpot: Color,
+    val mossCardBg: Color,
+    val mossCardInk: Color,
+    val hormoneEstrogen: Color,
+    val hormoneProgesterone: Color,
+    val hormoneTestosterone: Color,
+    val alertError: Color,
+    val alertErrorContainer: Color,
+    val successAccent: Color,
+    val successContainer: Color,
+    val notificationDot: Color,
+    val sheetHandle: Color,
+    val waveTrack: Color,
+)
+
+private val LightSurfaceTokens = BrioSurfaceTokens(
+    isDark = false,
+    bgCanvas = Color(0xFFFDF6F8),
+    bgApricotTint = Color(0xFFFCE6E1),
+    surfaceCard = Color(0xFFFFFFFF),
+    surfaceElevated = Color(0xFFFFFCFA),
+    surfaceChip = Color(0xFFFBF1E3),
+    borderHairline = Color(0x148A663A),
+    borderStrong = Color(0x338A663A),
+    divider = Color(0xFFEFE7DC),
+    inkPrimary = Color(0xFF25221E),
+    inkSecondary = Color(0xFF635B52),
+    inkMuted = Color(0xFF6B6359),
+    inkOnAccent = Color(0xFFFFFFFF),
+    navSurface = Color(0xFFFFFFFF),
+    navInactive = Color(0xFF6E665C),
+    scrim = Color(0x661C1917),
+    shadowAmbient = Color(0x28A86E2D),
+    shadowSpot = Color(0x24A86E2D),
+    mossCardBg = Color(0xFF3B3F2D),
+    mossCardInk = Color(0xFFFDF6F8),
+    hormoneEstrogen = Color(0xFFD64B1F),
+    hormoneProgesterone = Color(0xFFB36E16),
+    hormoneTestosterone = Color(0xFF2B55D4),
+    alertError = Color(0xFFB42318),
+    alertErrorContainer = Color(0xFFFDECEB),
+    successAccent = Color(0xFF1F7A4D),
+    successContainer = Color(0xFFE7F6EE),
+    notificationDot = Color(0xFFE04F6E),
+    sheetHandle = Color(0xFFD6CFC5),
+    waveTrack = Color(0xFFF0DFE4),
+)
+
+private val DarkSurfaceTokens = BrioSurfaceTokens(
+    isDark = true,
+    bgCanvas = Color(0xFF121211),
+    bgApricotTint = Color(0xFF241D1B),
+    surfaceCard = Color(0xFF1A1917),
+    surfaceElevated = Color(0xFF23211E),
+    surfaceChip = Color(0xFF282522),
+    borderHairline = Color(0xFF34302B),
+    borderStrong = Color(0xFF4A443D),
+    divider = Color(0xFF2B2824),
+    inkPrimary = Color(0xFFF3EFE8),
+    inkSecondary = Color(0xFFCFC7BC),
+    inkMuted = Color(0xFFABA296),
+    inkOnAccent = Color(0xFF171513),
+    navSurface = Color(0xFF171614),
+    navInactive = Color(0xFFA79E92),
+    scrim = Color(0xB30D0C0B),
+    shadowAmbient = Color(0x330D0C0B),
+    shadowSpot = Color(0x240D0C0B),
+    mossCardBg = Color(0xFF262B1D),
+    mossCardInk = Color(0xFFEEF0E6),
+    hormoneEstrogen = Color(0xFFFF8459),
+    hormoneProgesterone = Color(0xFFF2B65A),
+    hormoneTestosterone = Color(0xFF74A8FF),
+    alertError = Color(0xFFFF7A70),
+    alertErrorContainer = Color(0xFF3D1C1B),
+    successAccent = Color(0xFF6ED39A),
+    successContainer = Color(0xFF1A3324),
+    notificationDot = Color(0xFFF27B93),
+    sheetHandle = Color(0xFF4E4840),
+    waveTrack = Color(0xFF2D2926),
+)
+
+fun brioSurfaceTokensFor(darkTheme: Boolean): BrioSurfaceTokens =
+    if (darkTheme) DarkSurfaceTokens else LightSurfaceTokens
+
+val LocalBrioSurfaces = staticCompositionLocalOf { LightSurfaceTokens }
+
 @Immutable
 data class PhaseColorScheme(
     val primary: Color,
     val softAccent: Color,
     val ink: Color,
+    val onPrimary: Color,
     val bg: Color,
     val glow: Color,
     val container: Color,
 )
 
-fun phaseColorSchemeFor(phase: CyclePhase, isFertileDay: Boolean = false): PhaseColorScheme = when {
-    phase == CyclePhase.MENSTRUAL -> PhaseColorScheme(
-        primary = BrioPalette.PhaseMenstrual,
-        softAccent = Color(0xFFEA7499),
-        ink = Color(0xFFA82C54),
-        bg = BrioPalette.PhaseMenstrualBg,
-        glow = BrioPalette.PhaseMenstrualGlow,
-        container = Color(0xFFFDEAF0),
-    )
-    phase == CyclePhase.OVULATORY -> PhaseColorScheme(
-        primary = BrioPalette.PhaseOvulatory,
-        softAccent = Color(0xFF66A0E3),
-        ink = Color(0xFF285C9E),
-        bg = BrioPalette.PhaseOvulatoryBg,
-        glow = BrioPalette.PhaseOvulatoryGlow,
-        container = Color(0xFFEBF3FC),
-    )
-    isFertileDay -> PhaseColorScheme(
-        primary = BrioPalette.PhaseFertile,
-        softAccent = Color(0xFFE56883),
-        ink = Color(0xFFA32645),
-        bg = BrioPalette.PhaseFertileBg,
-        glow = BrioPalette.PhaseFertileGlow,
-        container = Color(0xFFFDE9EE),
-    )
-    phase == CyclePhase.FOLLICULAR -> PhaseColorScheme(
-        primary = BrioPalette.PhaseFollicular,
-        softAccent = Color(0xFFEB946E),
-        ink = Color(0xFFA84C28),
-        bg = BrioPalette.PhaseFollicularBg,
-        glow = BrioPalette.PhaseFollicularGlow,
-        container = Color(0xFFFDF1EB),
-    )
-    else -> PhaseColorScheme(
-        primary = BrioPalette.PhaseLuteal,
-        softAccent = Color(0xFFDF8E9B),
-        ink = Color(0xFF993F52),
-        bg = BrioPalette.PhaseLutealBg,
-        glow = BrioPalette.PhaseLutealGlow,
-        container = Color(0xFFFCEEF2),
-    )
+fun phaseColorSchemeFor(
+    phase: CyclePhase,
+    isFertileDay: Boolean = false,
+    darkTheme: Boolean = BrioPalette.darkMode,
+): PhaseColorScheme = if (darkTheme) {
+    when {
+        phase == CyclePhase.MENSTRUAL -> PhaseColorScheme(
+            primary = Color(0xFFF07CA0),
+            softAccent = Color(0xFFF59AB7),
+            ink = Color(0xFFFFC4D6),
+            onPrimary = Color(0xFF171513),
+            bg = Color(0xFF2A181F),
+            glow = Color(0x4DE05D86),
+            container = Color(0xFF361D27),
+        )
+        phase == CyclePhase.OVULATORY -> PhaseColorScheme(
+            primary = Color(0xFF74B2F5),
+            softAccent = Color(0xFF96C7F9),
+            ink = Color(0xFFCBE3FF),
+            onPrimary = Color(0xFF171513),
+            bg = Color(0xFF17212C),
+            glow = Color(0x4D4C8EDB),
+            container = Color(0xFF1D2B3B),
+        )
+        isFertileDay -> PhaseColorScheme(
+            primary = Color(0xFFF26D8A),
+            softAccent = Color(0xFFF78DA4),
+            ink = Color(0xFFFFC1CF),
+            onPrimary = Color(0xFF171513),
+            bg = Color(0xFF2B171D),
+            glow = Color(0x4DD94A6A),
+            container = Color(0xFF3A1D26),
+        )
+        phase == CyclePhase.FOLLICULAR -> PhaseColorScheme(
+            primary = Color(0xFFF29A72),
+            softAccent = Color(0xFFF7B494),
+            ink = Color(0xFFFFD2BC),
+            onPrimary = Color(0xFF171513),
+            bg = Color(0xFF291D17),
+            glow = Color(0x4DE57F54),
+            container = Color(0xFF36241B),
+        )
+        else -> PhaseColorScheme(
+            primary = Color(0xFFE594A4),
+            softAccent = Color(0xFFEEB0BC),
+            ink = Color(0xFFFFD5DE),
+            onPrimary = Color(0xFF171513),
+            bg = Color(0xFF271C20),
+            glow = Color(0x4DD47686),
+            container = Color(0xFF332329),
+        )
+    }
+} else {
+    when {
+        phase == CyclePhase.MENSTRUAL -> PhaseColorScheme(
+            primary = Color(0xFFC43A67),
+            softAccent = Color(0xFFEA7499),
+            ink = Color(0xFF9C224A),
+            onPrimary = Color(0xFFFFFFFF),
+            bg = BrioPalette.PhaseMenstrualBg,
+            glow = BrioPalette.PhaseMenstrualGlow,
+            container = Color(0xFFFDEAF0),
+        )
+        phase == CyclePhase.OVULATORY -> PhaseColorScheme(
+            primary = Color(0xFF2F6EB8),
+            softAccent = Color(0xFF66A0E3),
+            ink = Color(0xFF23528F),
+            onPrimary = Color(0xFFFFFFFF),
+            bg = BrioPalette.PhaseOvulatoryBg,
+            glow = BrioPalette.PhaseOvulatoryGlow,
+            container = Color(0xFFEBF3FC),
+        )
+        isFertileDay -> PhaseColorScheme(
+            primary = Color(0xFFC93C5B),
+            softAccent = Color(0xFFE56883),
+            ink = Color(0xFF961F3D),
+            onPrimary = Color(0xFFFFFFFF),
+            bg = BrioPalette.PhaseFertileBg,
+            glow = BrioPalette.PhaseFertileGlow,
+            container = Color(0xFFFDE9EE),
+        )
+        phase == CyclePhase.FOLLICULAR -> PhaseColorScheme(
+            primary = Color(0xFFB85026),
+            softAccent = Color(0xFFEB946E),
+            ink = Color(0xFF943E1D),
+            onPrimary = Color(0xFFFFFFFF),
+            bg = BrioPalette.PhaseFollicularBg,
+            glow = BrioPalette.PhaseFollicularGlow,
+            container = Color(0xFFFDF1EB),
+        )
+        else -> PhaseColorScheme(
+            primary = Color(0xFFB85468),
+            softAccent = Color(0xFFDF8E9B),
+            ink = Color(0xFF8C3245),
+            onPrimary = Color(0xFFFFFFFF),
+            bg = BrioPalette.PhaseLutealBg,
+            glow = BrioPalette.PhaseLutealGlow,
+            container = Color(0xFFFCEEF2),
+        )
+    }
 }
 
 val LocalBrioPhaseColors = staticCompositionLocalOf {
-    phaseColorSchemeFor(CyclePhase.FOLLICULAR, isFertileDay = false)
+    phaseColorSchemeFor(CyclePhase.FOLLICULAR, isFertileDay = false, darkTheme = false)
 }
 
 @Immutable
@@ -444,11 +651,15 @@ private val BrioShapes = Shapes(
 @Composable
 fun BrioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    phase: CyclePhase = CyclePhase.FOLLICULAR,
+    isFertileDay: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     BrioPalette.darkMode = darkTheme
     val serif = brioSerifFamily()
     val ui = brioUiFamily()
+    val surfaces = brioSurfaceTokensFor(darkTheme)
+    val phaseScheme = phaseColorSchemeFor(phase = phase, isFertileDay = isFertileDay, darkTheme = darkTheme)
 
     val semantic = if (darkTheme) {
         BrioSemanticColors(
@@ -457,13 +668,13 @@ fun BrioTheme(
             fertileAccent = BrioPalette.NightTeal,
             fertileContainer = Color(0xFF14353A),
             ovulationAccent = BrioPalette.NightAmber,
-            ovulationContainer = BrioPalette.BgMoss,
+            ovulationContainer = surfaces.mossCardBg,
             pmsAccent = BrioPalette.NightAmber,
             pmsContainer = Color(0xFF362815),
-            subtleBorder = BrioPalette.StudioBorder,
+            subtleBorder = surfaces.borderHairline,
             ambientGlowCenter = Color(0xFF4A3620),
-            mossCard = BrioPalette.BgMossDeep,
-            mossCardText = BrioPalette.StudioText,
+            mossCard = surfaces.mossCardBg,
+            mossCardText = surfaces.mossCardInk,
         )
     } else {
         BrioSemanticColors(
@@ -475,14 +686,16 @@ fun BrioTheme(
             ovulationContainer = BrioPalette.BgApricot,
             pmsAccent = BrioPalette.AccentAmberInk,
             pmsContainer = BrioPalette.BgApricot,
-            subtleBorder = BrioPalette.DividerWarm,
+            subtleBorder = surfaces.divider,
             ambientGlowCenter = BrioPalette.HaloHeroInner,
-            mossCard = BrioPalette.BgMoss,
-            mossCardText = BrioPalette.BgIvory,
+            mossCard = surfaces.mossCardBg,
+            mossCardText = surfaces.mossCardInk,
         )
     }
 
     CompositionLocalProvider(
+        LocalBrioSurfaces provides surfaces,
+        LocalBrioPhaseColors provides phaseScheme,
         LocalBrioColors provides semantic,
         LocalBrioSerif provides serif,
         LocalBrioUi provides ui,

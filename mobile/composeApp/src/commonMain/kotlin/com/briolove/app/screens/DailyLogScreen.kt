@@ -44,8 +44,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.briolove.app.state.BrioAppController
+import com.briolove.app.state.DiarySectionFilter
 import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.ui.AuraCheckIcon
 import com.briolove.app.ui.AuraEditorialCard
@@ -70,10 +73,20 @@ import kotlin.math.roundToInt
 
 private enum class DiarySectionTab(val label: String, val glyph: BrioGlyphKey) {
     ALL("Visão completa", BrioGlyphKey.SPARKLE),
+    FLOW("Menstruação e fluxo", BrioGlyphKey.DROPLET),
     MOODS("Humor e sentimentos", BrioGlyphKey.LOTUS),
-    BODY("Sintomas e muco", BrioGlyphKey.DROPLET),
+    BODY("Sintomas e muco", BrioGlyphKey.WAVE),
     LIBIDO("Libido e vontades", BrioGlyphKey.FLAME),
     NOTES("Sinais e nota", BrioGlyphKey.THERMO),
+}
+
+private fun DiarySectionFilter.toTab(): DiarySectionTab = when (this) {
+    DiarySectionFilter.ALL -> DiarySectionTab.ALL
+    DiarySectionFilter.FLOW -> DiarySectionTab.FLOW
+    DiarySectionFilter.MOODS -> DiarySectionTab.MOODS
+    DiarySectionFilter.BODY -> DiarySectionTab.BODY
+    DiarySectionFilter.LIBIDO -> DiarySectionTab.LIBIDO
+    DiarySectionFilter.NOTES -> DiarySectionTab.NOTES
 }
 
 /**
@@ -86,13 +99,16 @@ private enum class DiarySectionTab(val label: String, val glyph: BrioGlyphKey) {
 fun DailyLogScreen(controller: BrioAppController) {
     val targetDate = controller.dailyLogTargetDate ?: controller.today
     val existing = controller.getDailyLogForDate(targetDate)
+    val existingNote = remember(targetDate) { controller.getPrivateNoteForDate(targetDate) }
 
-    var activeSection by remember { mutableStateOf(DiarySectionTab.ALL) }
+    var activeSection by remember(controller.dailyLogInitialSection, targetDate) {
+        mutableStateOf(controller.dailyLogInitialSection.toTab())
+    }
     var selectedFlow by remember { mutableStateOf(FlowLevel.MEDIO) }
 
     val selectedMoods = remember(targetDate) {
         mutableStateListOf<String>().apply {
-            addAll(existing?.moods ?: if (targetDate == controller.today) listOf("calma") else emptyList())
+            addAll(existing?.moods.orEmpty())
         }
     }
     var moodIntensity by remember(targetDate) { mutableStateOf((existing?.moodIntensity ?: 3).toFloat()) }
@@ -119,8 +135,8 @@ fun DailyLogScreen(controller: BrioAppController) {
 
     var basalTempText by remember(targetDate) { mutableStateOf(existing?.basalTempCelsius?.toString().orEmpty()) }
     var selectedLhTest by remember(targetDate) { mutableStateOf(existing?.lhTest) }
-    var privateNote by remember(targetDate) { mutableStateOf("") }
-    var shareNote by remember(targetDate) { mutableStateOf(false) }
+    var privateNote by remember(targetDate) { mutableStateOf(existingNote?.text.orEmpty()) }
+    var shareNote by remember(targetDate) { mutableStateOf(existingNote?.shared ?: false) }
 
     val activePhase = controller.ringState.phase
     val phaseProfile = ClinicalCycleTaxonomy.profileFor(activePhase)
@@ -132,10 +148,7 @@ fun DailyLogScreen(controller: BrioAppController) {
     ) {
         AuraScreenTopBar(
             title = "Diário do ciclo",
-            onBack = {
-                controller.activeOverlay = null
-                controller.dailyLogTargetDate = null
-            },
+            onBack = { controller.handleBackPress() },
             titleSizeSp = 19f,
         )
         Column(
@@ -191,7 +204,7 @@ fun DailyLogScreen(controller: BrioAppController) {
             ) { section ->
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     // 1. Menstruação e fluxo (RF05)
-                    if (section == DiarySectionTab.ALL || section == DiarySectionTab.BODY) {
+                    if (section == DiarySectionTab.ALL || section == DiarySectionTab.FLOW) {
                         AuraEditorialCard {
                             DiaryCardTitle(BrioGlyphKey.DROPLET, "Menstruação e fluxo")
                             FlowRow(
@@ -305,17 +318,19 @@ fun DailyLogScreen(controller: BrioAppController) {
                             }
 
                             GroupLabel("Sensações físicas, sono e muco", BrioPalette.AccentCoralInk, topPadding = 10.dp)
-                            SymptomGroup.entries.forEach { group ->
-                                GroupLabel(group.titlePtBr, BrioPalette.InkMuted, topPadding = 8.dp)
-                                SymptomEmoji4ColumnGrid(
-                                    options = ClinicalCycleTaxonomy.symptomOptions.filter { it.group == group },
-                                    selectedKeys = selectedSensations,
-                                    onToggle = { key ->
-                                        if (key in selectedSensations) selectedSensations.remove(key) else selectedSensations.add(key)
-                                    },
-                                    modifier = Modifier.padding(top = 6.dp),
-                                )
-                            }
+                            SymptomGroup.entries
+                                .filter { it != SymptomGroup.CLIMA_DESEJO }
+                                .forEach { group ->
+                                    GroupLabel(group.titlePtBr, BrioPalette.InkMuted, topPadding = 8.dp)
+                                    SymptomEmoji4ColumnGrid(
+                                        options = ClinicalCycleTaxonomy.symptomOptions.filter { it.group == group },
+                                        selectedKeys = selectedSensations,
+                                        onToggle = { key ->
+                                            if (key in selectedSensations) selectedSensations.remove(key) else selectedSensations.add(key)
+                                        },
+                                        modifier = Modifier.padding(top = 6.dp),
+                                    )
+                                }
                         }
                     }
 
@@ -332,6 +347,16 @@ fun DailyLogScreen(controller: BrioAppController) {
                                 modifier = Modifier.padding(top = 4.dp),
                             )
 
+                            GroupLabel(SymptomGroup.CLIMA_DESEJO.titlePtBr, BrioPalette.AccentCoralInk, topPadding = 12.dp)
+                            SymptomEmoji4ColumnGrid(
+                                options = ClinicalCycleTaxonomy.symptomOptions.filter { it.group == SymptomGroup.CLIMA_DESEJO },
+                                selectedKeys = selectedSensations,
+                                onToggle = { key ->
+                                    if (key in selectedSensations) selectedSensations.remove(key) else selectedSensations.add(key)
+                                },
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+
                             GroupLabel("Nível de desejo sexual hoje (opcional)", BrioPalette.InkMuted, topPadding = 12.dp)
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 DesireLevel.entries.forEach { d ->
@@ -342,10 +367,10 @@ fun DailyLogScreen(controller: BrioAppController) {
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(16.dp))
-                                            .background(if (selected) BrioPalette.AccentTealSoft else Color.White)
+                                            .background(if (selected) BrioPalette.AccentTealSoft else BrioPalette.SurfaceCard)
                                             .border(
                                                 width = if (selected) 1.5.dp else 1.dp,
-                                                color = if (selected) BrioPalette.AccentTealInk else Color(0x298A663A),
+                                                color = if (selected) LocalBrioPhaseColors.current.primary else LocalBrioSurfaces.current.borderHairline,
                                                 shape = RoundedCornerShape(16.dp),
                                             )
                                             .iosSpringPress()
@@ -458,14 +483,14 @@ fun DailyLogScreen(controller: BrioAppController) {
                                         .background(if (shareNote) BrioPalette.AccentAmber else Color.Transparent)
                                         .border(
                                             width = if (shareNote) 0.dp else 1.2.dp,
-                                            color = if (shareNote) BrioPalette.AccentAmber else Color(0xFFCFC5B7),
+                                            color = if (shareNote) LocalBrioPhaseColors.current.primary else LocalBrioSurfaces.current.borderStrong,
                                             shape = RoundedCornerShape(6.dp),
                                         ),
                                 ) {
-                                    if (shareNote) AuraCheckIcon(size = 12.dp, tint = Color.White)
+                                    if (shareNote) AuraCheckIcon(size = 12.dp, tint = LocalBrioPhaseColors.current.onPrimary)
                                 }
                                 Text(
-                                    text = "Tornar esta nota visível ao parceiro (apenas se sintomas estiver liberado)",
+                                    text = "Dividir esta notinha com meu par (precisa ter Sintomas liberado)",
                                     fontFamily = LocalBrioUi.current,
                                     fontSize = 11.sp,
                                     lineHeight = 15.sp,
@@ -507,8 +532,9 @@ fun DailyLogScreen(controller: BrioAppController) {
                             lhTest = selectedLhTest,
                             date = targetDate,
                         )
-                        privateNote = ""
-                        shareNote = false
+                        controller.activeOverlay = null
+                        controller.dailyLogTargetDate = null
+                        controller.dailyLogInitialSection = DiarySectionFilter.ALL
                     },
             ) {
                 Text(
@@ -517,7 +543,7 @@ fun DailyLogScreen(controller: BrioAppController) {
                     fontFamily = LocalBrioUi.current,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = LocalBrioPhaseColors.current.onPrimary,
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -579,7 +605,7 @@ private fun AuraField(
                 .height(42.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(BrioPalette.BgIvory)
-                .border(1.dp, Color(0xFFDED5C8), RoundedCornerShape(999.dp))
+                .border(1.dp, LocalBrioSurfaces.current.borderHairline, RoundedCornerShape(999.dp))
                 .padding(horizontal = 14.dp),
         ) {
             BasicTextField(
@@ -610,7 +636,7 @@ private fun AuraNoteField(
             .height(92.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(BrioPalette.BgIvory)
-            .border(1.dp, Color(0xFFDED5C8), RoundedCornerShape(16.dp))
+            .border(1.dp, LocalBrioSurfaces.current.borderHairline, RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         if (value.isEmpty()) {

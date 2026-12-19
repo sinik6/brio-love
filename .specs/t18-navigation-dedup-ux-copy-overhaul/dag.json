@@ -33,14 +33,15 @@
         "AC-08",
         "AC-09",
         "AC-10",
-        "AC-11"
+        "AC-11",
+        "AC-12"
       ]
     },
     {
       "id": "T18_STATE_AND_TAXONOMY",
       "agent": "02-frontend-dev",
       "phase": "build",
-      "summary": "Refatorar ClinicalCycleTaxonomy com padrao Dual-Label (mantendo nomes fofos bons, melhorando apelidos confusos no clima de casal em labelPtBr e adicionando clinicalReportLabelPtBr para PDF medico), BrioAppController (navegacao canonica, calendario multi-mes, upsert de intimidade, guarda canPartnerAccess, feedbacks carinhosos), shell BrioComposeApp e topbar AuraHomeComponents.",
+      "summary": "Refatorar ClinicalCycleTaxonomy com padrao Dual-Label, BrioAppController (navegacao canonica, handleBackPress hierarquico, isDarkTopSystemBar, calendario multi-mes, upsert de intimidade, guarda canPartnerAccess, feedbacks carinhosos), MainActivity/styles.xml (Android Edge-to-Edge com icones de bateria/rede nitidos), shell BrioComposeApp, AuraDesign (detectHorizontalDragGestures) e topbar AuraHomeComponents.",
       "depends_on": [
         "T18_TDD_RED"
       ],
@@ -51,7 +52,11 @@
         "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/BrioComposeApp.kt",
         "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/AuraHomeComponents.kt",
         "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/AuraDesign.kt",
-        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/BrioCanvasGraphics.kt"
+        "mobile/composeApp/src/commonMain/kotlin/com/briolove/app/ui/BrioCanvasGraphics.kt",
+        "mobile/composeApp/src/androidMain/kotlin/com/briolove/app/MainActivity.kt",
+        "mobile/composeApp/src/androidMain/AndroidManifest.xml",
+        "mobile/composeApp/src/androidMain/res/values/styles.xml",
+        "mobile/composeApp/src/desktopMain/kotlin/com/briolove/app/main.kt"
       ],
       "acceptance_refs": [
         "AC-01",
@@ -59,7 +64,8 @@
         "AC-05",
         "AC-09",
         "AC-10",
-        "AC-11"
+        "AC-11",
+        "AC-12"
       ]
     },
     {

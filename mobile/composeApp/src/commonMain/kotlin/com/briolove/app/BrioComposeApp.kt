@@ -11,62 +11,73 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.Text
-import androidx.compose.ui.text.font.FontWeight
-import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.screens.CalendarScreen
-import com.briolove.app.screens.CouplePermissionsScreen
+import com.briolove.app.screens.ClinicalHelpScreen
 import com.briolove.app.screens.CoupleConnectionScreen
+import com.briolove.app.screens.CouplePermissionsScreen
 import com.briolove.app.screens.DailyLogScreen
 import com.briolove.app.screens.HormonesAndReportScreen
 import com.briolove.app.screens.IntimacyScreen
-import com.briolove.app.screens.OnboardingScreen
 import com.briolove.app.screens.NotificationCenterScreen
+import com.briolove.app.screens.OnboardingScreen
 import com.briolove.app.screens.PhasesScreen
 import com.briolove.app.screens.PrivacyAccountScreen
 import com.briolove.app.screens.TodayScreen
 import com.briolove.app.state.AppOverlay
 import com.briolove.app.state.AppPrimaryTab
 import com.briolove.app.state.BrioAppController
+import com.briolove.app.state.DiarySectionFilter
+import com.briolove.app.state.UiFeedbackBanner
 import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.BrioTheme
 import com.briolove.app.theme.LocalBrioPhaseColors
+import com.briolove.app.theme.LocalBrioSurfaces
+import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.theme.PhaseColorScheme
+import com.briolove.app.theme.brioSurfaceTokensFor
 import com.briolove.app.theme.phaseColorSchemeFor
-import com.briolove.shared.cycle.CalendarDayMarker
-import com.briolove.shared.prediction.CyclePhase
 import com.briolove.app.ui.AuraBottomNav
 import com.briolove.app.ui.BrioVectorGlyph
+import com.briolove.app.ui.ThemeInspectorOverlay
 import com.briolove.shared.cycle.BrioGlyphKey
-import androidx.compose.foundation.border
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
+import com.briolove.shared.cycle.CalendarDayMarker
+import com.briolove.shared.prediction.CyclePhase
 import kotlinx.coroutines.delay
 
 /** Reative quando cadastro e autenticação estiverem prontos para uso. */
@@ -113,38 +124,55 @@ fun BrioComposeApp(controller: BrioAppController) {
             if (controller.inAppNotification == current) controller.inAppNotification = null
         }
     }
+    LaunchedEffect(controller.banner) {
+        val current = controller.banner
+        if (current is UiFeedbackBanner.Success || current is UiFeedbackBanner.Error) {
+            delay(4_000)
+            if (controller.banner == current) controller.banner = UiFeedbackBanner.Idle
+        }
+    }
+
+    val isDark = controller.resolveIsDark(isSystemInDarkTheme())
+    val surfaces = brioSurfaceTokensFor(isDark)
     val selectedWeekCell = controller.currentWeekCells.firstOrNull { it.date == controller.activeTodayDate }
     val isFertileDay = selectedWeekCell != null &&
         CalendarDayMarker.FERTILE_WINDOW in selectedWeekCell.markers &&
         controller.ringState.phase != CyclePhase.OVULATORY
-    val targetPhaseScheme = phaseColorSchemeFor(controller.ringState.phase, isFertileDay).let { phase ->
-        if (controller.darkThemeEnabled) phase.copy(
-            ink = BrioPalette.StudioText,
-            bg = BrioPalette.StudioBg,
-            glow = Color(0x335F3B43),
-            container = when (controller.ringState.phase) {
-                CyclePhase.MENSTRUAL -> Color(0xFF3B2029)
-                CyclePhase.OVULATORY -> Color(0xFF1C2E42)
-                CyclePhase.FOLLICULAR -> Color(0xFF3B2B22)
-                CyclePhase.LUTEAL -> Color(0xFF38252B)
-                else -> Color(0xFF40252D)
-            },
-        ) else phase
-    }
+    val targetPhaseScheme = phaseColorSchemeFor(
+        phase = controller.ringState.phase,
+        isFertileDay = isFertileDay,
+        darkTheme = isDark,
+    )
     val pPrimary by animateColorAsState(targetPhaseScheme.primary, tween(600), label = "sysPrimary")
     val pSoft by animateColorAsState(targetPhaseScheme.softAccent, tween(600), label = "sysSoft")
     val pInk by animateColorAsState(targetPhaseScheme.ink, tween(600), label = "sysInk")
+    val pOnPrimary by animateColorAsState(targetPhaseScheme.onPrimary, tween(600), label = "sysOnPrimary")
     val pBg by animateColorAsState(targetPhaseScheme.bg, tween(600), label = "sysBg")
     val pGlow by animateColorAsState(targetPhaseScheme.glow, tween(600), label = "sysGlow")
     val pContainer by animateColorAsState(targetPhaseScheme.container, tween(600), label = "sysContainer")
-    val animatedPhaseScheme = PhaseColorScheme(pPrimary, pSoft, pInk, pBg, pGlow, pContainer)
+    val animatedPhaseScheme = PhaseColorScheme(pPrimary, pSoft, pInk, pOnPrimary, pBg, pGlow, pContainer)
 
-    BrioTheme(darkTheme = controller.darkThemeEnabled) {
-        CompositionLocalProvider(LocalBrioPhaseColors provides animatedPhaseScheme) {
+    BrioTheme(
+        darkTheme = isDark,
+        phase = controller.ringState.phase,
+        isFertileDay = isFertileDay,
+    ) {
+        // Fundo real sob a barra de status/navegação do Android (INV-09)
+        val systemBarBackdrop = when {
+            controller.enlargedPhoto != null -> surfaces.scrim
+            isDark -> surfaces.bgCanvas
+            controller.activeOverlay != null -> surfaces.bgCanvas
+            controller.activeTab == AppPrimaryTab.MORE && controller.mossPhasesEnabled -> surfaces.mossCardBg
+            else -> animatedPhaseScheme.bg
+        }
+        CompositionLocalProvider(
+            LocalBrioSurfaces provides surfaces,
+            LocalBrioPhaseColors provides animatedPhaseScheme,
+        ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(animatedPhaseScheme.bg)
+                    .background(systemBarBackdrop)
                     .windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
                 if (AUTH_FLOW_ENABLED) {
@@ -167,10 +195,6 @@ fun BrioComposeApp(controller: BrioAppController) {
     }
 }
 
-/**
- * Shell fiel ao `app-body` do artboard: conteúdo full-bleed + tab bar de 64dp.
- * Nada de Scaffold/TopAppBar/tonalElevation Material 3.
- */
 @Composable
 private fun AuthenticatedAppShell(controller: BrioAppController) {
     Box(modifier = Modifier.fillMaxSize()) {
@@ -183,7 +207,6 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                 AnimatedContent(
                     targetState = controller.activeTab,
                     transitionSpec = {
-                        // Direção segue a ordem visual da bottom nav, não a ordem do enum.
                         iosSlideTransition(forward = visualTabIndex(targetState) >= visualTabIndex(initialState))
                     },
                     label = "tabTransition",
@@ -200,8 +223,9 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
 
             AuraBottomNav(
                 activeTab = controller.activeTab,
-                moss = controller.mossPhasesEnabled && controller.activeTab == AppPrimaryTab.MORE,
+                moss = !controller.darkThemeEnabled && controller.mossPhasesEnabled && controller.activeTab == AppPrimaryTab.MORE,
                 onSelect = { tab ->
+                    controller.enlargedPhoto = null
                     controller.activeOverlay = null
                     controller.activeTab = tab
                 },
@@ -210,7 +234,12 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
 
         val overlay = controller.activeOverlay
         LaunchedEffect(overlay) {
-            if (overlay == null) controller.dailyLogTargetDate = null
+            if (overlay == null) {
+                controller.dailyLogTargetDate = null
+                controller.dailyLogInitialSection = DiarySectionFilter.ALL
+                controller.intimacyTargetDate = null
+                controller.enlargedPhoto = null
+            }
         }
         if (overlay != null) {
             AnimatedContent(
@@ -230,27 +259,89 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                         AppOverlay.COUPLE_PERMISSIONS -> CouplePermissionsScreen(controller)
                         AppOverlay.INTIMACY -> IntimacyScreen(controller)
                         AppOverlay.DAILY_LOG -> DailyLogScreen(controller)
-                        AppOverlay.HORMONES_REPORT -> HormonesAndReportScreen(controller)
                         AppOverlay.PARTNER_NUDGES, AppOverlay.COUPLE_CHAT -> CoupleConnectionScreen(controller)
                         AppOverlay.NOTIFICATION_CENTER, AppOverlay.NUDGE_INBOX, AppOverlay.PHOTO_INBOX -> NotificationCenterScreen(controller)
+                        AppOverlay.CLINICAL_HELP -> ClinicalHelpScreen(controller)
                     }
                 }
             }
         }
+
+        // Lightbox in-window para foto ampliada (sem Dialog separado que alterava a cor da status bar)
+        val lbSurfaces = LocalBrioSurfaces.current
+        controller.enlargedPhoto?.let { photo ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(lbSurfaces.scrim) // color-allow: overlay de lightbox
+                    .clickable(role = Role.Button, onClickLabel = "Fechar foto ampliada") {
+                        controller.enlargedPhoto = null
+                    }
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    bitmap = photo.image,
+                    contentDescription = "Foto recebida ampliada",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 680.dp)
+                        .clip(RoundedCornerShape(22.dp)),
+                    contentScale = ContentScale.Fit,
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(lbSurfaces.surfaceElevated.copy(alpha = 0.90f))
+                        .border(1.dp, lbSurfaces.borderStrong, RoundedCornerShape(999.dp))
+                        .clickable(role = Role.Button) { controller.enlargedPhoto = null }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "Fechar",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = lbSurfaces.inkPrimary,
+                    )
+                }
+            }
+        }
+
+        if (controller.themeInspectorOpen) {
+            val selectedCell = controller.currentWeekCells.firstOrNull { it.date == controller.activeTodayDate }
+            val fertile = selectedCell != null &&
+                CalendarDayMarker.FERTILE_WINDOW in selectedCell.markers &&
+                controller.ringState.phase != CyclePhase.OVULATORY
+            ThemeInspectorOverlay(
+                currentMode = controller.themeMode,
+                currentPhase = controller.ringState.phase,
+                currentFertile = fertile,
+                mossEnabled = controller.mossPhasesEnabled,
+                onClose = { controller.themeInspectorOpen = false },
+                onApplyThemeMode = { controller.setThemeMode(it) },
+                onToggleMoss = { controller.mossPhasesEnabled = it },
+            )
+        }
+
         val notice = controller.inAppNotification
         if (notice != null && overlay == null) {
             Row(
-                Modifier.align(Alignment.TopCenter)
+                Modifier
+                    .align(Alignment.TopCenter)
                     .padding(top = 12.dp, start = 16.dp, end = 16.dp)
                     .fillMaxWidth()
                     .shadow(8.dp, RoundedCornerShape(18.dp), ambientColor = BrioPalette.WarmShadow, spotColor = BrioPalette.WarmShadow)
                     .clip(RoundedCornerShape(18.dp))
-                    // Segue o tema: claro no modo claro, painel escuro só no modo escuro.
                     .background(BrioPalette.SurfaceCard)
                     .border(1.dp, BrioPalette.DividerWarm, RoundedCornerShape(18.dp))
                     .semantics { liveRegion = LiveRegionMode.Polite }
-                    .clickable(role = Role.Button, onClickLabel = "Abrir notificações") {
+                    .clickable(role = Role.Button, onClickLabel = "Abrir novidades do casal") {
                         controller.inAppNotification = null
+                        controller.markNotificationsSeen()
                         controller.activeOverlay = AppOverlay.NOTIFICATION_CENTER
                     }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -262,7 +353,64 @@ private fun AuthenticatedAppShell(controller: BrioAppController) {
                     size = 20.dp,
                     modifier = Modifier.padding(end = 12.dp),
                 )
-                Text(notice, fontFamily = LocalBrioUi.current, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = BrioPalette.InkDark)
+                Text(
+                    text = notice,
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = BrioPalette.InkDark,
+                )
+            }
+        }
+
+        // Banner global de feedback (INV-07) — visível em qualquer aba ou overlay
+        val feedback = controller.banner
+        if (feedback is UiFeedbackBanner.Success || feedback is UiFeedbackBanner.Error) {
+            val isError = feedback is UiFeedbackBanner.Error
+            val message = when (feedback) {
+                is UiFeedbackBanner.Success -> feedback.message
+                is UiFeedbackBanner.Error -> feedback.message
+                else -> ""
+            }
+            val accent = when {
+                isError -> lbSurfaces.alertError
+                else -> LocalBrioPhaseColors.current.primary
+            }
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = if (overlay == null) 76.dp else 18.dp,
+                    )
+                    .fillMaxWidth()
+                    .shadow(8.dp, RoundedCornerShape(16.dp), ambientColor = BrioPalette.WarmShadow, spotColor = BrioPalette.WarmShadow)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(BrioPalette.SurfaceCard)
+                    .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .clickable(role = Role.Button, onClickLabel = "Dispensar aviso") {
+                        controller.banner = UiFeedbackBanner.Idle
+                    }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                BrioVectorGlyph(
+                    key = if (isError) BrioGlyphKey.SHIELD_SPACE else BrioGlyphKey.SPARKLE,
+                    tint = accent,
+                    size = 18.dp,
+                )
+                Text(
+                    text = message,
+                    fontFamily = LocalBrioUi.current,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = BrioPalette.InkDark,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }

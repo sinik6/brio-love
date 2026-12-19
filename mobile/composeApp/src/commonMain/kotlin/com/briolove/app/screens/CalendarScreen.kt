@@ -39,20 +39,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.briolove.app.state.BrioAppController
+import com.briolove.app.state.DiarySectionFilter
 import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.ui.AuraEditorialCard
-import com.briolove.app.ui.AuraSegmentedPill
+import com.briolove.app.ui.AuraMonthChevron
+import com.briolove.app.ui.AuraRoundIconButton
+import com.briolove.app.ui.AuraSymPill
 import com.briolove.app.ui.AuraTopBar
-import com.briolove.app.ui.BotanicalTips4x3Grid
 import com.briolove.app.ui.IntimacyHeartIndicator
 import com.briolove.app.ui.auraAmbientBackground
 import com.briolove.app.ui.iosSpringPress
 import com.briolove.shared.cycle.CalendarDayCell
 import com.briolove.shared.cycle.CalendarDayMarker
-import com.briolove.shared.cycle.FlowLevel
-import com.briolove.shared.intimacy.TriChoice
+import com.briolove.shared.domain.ShareCategory
 
 private val MONTH_NAMES = listOf(
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -62,16 +65,24 @@ private val MONTH_NAMES = listOf(
 /**
  * Artboard 05 — Calendário do ciclo (fusão Flo + editorial).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarScreen(controller: BrioAppController) {
+    val isPartner = controller.activeRole == "parceiro"
+    val canSeePhases = controller.canPartnerAccess(ShareCategory.FASES)
+    val canSeeMoods = controller.canPartnerAccess(ShareCategory.HUMOR)
+    val canSeeSymptoms = controller.canPartnerAccess(ShareCategory.SINTOMAS)
+    val canSeeRelations = controller.canPartnerAccess(ShareCategory.RELACOES)
+
     val grid = controller.calendarGrid
     val monthLabel = "${MONTH_NAMES[grid.monthNumber - 1]} ${grid.year}"
+    val isCurrentMonth = grid.year == controller.today.year && grid.monthNumber == controller.today.monthNumber
 
     val selected = controller.selectedCalendarDay
         ?: grid.days.firstOrNull { it.isToday }
         ?: grid.days.firstOrNull()
 
-    // Células iniciais vazias conforme o dia da semana do dia 1 (domingo = coluna 0)
+    // Células iniciais vazias conforme o dia da semana do dia 1 (segunda = coluna 0)
     val leadingBlanks = runCatching {
         grid.days.first().date.dayOfWeek.ordinal % 7
     }.getOrDefault(0)
@@ -81,32 +92,104 @@ fun CalendarScreen(controller: BrioAppController) {
             .fillMaxSize()
             .auraAmbientBackground(com.briolove.app.ui.AuraWash.CORAL),
     ) {
+        if (!canSeePhases) {
+            AuraTopBar(
+                left = {
+                    Text(
+                        text = "Calendário",
+                        fontFamily = LocalBrioSerif.current,
+                        fontSize = 22.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrioPalette.InkDark,
+                        maxLines = 1,
+                    )
+                },
+            )
+            Column(modifier = Modifier.padding(16.dp)) {
+                AuraEditorialCard {
+                    Text(
+                        text = "No tempinho dela",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BrioPalette.InkDark,
+                    )
+                    Text(
+                        text = if (controller.isLinkPaused) {
+                            "O compartilhamento está em uma pausa rápida agora."
+                        } else {
+                            "Por enquanto, o calendário do ciclo está guardado só para ela."
+                        },
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = BrioPalette.InkMuted,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+            return@Column
+        }
+
         AuraTopBar(
             left = {
-                Text(
-                    text = monthLabel,
-                    fontFamily = LocalBrioSerif.current,
-                    fontSize = 22.sp,
-                    lineHeight = 24.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = BrioPalette.InkDark,
-                    maxLines = 1,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AuraRoundIconButton(
+                        desc = "Mês anterior",
+                        onClick = { controller.shiftCalendarMonth(-1) },
+                    ) {
+                        AuraMonthChevron(back = true, size = 15.dp, tint = BrioPalette.InkDark)
+                    }
+                    Text(
+                        text = monthLabel,
+                        fontFamily = LocalBrioSerif.current,
+                        fontSize = 19.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrioPalette.InkDark,
+                        maxLines = 1,
+                    )
+                    AuraRoundIconButton(
+                        desc = "Próximo mês",
+                        onClick = { controller.shiftCalendarMonth(1) },
+                    ) {
+                        AuraMonthChevron(back = false, size = 15.dp, tint = BrioPalette.InkDark)
+                    }
+                }
             },
             right = {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(BrioPalette.AccentCoralSoft)
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                ) {
-                    Text(
-                        text = "Ciclo + Previsão",
-                        fontFamily = LocalBrioUi.current,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = BrioPalette.AccentCoralInk,
-                    )
+                if (!isCurrentMonth) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(BrioPalette.AccentCoral)
+                            .clickable(role = Role.Button) { controller.jumpCalendarToToday() }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = "Hoje",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = LocalBrioPhaseColors.current.onPrimary,
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(LocalBrioPhaseColors.current.container)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        Text(
+                            text = "Ciclo + Previsão",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (controller.darkThemeEnabled) BrioPalette.NightCoral else BrioPalette.AccentCoralInk,
+                        )
+                    }
                 }
             },
         )
@@ -123,7 +206,15 @@ fun CalendarScreen(controller: BrioAppController) {
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             ) {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    listOf("S", "T", "Q", "Q", "S", "S", "D").forEach { letter ->
+                    listOf(
+                        "S" to "Segunda-feira",
+                        "T" to "Terça-feira",
+                        "Q" to "Quarta-feira",
+                        "Q" to "Quinta-feira",
+                        "S" to "Sexta-feira",
+                        "S" to "Sábado",
+                        "D" to "Domingo",
+                    ).forEach { (letter, fullName) ->
                         Text(
                             text = letter,
                             fontFamily = LocalBrioUi.current,
@@ -131,7 +222,9 @@ fun CalendarScreen(controller: BrioAppController) {
                             fontWeight = FontWeight.Bold,
                             color = BrioPalette.InkMuted,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { contentDescription = fullName },
                         )
                     }
                 }
@@ -152,8 +245,8 @@ fun CalendarScreen(controller: BrioAppController) {
                                         CalendarDay(
                                             cell = cell,
                                             selected = selected?.date == cell.date,
-                                            hasIntimacy = controller.hasIntimacyOn(cell.date) || CalendarDayMarker.INTIMACY_DISCREET in cell.markers,
-                                            orgasmCount = controller.orgasmCountOn(cell.date),
+                                            hasIntimacy = canSeeRelations && (controller.hasIntimacyOn(cell.date) || CalendarDayMarker.INTIMACY_DISCREET in cell.markers),
+                                            orgasmCount = if (canSeeRelations) controller.orgasmCountOn(cell.date) else 0,
                                             onClick = { controller.selectedCalendarDay = cell },
                                         )
                                     }
@@ -169,10 +262,10 @@ fun CalendarScreen(controller: BrioAppController) {
             if (selected != null) {
                 val selDate = selected.date
                 val dayLog = controller.getDailyLogForDate(selDate)
-                val dayMoods = dayLog?.moods.orEmpty()
-                val daySymptoms = dayLog?.sensations.orEmpty()
-                val dayOrgasms = controller.orgasmCountOn(selDate)
-                val dayHasSex = controller.hasIntimacyOn(selDate)
+                val dayMoods = if (canSeeMoods) dayLog?.moods.orEmpty() else emptyList()
+                val daySymptoms = if (canSeeSymptoms) dayLog?.sensations.orEmpty() else emptyList()
+                val dayOrgasms = if (canSeeRelations) controller.orgasmCountOn(selDate) else 0
+                val dayHasSex = canSeeRelations && controller.hasIntimacyOn(selDate)
                 val daySuggestions = controller.suggestionsForDate(selDate)
                 val dayRituals = controller.recommendedRitualsForDate(selDate)
 
@@ -192,23 +285,25 @@ fun CalendarScreen(controller: BrioAppController) {
                             fontWeight = FontWeight.Bold,
                             color = BrioPalette.InkDark,
                         )
-                        val isMenstrual = CalendarDayMarker.LOGGED_MENSTRUATION in selected.markers
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(if (isMenstrual) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
-                                .clickable {
-                                    controller.recordCyclePeriod(selDate, selDate, FlowLevel.MEDIO)
-                                }
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                        ) {
-                            Text(
-                                text = if (isMenstrual) "Menstruação ativa" else "Marcar menstruação",
-                                fontFamily = LocalBrioUi.current,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isMenstrual) Color.White else BrioPalette.InkDark,
-                            )
+                        if (!isPartner) {
+                            val isMenstrual = CalendarDayMarker.LOGGED_MENSTRUATION in selected.markers
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(if (isMenstrual) BrioPalette.AccentCoral else BrioPalette.ChipWarmBg)
+                                    .clickable(role = Role.Button) {
+                                        controller.toggleMenstrualDay(selDate)
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                            ) {
+                                Text(
+                                    text = if (isMenstrual) "Menstruação ativa" else "Marcar menstruação",
+                                    fontFamily = LocalBrioUi.current,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isMenstrual) LocalBrioPhaseColors.current.onPrimary else LocalBrioSurfaces.current.inkPrimary,
+                                )
+                            }
                         }
                     }
 
@@ -221,89 +316,73 @@ fun CalendarScreen(controller: BrioAppController) {
                         modifier = Modifier.padding(top = 3.dp, bottom = 10.dp),
                     )
 
-                    Text(
-                        text = dayLog?.let {
-                            if (dayMoods.isEmpty() && daySymptoms.isEmpty()) "Diário preenchido."
-                            else "${dayMoods.size} humor(es) · ${daySymptoms.size} sintoma(s) registrados"
-                        } ?: "Nada registrado neste dia.",
-                        fontFamily = LocalBrioUi.current,
-                        fontSize = 11.5.sp,
-                        color = BrioPalette.InkSecondary,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                    CalendarActionPill(
-                        label = "Abrir diário desta data",
-                        primary = true,
-                        onClick = {
-                            controller.dailyLogTargetDate = selDate
-                            controller.activeOverlay = AppOverlay.DAILY_LOG
-                        },
-                    )
+                    if (canSeeMoods || canSeeSymptoms) {
+                        Text(
+                            text = when {
+                                dayLog == null -> "Nada anotado neste dia."
+                                dayMoods.isEmpty() && daySymptoms.isEmpty() -> "Diário preenchido."
+                                else -> buildList {
+                                    if (canSeeMoods && dayMoods.isNotEmpty()) add("${dayMoods.size} humor(es)")
+                                    if (canSeeSymptoms && daySymptoms.isNotEmpty()) add("${daySymptoms.size} sintoma(s)")
+                                }.joinToString(" · ").ifEmpty { "Diário preenchido." }
+                            },
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.5.sp,
+                            color = BrioPalette.InkSecondary,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
 
-                    Text(
-                        text = "RELAÇÃO ÍNTIMA",
-                        fontFamily = LocalBrioUi.current,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        color = BrioPalette.InkMuted,
-                        modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val sexActive = dayHasSex && dayOrgasms <= 1
-                        val twoActive = dayHasSex && dayOrgasms == 2
-                        val overTwoActive = dayHasSex && dayOrgasms > 2
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(if (sexActive) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
-                                .clickable {
-                                    controller.logIntimacyEvent(selDate, TriChoice.NAO_INFORMAR, emptyList(), TriChoice.SIM, 1)
-                                }
-                                .padding(horizontal = 11.dp, vertical = 5.dp),
+                    if (!isPartner) {
+                        CalendarActionPill(
+                            label = "Abrir diário desta data",
+                            primary = true,
+                            onClick = { controller.openDailyLog(selDate, DiarySectionFilter.ALL) },
+                        )
+
+                        Text(
+                            text = "MOMENTO A DOIS",
+                            fontFamily = LocalBrioUi.current,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp,
+                            color = BrioPalette.InkMuted,
+                            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Text(
-                                text = "Teve sexo",
-                                fontFamily = LocalBrioUi.current,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (sexActive) Color.White else BrioPalette.InkDark,
+                            val sexActive = dayHasSex && dayOrgasms <= 1
+                            val twoActive = dayHasSex && dayOrgasms == 2
+                            val overTwoActive = dayHasSex && dayOrgasms > 2
+                            QuickIntimacyChip(
+                                label = "Sem registro",
+                                active = !dayHasSex,
+                                onClick = { controller.setQuickIntimacyForDate(selDate, null) },
+                            )
+                            QuickIntimacyChip(
+                                label = "Momento a dois",
+                                active = sexActive,
+                                onClick = { controller.setQuickIntimacyForDate(selDate, if (sexActive) null else 1) },
+                            )
+                            QuickIntimacyChip(
+                                label = "2 orgasmos",
+                                active = twoActive,
+                                onClick = { controller.setQuickIntimacyForDate(selDate, if (twoActive) null else 2) },
+                            )
+                            QuickIntimacyChip(
+                                label = "3+ orgasmos",
+                                active = overTwoActive,
+                                onClick = { controller.setQuickIntimacyForDate(selDate, if (overTwoActive) null else 3) },
                             )
                         }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(if (twoActive) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
-                                .clickable {
-                                    controller.logIntimacyEvent(selDate, TriChoice.NAO_INFORMAR, emptyList(), TriChoice.SIM, 2)
-                                }
-                                .padding(horizontal = 11.dp, vertical = 5.dp),
-                        ) {
-                            Text(
-                                text = "2 orgasmos",
-                                fontFamily = LocalBrioUi.current,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (twoActive) Color.White else BrioPalette.InkDark,
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(if (overTwoActive) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
-                                .clickable {
-                                    controller.logIntimacyEvent(selDate, TriChoice.NAO_INFORMAR, emptyList(), TriChoice.SIM, 3)
-                                }
-                                .padding(horizontal = 11.dp, vertical = 5.dp),
-                        ) {
-                            Text(
-                                text = "3+ orgasmos",
-                                fontFamily = LocalBrioUi.current,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (overTwoActive) Color.White else BrioPalette.InkDark,
-                            )
-                        }
+                        Box(modifier = Modifier.height(8.dp))
+                        CalendarActionPill(
+                            label = "Detalhes e proteção",
+                            primary = false,
+                            onClick = { controller.openIntimacyLog(selDate) },
+                        )
                     }
                 }
 
@@ -312,7 +391,7 @@ fun CalendarScreen(controller: BrioAppController) {
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 ) {
                     Text(
-                        text = "Recomendações para o Dia ${selDate.dayOfMonth}",
+                        text = "Cuidados sugeridos para ${selDate.dayOfMonth}/${selDate.monthNumber}",
                         fontFamily = LocalBrioUi.current,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -321,7 +400,7 @@ fun CalendarScreen(controller: BrioAppController) {
                     val topSuggestion = daySuggestions.firstOrNull()
                     if (topSuggestion != null) {
                         Text(
-                            text = topSuggestion.titularText,
+                            text = if (isPartner) topSuggestion.partnerText else topSuggestion.titularText,
                             fontFamily = LocalBrioUi.current,
                             fontSize = 11.5.sp,
                             lineHeight = 16.5.sp,
@@ -329,14 +408,38 @@ fun CalendarScreen(controller: BrioAppController) {
                             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
                         )
                     }
-                    BotanicalTips4x3Grid(
-                        activeTips = dayRituals.toSet(),
-                        onToggleTip = {},
-                    )
+                    if (dayRituals.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp),
+                        ) {
+                            dayRituals.forEach { ritual ->
+                                AuraSymPill(label = ritual)
+                            }
+                        }
+                    }
                 }
             }
-
         }
+    }
+}
+
+@Composable
+private fun QuickIntimacyChip(label: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (active) BrioPalette.AccentCoral else BrioPalette.ChipWarmBg)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = label,
+            fontFamily = LocalBrioUi.current,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (active) LocalBrioPhaseColors.current.onPrimary else LocalBrioSurfaces.current.inkPrimary,
+        )
     }
 }
 
@@ -377,7 +480,7 @@ private fun CalendarActionPill(label: String, primary: Boolean, onClick: () -> U
         modifier = Modifier
             .heightIn(min = 40.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(if (primary) BrioPalette.AccentCoral else Color(0xFFF3ECE2))
+            .background(if (primary) BrioPalette.AccentCoral else BrioPalette.ChipWarmBg)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
@@ -386,7 +489,7 @@ private fun CalendarActionPill(label: String, primary: Boolean, onClick: () -> U
             fontFamily = LocalBrioUi.current,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (primary) Color.White else BrioPalette.InkDark,
+            color = if (primary) LocalBrioPhaseColors.current.onPrimary else LocalBrioSurfaces.current.inkPrimary,
         )
     }
 }
@@ -482,7 +585,7 @@ private fun CalendarDay(
                 fontSize = 12.5.sp,
                 fontWeight = if (solid || dashedCoral || dottedTeal) FontWeight.Bold else FontWeight.SemiBold,
                 color = when {
-                    solid -> Color.White
+                    solid -> LocalBrioPhaseColors.current.onPrimary
                     // Tons "ink" garantem contraste AA no número (coral/azul puros ficavam ~3.5:1).
                     dashedCoral -> BrioPalette.AccentCoralInk
                     dottedTeal -> BrioPalette.AccentTealInk

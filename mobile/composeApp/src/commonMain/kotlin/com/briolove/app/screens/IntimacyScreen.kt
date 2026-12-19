@@ -17,7 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -30,12 +35,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
 import com.briolove.app.state.BrioAppController
 import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioPhaseColors
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.ui.AuraEditorialCard
 import com.briolove.app.ui.AuraKicker
@@ -50,15 +64,20 @@ import kotlinx.datetime.LocalDate
 /**
  * Relação — proteção, métodos, orgasmo individual (CA06) e alerta fértil neutro (CA08).
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun IntimacyScreen(controller: BrioAppController) {
-    var dateText by remember { mutableStateOf("2026-12-14") }
+    var selectedDate by remember(controller.intimacyTargetDate) {
+        mutableStateOf(controller.intimacyTargetDate ?: controller.activeTodayDate)
+    }
+    var showDatePicker by remember { mutableStateOf(false) }
     var condom by remember { mutableStateOf(TriChoice.NAO_INFORMAR) }
     val selectedMethods = remember { mutableStateListOf<String>() }
     var selfOrgasm by remember { mutableStateOf(TriChoice.NAO_INFORMAR) }
     var selfCountText by remember { mutableStateOf("") }
 
+    val formattedDate = "${selectedDate.dayOfMonth.toString().padStart(2, '0')}/${selectedDate.monthNumber.toString().padStart(2, '0')}/${selectedDate.year}"
+    val yesterday = LocalDate.fromEpochDays(controller.today.toEpochDays() - 1)
     val methodOptions = listOf("DIU", "Pílula", "Coito interrompido", "Injetável", "Anel vaginal")
 
     Column(
@@ -68,7 +87,7 @@ fun IntimacyScreen(controller: BrioAppController) {
     ) {
         AuraScreenTopBar(
             title = "Relação",
-            onBack = { controller.activeOverlay = null },
+            onBack = { controller.handleBackPress() },
             titleSizeSp = 19f,
         )
 
@@ -85,7 +104,7 @@ fun IntimacyScreen(controller: BrioAppController) {
                     .fillMaxWidth()
                     .padding(bottom = 12.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF262820), Color(0xFF171814))))
+                    .background(LocalBrioSurfaces.current.mossCardBg)
                     .padding(16.dp),
             ) {
                 Column {
@@ -94,40 +113,101 @@ fun IntimacyScreen(controller: BrioAppController) {
                         fontFamily = LocalBrioUi.current,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFF4F1EA),
+                        color = LocalBrioSurfaces.current.mossCardInk,
                     )
                     Text(
                         text = "O registro da outra pessoa permanece bloqueado e só pode ser editado na conta dela.",
                         fontFamily = LocalBrioUi.current,
                         fontSize = 11.sp,
                         lineHeight = 15.sp,
-                        color = Color(0xFFA3A096),
+                        color = LocalBrioSurfaces.current.mossCardInk.copy(alpha = 0.72f),
                         modifier = Modifier.padding(top = 3.dp),
                     )
                     Text(
                         text = "Sem rankings, metas ou comparações.",
                         fontFamily = LocalBrioUi.current,
                         fontSize = 11.sp,
-                        color = Color(0xFFD9D3C7),
+                        color = LocalBrioSurfaces.current.mossCardInk.copy(alpha = 0.88f),
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }
 
             AuraKicker("Quando aconteceu", modifier = Modifier.padding(bottom = 8.dp))
-            Column(modifier = Modifier.padding(bottom = 12.dp)) {
-                AuraInputBox(
-                    value = dateText,
-                    placeholder = "AAAA-MM-DD",
-                    onValueChange = { dateText = it },
-                )
+            Column(modifier = Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BrioSelectablePill(
+                        label = "Hoje",
+                        selected = selectedDate == controller.today,
+                        onClick = { selectedDate = controller.today },
+                    )
+                    BrioSelectablePill(
+                        label = "Ontem",
+                        selected = selectedDate == yesterday,
+                        onClick = { selectedDate = yesterday },
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(BrioPalette.SurfaceCard)
+                        .border(1.dp, BrioPalette.DividerWarm, RoundedCornerShape(999.dp))
+                        .clickable(role = Role.Button, onClickLabel = "Escolher data da relação") { showDatePicker = true }
+                        .semantics { contentDescription = "Data da relação: $formattedDate" }
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Text(
+                        text = formattedDate,
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrioPalette.InkDark,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "Alterar data",
+                        fontFamily = LocalBrioUi.current,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BrioPalette.AccentCoralInk,
+                    )
+                }
                 Text(
-                    text = "Use o formato AAAA-MM-DD. Datas na janela fértil exibem um aviso neutro.",
+                    text = "Datas na janela fértil exibem um aviso neutro e acolhedor.",
                     fontFamily = LocalBrioUi.current,
                     fontSize = 11.sp,
                     color = BrioPalette.InkMuted,
-                    modifier = Modifier.padding(start = 6.dp, top = 5.dp),
+                    modifier = Modifier.padding(start = 6.dp),
                 )
+            }
+
+            if (showDatePicker) {
+                val initialMillis = selectedDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+                val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+                DatePickerDialog(
+                    onDismissRequest = { showDatePicker = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            pickerState.selectedDateMillis?.let { ms ->
+                                selectedDate = Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.UTC).date
+                            }
+                            showDatePicker = false
+                        }) { Text("Confirmar", color = BrioPalette.AccentCoralInk) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDatePicker = false }) {
+                            Text("Cancelar", color = BrioPalette.InkSecondary)
+                        }
+                    },
+                ) {
+                    DatePicker(state = pickerState, showModeToggle = true)
+                }
             }
 
             AuraEditorialCard(modifier = Modifier.padding(bottom = 12.dp)) {
@@ -193,7 +273,7 @@ fun IntimacyScreen(controller: BrioAppController) {
 
             AuraEditorialCard(modifier = Modifier.padding(bottom = 12.dp)) {
                 Text(
-                    text = "Seu registro individual (${controller.activeRole})",
+                    text = "Seu registro individual",
                     fontFamily = LocalBrioUi.current,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -234,8 +314,8 @@ fun IntimacyScreen(controller: BrioAppController) {
                         .fillMaxWidth()
                         .padding(bottom = 12.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .background(Color(0xFFFBF1E3))
-                        .border(1.dp, Color(0x66D88B30), RoundedCornerShape(18.dp))
+                        .background(LocalBrioSurfaces.current.surfaceChip)
+                        .border(1.dp, LocalBrioPhaseColors.current.primary.copy(alpha = 0.40f), RoundedCornerShape(18.dp))
                         .padding(14.dp),
                 ) {
                     Text(
@@ -266,14 +346,17 @@ fun IntimacyScreen(controller: BrioAppController) {
                     .background(BrioPalette.AccentCoral)
                     .iosSpringPress()
                     .clickable {
-                        val parsedDate = runCatching { LocalDate.parse(dateText.trim()) }.getOrNull() ?: controller.today
-                        controller.logIntimacyEvent(
-                            date = parsedDate,
+                        val saved = controller.logIntimacyEvent(
+                            date = selectedDate,
                             condom = condom,
                             methods = selectedMethods.toList(),
                             selfOrgasm = selfOrgasm,
                             selfCount = selfCountText.toIntOrNull(),
                         )
+                        if (saved) {
+                            controller.activeOverlay = null
+                            controller.intimacyTargetDate = null
+                        }
                     },
             ) {
                 Text(
@@ -281,7 +364,7 @@ fun IntimacyScreen(controller: BrioAppController) {
                     fontFamily = LocalBrioUi.current,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = LocalBrioPhaseColors.current.onPrimary,
                 )
             }
         }
@@ -300,8 +383,8 @@ private fun AuraInputBox(
             .fillMaxWidth()
             .height(40.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(Color.White)
-            .border(1.dp, Color(0xFFDED5C8), RoundedCornerShape(999.dp))
+            .background(BrioPalette.SurfaceCard)
+            .border(1.dp, BrioPalette.DividerWarm, RoundedCornerShape(999.dp))
             .padding(horizontal = 14.dp),
     ) {
         if (value.isEmpty()) {

@@ -55,7 +55,9 @@ import androidx.compose.ui.unit.sp
 import com.briolove.app.state.BrioAppController
 import com.briolove.app.state.UiFeedbackBanner
 import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.app.ui.AuraCheckIcon
 import com.briolove.app.ui.AuraKicker
@@ -101,7 +103,7 @@ fun OnboardingScreen(controller: BrioAppController) {
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(58.dp)
-                    .background(Color.White, CircleShape)
+                    .background(LocalBrioSurfaces.current.surfaceElevated, CircleShape)
                     .border(1.dp, BrioPalette.CardHairline, CircleShape),
             ) {
                 BrioVectorGlyph(
@@ -167,7 +169,7 @@ fun OnboardingScreen(controller: BrioAppController) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
-                .background(Color.White)
+                .background(LocalBrioSurfaces.current.surfaceCard)
                 .border(1.dp, BrioPalette.CardHairline, RoundedCornerShape(22.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -224,7 +226,7 @@ fun OnboardingScreen(controller: BrioAppController) {
             ) {
                 BrioVectorGlyph(
                     key = BrioGlyphKey.SHIELD_SPACE,
-                    tint = Color(0xFFF2CEA0),
+                    tint = LocalBrioSurfaces.current.mossCardInk.copy(alpha = 0.85f),
                     size = 22.dp,
                 )
                 Text(
@@ -232,7 +234,7 @@ fun OnboardingScreen(controller: BrioAppController) {
                     fontFamily = LocalBrioUi.current,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFF4F0E6),
+                    color = LocalBrioSurfaces.current.mossCardInk,
                 )
             }
             Text(
@@ -240,7 +242,7 @@ fun OnboardingScreen(controller: BrioAppController) {
                 fontFamily = LocalBrioUi.current,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
-                color = Color(0xD9F4F0E6),
+                color = LocalBrioSurfaces.current.mossCardInk.copy(alpha = 0.85f),
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -259,18 +261,18 @@ fun OnboardingScreen(controller: BrioAppController) {
                         .background(if (lgpdAccepted) BrioPalette.AccentAmber else Color.Transparent)
                         .border(
                             width = if (lgpdAccepted) 0.dp else 1.2.dp,
-                            color = if (lgpdAccepted) BrioPalette.AccentAmber else Color(0x66F4F0E6),
+                            color = if (lgpdAccepted) LocalBrioPhaseColors.current.primary else LocalBrioSurfaces.current.mossCardInk.copy(alpha = 0.40f),
                             shape = RoundedCornerShape(7.dp),
                         ),
                 ) {
-                    if (lgpdAccepted) AuraCheckIcon(size = 13.dp, tint = Color.White)
+                    if (lgpdAccepted) AuraCheckIcon(size = 13.dp, tint = LocalBrioPhaseColors.current.onPrimary)
                 }
                 Text(
                     text = "Confirmo ter 18 anos ou mais e aceito o tratamento dos meus dados sensíveis nos termos acima.",
                     fontFamily = LocalBrioUi.current,
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
-                    color = Color(0xFFF4F0E6),
+                    color = LocalBrioSurfaces.current.mossCardInk,
                 )
             }
         }
@@ -321,7 +323,7 @@ fun OnboardingScreen(controller: BrioAppController) {
                 fontFamily = LocalBrioUi.current,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = LocalBrioPhaseColors.current.onPrimary,
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -361,7 +363,7 @@ private fun BirthDatePickerField(
                 .height(48.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(BrioPalette.BgIvory)
-                .border(1.dp, Color(0xFFDED5C8), RoundedCornerShape(999.dp))
+                .border(1.dp, LocalBrioSurfaces.current.borderHairline, RoundedCornerShape(999.dp))
                 .clickable(role = Role.Button, onClickLabel = "Escolher data de nascimento") { showPicker = true }
                 .semantics { contentDescription = "$label: ${display ?: "não informada"}" }
                 .padding(horizontal = 14.dp),
@@ -428,7 +430,7 @@ private fun AuraField(
                 .height(42.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(BrioPalette.BgIvory)
-                .border(1.dp, Color(0xFFDED5C8), RoundedCornerShape(999.dp))
+                .border(1.dp, LocalBrioSurfaces.current.borderHairline, RoundedCornerShape(999.dp))
                 .padding(horizontal = 14.dp),
         ) {
             BasicTextField(

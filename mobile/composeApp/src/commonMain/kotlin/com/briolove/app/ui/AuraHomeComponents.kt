@@ -63,6 +63,7 @@ import com.briolove.app.state.AppPrimaryTab
 import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.shared.cycle.BrioGlyphKey
 import org.jetbrains.compose.resources.painterResource
@@ -75,21 +76,24 @@ import kotlin.math.sin
 @Composable
 fun AuraHomeTopBar(
     monthLabel: String,
-    onMenuClick: () -> Unit,
-    onCalendarClick: () -> Unit,
+    onCoupleConnectionClick: () -> Unit,
     onNotificationsClick: () -> Unit,
+    hasUnreadNotifications: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     AuraTopBar(
         modifier = modifier,
         left = {
-            BrioJamLogoSettingsButton(onClick = onMenuClick)
-        },
-        right = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                Image(
+                    painter = painterResource(Res.drawable.brio_logo),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(24.dp),
+                )
                 Text(
                     text = monthLabel,
                     fontFamily = LocalBrioUi.current,
@@ -97,18 +101,31 @@ fun AuraHomeTopBar(
                     fontWeight = FontWeight.Bold,
                     color = BrioPalette.InkDark,
                 )
-                AuraRoundIconButton(desc = "Calendário", onClick = onCalendarClick) {
-                    AuraCalendarStrokeIcon(size = 18.dp)
+            }
+        },
+        right = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                AuraRoundIconButton(desc = "Conexão do casal", onClick = onCoupleConnectionClick) {
+                    BrioVectorGlyph(
+                        key = BrioGlyphKey.CHAT_HEART,
+                        tint = BrioPalette.AccentCoral,
+                        size = 19.dp,
+                    )
                 }
                 AuraRoundIconButton(desc = "Notificações", onClick = onNotificationsClick) {
                     Box(modifier = Modifier.size(18.dp)) {
-                        AuraBreadStrokeIcon(size = 20.dp)
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = 3.dp, y = (-2).dp),
-                        ) {
-                            AuraCoralDot(size = 7.dp)
+                        AuraBellStrokeIcon(size = 18.dp, tint = BrioPalette.InkDark)
+                        if (hasUnreadNotifications) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 3.dp, y = (-2).dp),
+                            ) {
+                                AuraCoralDot(size = 7.dp)
+                            }
                         }
                     }
                 }
@@ -196,11 +213,11 @@ fun BrioJamLogoSettingsButton(
                     )
                     close()
                 }
-                drawPath(drip1, color = Color(0xFFC92446).copy(alpha = dropAlpha))
+                drawPath(drip1, color = Color(0xFFC92446).copy(alpha = dropAlpha)) // color-allow: gota ilustrativa
 
                 val y2 = h * 0.62f + t * (h * 0.24f)
                 drawCircle(
-                    color = Color(0xFFE0385C).copy(alpha = dropAlpha * 0.9f),
+                    color = Color(0xFFE0385C).copy(alpha = dropAlpha * 0.9f), // color-allow: gota ilustrativa
                     radius = w * 0.055f,
                     center = Offset(w * 0.63f, y2),
                 )
@@ -229,7 +246,7 @@ fun AuraAssistantBar(
                 spotColor = BrioPalette.WarmShadow,
             )
             .clip(RoundedCornerShape(999.dp))
-            .background(Color.White)
+            .background(BrioPalette.SurfaceCard)
             .border(1.dp, phaseColors.softAccent.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
             .iosSpringPress()
             .clickable(onClick = onClick)
@@ -294,7 +311,7 @@ fun AuraMoodSummaryCard(
                     color = BrioPalette.InkDark,
                 )
             }
-            AuraChevronRight(size = 15.dp, tint = Color(0xFF9A9287))
+            AuraChevronRight(size = 15.dp, tint = LocalBrioSurfaces.current.inkMuted)
         }
 
         Text(
@@ -396,7 +413,7 @@ fun AuraQuickLogCard(
                 spotColor = BrioPalette.WarmShadow,
             )
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White)
+            .background(BrioPalette.SurfaceCard)
             .border(1.dp, BrioPalette.CardHairline, RoundedCornerShape(18.dp))
             .iosSpringPress()
             .clickable(onClick = onClick)
@@ -419,7 +436,7 @@ fun AuraQuickLogCard(
         ) {
             Text(
                 text = "+",
-                color = Color.White,
+                color = LocalBrioPhaseColors.current.onPrimary,
                 fontSize = 18.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -500,16 +517,23 @@ fun AuraBottomNav(
         Triple(AppPrimaryTab.COUPLE, "Casal", AuraNavKind.COUPLE),
     )
 
+    val surfaces = LocalBrioSurfaces.current
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(if (moss) Color(0xEB2A2D1F) else Color(0xF0FFFFFF)),
+            .background(
+                when {
+                    surfaces.isDark -> surfaces.navSurface
+                    moss -> surfaces.mossCardBg.copy(alpha = 0.96f)
+                    else -> surfaces.navSurface.copy(alpha = 0.96f)
+                },
+            ),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(if (moss) Color(0x14FFFFFF) else BrioPalette.NavHairline),
+                .background(if (moss) surfaces.mossCardInk.copy(alpha = 0.14f) else surfaces.divider),
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -522,10 +546,11 @@ fun AuraBottomNav(
                 val active = tab == activeTab
                 val interaction = remember(tab) { MutableInteractionSource() }
                 val tint = when {
-                    moss && active -> Color(0xFFF5E6CE)
-                    moss -> Color(0xFF8B8E7A)
+                    moss && active -> surfaces.mossCardInk
+                    moss -> surfaces.mossCardInk.copy(alpha = 0.68f)
+                    surfaces.isDark && active -> phaseColors.primary
                     active -> phaseColors.ink
-                    else -> BrioPalette.NavInactive
+                    else -> surfaces.navInactive
                 }
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,

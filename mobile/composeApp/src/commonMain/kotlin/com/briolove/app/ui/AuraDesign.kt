@@ -7,7 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 
 /* ==========================================================================
@@ -139,7 +140,7 @@ fun AuraEditorialCard(
                 spotColor = BrioPalette.WarmShadow,
             )
             .clip(shape)
-            .background(Color.White)
+            .background(BrioPalette.SurfaceCard)
             .border(1.dp, BrioPalette.CardHairline, shape)
             .then(
                 if (onClick != null) {
@@ -374,7 +375,7 @@ fun AuraSparkleIcon(size: Dp = 17.dp, tint: Color = BrioPalette.AccentAmber) {
 }
 
 @Composable
-fun AuraChevronRight(size: Dp = 15.dp, tint: Color = Color(0xFF9A9287)) {
+fun AuraChevronRight(size: Dp = 15.dp, tint: Color = LocalBrioSurfaces.current.inkMuted) {
     Canvas(modifier = Modifier.size(size)) {
         val s = this.size.width / 24f
         val stroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -558,11 +559,12 @@ fun AuraSegmentedPill(
     onSelectRight: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val surfaces = LocalBrioSurfaces.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(Color(0xFFEFE7DC))
+            .background(surfaces.surfaceChip)
             .padding(2.dp),
     ) {
         SegmentButton(leftLabel, leftSelected, onSelectLeft)
@@ -572,15 +574,16 @@ fun AuraSegmentedPill(
 
 @Composable
 private fun SegmentButton(label: String, selected: Boolean, onClick: () -> Unit) {
+    val surfaces = LocalBrioSurfaces.current
     Text(
         text = label,
         fontFamily = LocalBrioUi.current,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
-        color = if (selected) BrioPalette.InkDark else BrioPalette.InkMuted,
+        color = if (selected) surfaces.inkPrimary else surfaces.inkMuted,
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) Color.White else Color.Transparent)
+            .background(if (selected) surfaces.surfaceCard else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     )
@@ -596,19 +599,21 @@ fun AuraGoalPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val surfaces = LocalBrioSurfaces.current
+    val phase = LocalBrioPhaseColors.current
     Text(
         text = label,
         fontFamily = LocalBrioUi.current,
         fontSize = 11.5.sp,
         fontWeight = FontWeight.SemiBold,
-        color = if (selected) Color(0xFF168E9B) else BrioPalette.InkMuted,
+        color = if (selected) phase.ink else surfaces.inkMuted,
         maxLines = 1,
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) Color(0xFFEAF7F8) else Color.White)
+            .background(if (selected) phase.container else surfaces.surfaceCard)
             .border(
                 width = 1.dp,
-                color = if (selected) BrioPalette.AccentTeal else Color(0x298A663A),
+                color = if (selected) phase.primary else surfaces.borderHairline,
                 shape = RoundedCornerShape(999.dp),
             )
             .clickable(onClick = onClick)
@@ -625,8 +630,9 @@ fun AuraSettingsRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     divider: Boolean = true,
-    trailing: @Composable () -> Unit = { AuraChevronRight(size = 15.dp, tint = Color(0xFFA59D92)) },
+    trailing: @Composable () -> Unit = { AuraChevronRight(size = 15.dp, tint = LocalBrioSurfaces.current.inkMuted) },
 ) {
+    val surfaces = LocalBrioSurfaces.current
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -650,7 +656,7 @@ fun AuraSettingsRow(
                 fontFamily = LocalBrioUi.current,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = BrioPalette.InkDark,
+                color = surfaces.inkPrimary,
             )
             trailing()
         }
@@ -659,7 +665,7 @@ fun AuraSettingsRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color(0x148A663A)),
+                    .background(surfaces.divider),
             )
         }
     }
@@ -712,7 +718,7 @@ fun AuraStepsIcon(size: Dp = 17.dp, tint: Color = BrioPalette.AccentAmber) {
 }
 
 @Composable
-fun AuraPlusIcon(size: Dp = 14.dp, tint: Color = Color.White) {
+fun AuraPlusIcon(size: Dp = 14.dp, tint: Color = LocalBrioPhaseColors.current.onPrimary) {
     Canvas(modifier = Modifier.size(size)) {
         val s = this.size.width / 24f
         val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
@@ -757,9 +763,10 @@ fun AuraSoftToggle(
         label = "brioPhaseToggle",
     )
 
-    val trackBg = lerp(Color(0xFFF3EAEB), phaseColors.primary, progress)
-    val trackBorder = lerp(Color(0xFFE0D0D5), phaseColors.ink.copy(alpha = 0.72f), progress)
-    val orbColor = Color.White
+    val surfaces = LocalBrioSurfaces.current
+    val trackBg = lerp(surfaces.surfaceChip, phaseColors.primary, progress)
+    val trackBorder = lerp(surfaces.borderStrong, phaseColors.ink.copy(alpha = 0.72f), progress)
+    val orbColor = if (surfaces.isDark) surfaces.inkPrimary else surfaces.surfaceCard // color-allow: orb de contraste do switch
     val orbAccent = lerp(phaseColors.softAccent.copy(alpha = 0.40f), phaseColors.primary.copy(alpha = 0.65f), progress)
 
     Canvas(
@@ -792,7 +799,7 @@ fun AuraSoftToggle(
             val shiftX = px(52.5f + (24.5f - 52.5f) * progress) - px(16.5f)
             val dotColor = phaseColors.softAccent.copy(alpha = 0.42f * softDotsAlpha)
             drawCircle(dotColor, radius = py(4.6f), center = Offset(shiftX + px(14f), py(21f)))
-            drawCircle(Color.White.copy(alpha = 0.85f * softDotsAlpha), radius = py(3.2f), center = Offset(shiftX + px(22f), py(15f)))
+            drawCircle(orbColor.copy(alpha = 0.85f * softDotsAlpha), radius = py(3.2f), center = Offset(shiftX + px(22f), py(15f)))
             drawCircle(dotColor, radius = py(2.4f), center = Offset(shiftX + px(8f), py(13f)))
         }
 
@@ -801,7 +808,7 @@ fun AuraSoftToggle(
         if (sparkleAlpha > 0.01f) {
             val starShiftX = px(47.5f + (26f - 47.5f) * progress) - px(20f)
             val starShiftY = py(18.5f + (20f - 18.5f) * progress) - py(16f)
-            val starColor = Color(0xFFFFF8F2).copy(alpha = sparkleAlpha)
+            val starColor = phaseColors.onPrimary.copy(alpha = sparkleAlpha)
 
             fun drawFourPointSparkle(cx: Float, cy: Float, r: Float) {
                 val p = Path().apply {
@@ -885,6 +892,7 @@ fun AuraSlider(
         onValueChange(snapped.coerceIn(valueRange.start, valueRange.endInclusive))
     }
 
+    val surfaces = LocalBrioSurfaces.current
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -893,7 +901,7 @@ fun AuraSlider(
                 detectTapGestures { offset -> emit(offset.x / size.width) }
             }
             .pointerInput(valueRange, stepsCount) {
-                detectDragGestures { change, _ ->
+                detectHorizontalDragGestures { change, _ ->
                     change.consume()
                     emit(change.position.x / size.width)
                 }
@@ -906,7 +914,7 @@ fun AuraSlider(
         val endX = size.width - r
         val tx = startX + fraction * (endX - startX)
         drawLine(
-            color = BrioPalette.WaveTrack,
+            color = surfaces.waveTrack,
             start = Offset(startX, cy),
             end = Offset(endX, cy),
             strokeWidth = 4.dp.toPx(),
@@ -919,7 +927,7 @@ fun AuraSlider(
             strokeWidth = 4.dp.toPx(),
             cap = StrokeCap.Round,
         )
-        drawCircle(Color.White, radius = r, center = Offset(tx, cy))
+        drawCircle(if (surfaces.isDark) surfaces.inkPrimary else surfaces.surfaceCard, radius = r, center = Offset(tx, cy))
         drawCircle(
             color = BrioPalette.AccentAmber,
             radius = r,

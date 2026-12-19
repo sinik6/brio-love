@@ -10,7 +10,7 @@
         android:label="Ciclo a Dois"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Theme.BrioLove">
         <activity
             android:name=".MainActivity"
             android:exported="true"

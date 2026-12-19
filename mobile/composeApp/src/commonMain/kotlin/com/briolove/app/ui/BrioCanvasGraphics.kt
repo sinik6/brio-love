@@ -62,6 +62,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +77,7 @@ import com.briolove.app.theme.BrioPalette
 import com.briolove.app.theme.LocalBrioColors
 import com.briolove.app.theme.LocalBrioPhaseColors
 import com.briolove.app.theme.LocalBrioSerif
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.shared.cycle.BrioGlyphKey
 import com.briolove.shared.cycle.CalendarDayCell
@@ -130,10 +133,11 @@ val AURA_DAILY_TIPS_12: List<BotanicalDailyTip> = listOf(
  */
 fun Modifier.iosSpringPress(
     interactionSource: MutableInteractionSource? = null,
-    pressedScale: Float = 0.95f,
+    pressedScale: Float = 0.96f,
 ): Modifier = composed {
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val isPressed by source.collectIsPressedAsState()
+    var pointerPressed by remember { mutableStateOf(false) }
+    val sourcePressed = interactionSource?.collectIsPressedAsState()?.value ?: false
+    val isPressed = sourcePressed || pointerPressed
     val scale by animateFloatAsState(
         targetValue = if (isPressed) pressedScale else 1f,
         animationSpec = spring(
@@ -142,10 +146,24 @@ fun Modifier.iosSpringPress(
         ),
         label = "iosPressScale",
     )
-    this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+    val trackModifier = if (interactionSource == null) {
+        Modifier.pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    pointerPressed = event.changes.any { it.pressed }
+                }
+            }
+        }
+    } else {
+        Modifier
     }
+    this
+        .then(trackModifier)
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
 }
 
 /**
@@ -162,18 +180,19 @@ fun BrioSelectablePill(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val surfaces = LocalBrioSurfaces.current
     val bg by animateColorAsState(
-        targetValue = if (selected) selectedContainer else Color.White,
+        targetValue = if (selected) selectedContainer else surfaces.surfaceCard,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "pillBg",
     )
     val border by animateColorAsState(
-        targetValue = if (selected) selectedAccent else Color(0x298A663A),
+        targetValue = if (selected) selectedAccent else surfaces.borderHairline,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "pillBorder",
     )
     val fg by animateColorAsState(
-        targetValue = if (selected) selectedAccent else BrioPalette.InkDark,
+        targetValue = if (selected) selectedAccent else surfaces.inkPrimary,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "pillFg",
     )
@@ -646,16 +665,18 @@ fun FloWeekStrip(
                     modifier = Modifier.size(30.dp),
                 ) {
                     if (isToday) {
+                        val todaySurfaces = LocalBrioSurfaces.current
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
                                 .shadow(
                                     elevation = 3.dp,
                                     shape = CircleShape,
-                                    ambientColor = Color(0x248A663A),
-                                    spotColor = Color(0x248A663A),
+                                    ambientColor = todaySurfaces.shadowAmbient,
+                                    spotColor = todaySurfaces.shadowSpot,
                                 )
-                                .background(Color.White, CircleShape),
+                                .background(todaySurfaces.surfaceElevated, CircleShape)
+                                .border(1.dp, todaySurfaces.borderHairline, CircleShape),
                         )
                     }
                     if (isFertile) {
@@ -855,7 +876,7 @@ fun EditorialAuraWaveHero(
             val auraRadius = (24f + breath * 8f).dp.toPx()
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = 0.18f + breath * 0.08f), Color(0x14E08C79), Color.Transparent),
+                    colors = listOf(accent.copy(alpha = 0.18f + breath * 0.08f), accent.copy(alpha = 0.08f), Color.Transparent),
                     center = thumb,
                     radius = auraRadius,
                 ),
@@ -917,14 +938,14 @@ fun EditorialAuraWaveHero(
                         colors = listOf(
                             accent.copy(alpha = 0.58f),
                             accent,
-                            Color(0xFFE5A44E),
+                            Color(0xFFE5A44E), // color-allow: gradiente decorativo do arco
                         ),
                     ),
                     style = Stroke(width = 4.6.dp.toPx(), cap = StrokeCap.Round),
                 )
                 drawPath(
                     path = active,
-                    color = Color.White.copy(alpha = 0.40f),
+                    color = Color.White.copy(alpha = 0.40f), // color-allow: brilho especular do arco
                     style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
@@ -932,7 +953,7 @@ fun EditorialAuraWaveHero(
             // Pérola celestial (thumb)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x3D8A663A), Color.Transparent),
+                    colors = listOf(Color(0x3D8A663A), Color.Transparent), // color-allow: halo do thumb
                     center = Offset(thumb.x, thumb.y + 2.5.dp.toPx()),
                     radius = 17.dp.toPx(),
                 ),
@@ -945,7 +966,7 @@ fun EditorialAuraWaveHero(
                 center = thumb,
                 style = Stroke(width = 1.1.dp.toPx()),
             )
-            drawCircle(color = Color.White, radius = 8.dp.toPx(), center = thumb)
+            drawCircle(color = Color.White, radius = 8.dp.toPx(), center = thumb) // color-allow: pérola do arco
             drawCircle(
                 color = accent,
                 radius = 8.dp.toPx(),
@@ -969,7 +990,7 @@ fun EditorialAuraWaveHero(
                     spotColor = BrioPalette.WarmShadow,
                 )
                 .clip(RoundedCornerShape(999.dp))
-                .background(Color(0xD9FFFFFF))
+                .background(LocalBrioSurfaces.current.surfaceCard.copy(alpha = 0.90f))
                 .border(1.dp, BrioPalette.CtaPillBorder, RoundedCornerShape(999.dp))
                 .iosSpringPress()
                 .clickable(onClick = onCtaClick)
@@ -1016,16 +1037,21 @@ fun GoldenPhaseHeroWidget(
     modifier: Modifier = Modifier,
 ) {
     val ui = LocalBrioUi.current
+    val surfaces = LocalBrioSurfaces.current
     val phaseColors = LocalBrioPhaseColors.current
     val baseAccent = phaseColors.primary
 
-    // Paleta suave e integrada ao design claro Aura × Flo (sem contraste pesado)
-    val shellTop = lerp(Color.White, phaseColors.container, 0.45f)
+    // Paleta integrada ao modo claro e escuro preservando a identidade das 5 fases
+    val shellTop = if (surfaces.isDark) {
+        lerp(surfaces.surfaceCard, phaseColors.container, 0.55f)
+    } else {
+        lerp(surfaces.surfaceCard, phaseColors.container, 0.45f)
+    }
     val shellBot = phaseColors.container
-    val cardStop1 = Color.White
-    val cardStop2 = lerp(Color.White, phaseColors.container, 0.55f)
-    val cardStop3 = lerp(phaseColors.container, phaseColors.softAccent, 0.16f)
-    val cardStop4 = lerp(phaseColors.container, phaseColors.softAccent, 0.24f)
+    val cardStop1 = if (surfaces.isDark) lerp(surfaces.surfaceElevated, phaseColors.bg, 0.65f) else surfaces.surfaceCard
+    val cardStop2 = lerp(cardStop1, phaseColors.container, 0.55f)
+    val cardStop3 = lerp(phaseColors.container, phaseColors.softAccent, if (surfaces.isDark) 0.10f else 0.16f)
+    val cardStop4 = lerp(phaseColors.container, phaseColors.softAccent, if (surfaces.isDark) 0.18f else 0.24f)
 
     val progress = ((cycleDay - 1).toFloat() / (totalDays - 1).coerceAtLeast(1).toFloat()).coerceIn(0.02f, 1f)
     val heroEnterAnim = remember { Animatable(0f) }
@@ -1118,7 +1144,7 @@ fun GoldenPhaseHeroWidget(
                     m2.getSegment(0f, m2.length * heroEnter, d2, true)
                     drawPath(
                         path = d2,
-                        color = Color.White.copy(alpha = 0.75f),
+                        color = if (surfaces.isDark) surfaces.inkPrimary.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.75f), // color-allow: ribbon sutil do hero
                         style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round),
                     )
 
@@ -1276,7 +1302,7 @@ fun GoldenPhaseHeroWidget(
                         echoLowerMeasure.getSegment(0f, echoLowerMeasure.length * heroEnter, drawnEchoLower, true)
                         drawPath(
                             path = drawnEchoLower,
-                            color = Color.White.copy(alpha = 0.65f),
+                            color = if (surfaces.isDark) surfaces.inkPrimary.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.65f), // color-allow: eco sutil da onda
                             style = Stroke(width = 1.1.dp.toPx(), cap = StrokeCap.Round),
                         )
 
@@ -1313,7 +1339,7 @@ fun GoldenPhaseHeroWidget(
                             radius = haloR,
                             center = thumb,
                         )
-                        drawCircle(color = Color.White, radius = 6.5.dp.toPx(), center = thumb)
+                        drawCircle(color = if (surfaces.isDark) surfaces.inkPrimary else surfaces.surfaceCard, radius = 6.5.dp.toPx(), center = thumb)
                         drawCircle(
                             color = baseAccent,
                             radius = 6.5.dp.toPx(),
@@ -1352,7 +1378,7 @@ fun GoldenPhaseHeroWidget(
                             .then(
                                 if (isSelected) {
                                     Modifier
-                                        .background(Color.White.copy(alpha = 0.90f), RoundedCornerShape(12.dp))
+                                        .background(surfaces.surfaceElevated.copy(alpha = if (surfaces.isDark) 0.92f else 0.90f), RoundedCornerShape(12.dp))
                                         .border(1.dp, phaseColors.softAccent.copy(alpha = 0.36f), RoundedCornerShape(12.dp))
                                 } else {
                                     Modifier
@@ -1454,7 +1480,7 @@ fun GoldenPhaseHeroWidget(
                     spotColor = BrioPalette.WarmShadow,
                 )
                 .clip(RoundedCornerShape(999.dp))
-                .background(Color.White)
+                .background(BrioPalette.SurfaceCard)
                 .border(1.dp, phaseColors.softAccent.copy(alpha = 0.28f), RoundedCornerShape(999.dp))
                 .iosSpringPress()
                 .clickable(onClick = onCtaClick)
@@ -1531,7 +1557,7 @@ fun IntimacyHeartIndicator(
         drawPath(
             path = heart,
             brush = Brush.radialGradient(
-                colors = listOf(tint.copy(alpha = 0.88f), tint, Color(0xFFB3284F)),
+                colors = listOf(tint.copy(alpha = 0.88f), tint, Color(0xFFB3284F)), // color-allow: gota ilustrativa
                 center = Offset(cx - hs * 0.25f, cy - hs * 0.35f),
                 radius = hs * 1.8f,
             ),
@@ -1567,7 +1593,7 @@ fun IntimacyHeartIndicator(
                     )
                     close()
                 }
-                drawPath(rightDrip, color = Color(0xFFFDFBFB).copy(alpha = trailAlpha))
+                drawPath(rightDrip, color = Color(0xFFFDFBFB).copy(alpha = trailAlpha)) // color-allow: brilho ilustrativo
             }
 
             // 2) Poça branca na ponta inferior que alonga e pinga
@@ -1594,7 +1620,7 @@ fun IntimacyHeartIndicator(
                 )
                 close()
             }
-            drawPath(tipPool, color = Color(0xFFFAF7F8).copy(alpha = 0.92f))
+            drawPath(tipPool, color = Color(0xFFFAF7F8).copy(alpha = 0.92f)) // color-allow: brilho ilustrativo
         }
     }
 }
@@ -1837,7 +1863,7 @@ fun BotanicalTips4x3Grid(
                 ) {
                     if (herSuggestions.isNotEmpty()) {
                         Text(
-                            text = "Ela sugeriu hoje: ${herSuggestions.joinToString(" · ")}",
+                            text = "Sugestões de carinho hoje: ${herSuggestions.joinToString(" · ")}",
                             fontFamily = ui,
                             fontSize = 11.sp,
                             lineHeight = 14.sp,
@@ -1848,7 +1874,7 @@ fun BotanicalTips4x3Grid(
                     }
                     if (partnerAdjustmentsRemaining != null) {
                         Text(
-                            text = "Você pode ajustar até 2 sugestões dela hoje (restam $partnerAdjustmentsRemaining)",
+                            text = "Você pode ajustar com carinho até 2 dicas hoje (restam $partnerAdjustmentsRemaining)",
                             fontFamily = ui,
                             fontSize = 11.sp,
                             lineHeight = 12.sp,
@@ -1981,7 +2007,7 @@ fun BotanicalTips4x3Grid(
                                         text = "♥",
                                         fontFamily = ui,
                                         fontSize = 7.5.sp,
-                                        color = Color.White,
+                                        color = LocalBrioPhaseColors.current.onPrimary,
                                         maxLines = 1,
                                     )
                                 }
@@ -1993,7 +2019,7 @@ fun BotanicalTips4x3Grid(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
                                         .size(14.dp)
-                                        .background(Color.White.copy(alpha = 0.85f), CircleShape)
+                                        .background(LocalBrioSurfaces.current.surfaceElevated.copy(alpha = 0.88f), CircleShape)
                                         .border(0.5.dp, partnerAccent.copy(alpha = 0.4f), CircleShape),
                                 ) {
                                     AuraTipGlyph(
@@ -2004,10 +2030,10 @@ fun BotanicalTips4x3Grid(
                                 }
                             }
                         }
-                        // Selo "Cancelado por ele" — risco/desbotamento + selo discreto
+                        // Selo "ajustado com carinho" — desbotamento + selo discreto
                         if (isCancelled) {
                             Text(
-                                text = "Cancelado por ele",
+                                text = "ajustado com carinho",
                                 fontFamily = ui,
                                 fontSize = 7.5.sp,
                                 lineHeight = 9.sp,
@@ -2685,6 +2711,8 @@ fun HormoneCurveCanvas(
     modifier: Modifier = Modifier,
 ) {
     val semantic = LocalBrioColors.current
+    val surfaces = LocalBrioSurfaces.current
+    val dotHaloColor = surfaces.surfaceCard
     val baselineColor = semantic.subtleBorder
     val reveal = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
@@ -2775,7 +2803,7 @@ fun HormoneCurveCanvas(
 
             val dotY = (h - padY) - (interpValue(clampedDay, selector).coerceIn(0f, 100f) / 100f) * usableH
             drawCircle(
-                color = Color.White.copy(alpha = activeAlpha),
+                color = dotHaloColor.copy(alpha = activeAlpha),
                 radius = 5.6.dp.toPx(),
                 center = Offset(markerX, dotY),
             )

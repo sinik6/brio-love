@@ -23,8 +23,9 @@ Todas as decisões de domínio, contratos HTTP, invariantes LGPD e critérios Gh
 | `t14-couple-rituals-dialogue` | Rituais colaborativos do casal (rascunho inicial) | `Draft` |
 | `t14-dialogo-rituais-casal` | Diálogo silencioso de rituais, limite de ajuste e cancelamento | `APPROVED` |
 | `t15-dark-mode` | Tema noturno Aura (`darkThemeEnabled`) | `APPROVED` |
-| `t16-couple-nudges-chat` | Cutucadas visuais e fotos do casal (`POST/GET /api/v1/couple/messages`) | `PARCIAL` |
-| `t17-in-app-notification-center` | Central interna de notificações (`NotificationCenterScreen`) | `IMPLEMENTATION` |
+| `t16-couple-nudges-chat` | Cutucadas visuais e fotos do casal (`POST/GET /api/v1/couple/messages`) | `APPROVED` |
+| `t17-in-app-notification-center` | Central interna de notificações (`NotificationCenterScreen`) | `APPROVED` |
+| `t18-navigation-dedup-ux-copy-overhaul` | Deduplicação de navegação ("1 Destino = 1 Casa"), copywriting Dual-Label do casal, guarda LGPD multi-abas, status bar Android e gestos | `APPROVED` |
 
 ### Pipeline SDD Obrigatório
 
@@ -53,12 +54,15 @@ O shell principal (`AuthenticatedAppShell`) não utiliza `Scaffold` ou `TopAppBa
    - Índice `2`: `AppPrimaryTab.DIARY` (**Meu Corpo**) → `HormonesAndReportScreen`
    - Índice `3`: `AppPrimaryTab.CALENDAR` (**Calendário**) → `CalendarScreen`
    - Índice `4`: `AppPrimaryTab.COUPLE` (**Casal**) → `PrivacyAccountScreen`
-3. **Camada Modal (`AppOverlay`):** 9 overlays renderizados acima do shell com `fadeIn(180ms)` / `fadeOut(140ms)`.
-4. **Banner In-App (`inAppNotification`):** exibido no topo quando `overlay == null`; o toque abre `AppOverlay.NOTIFICATION_CENTER`.
-5. **Precedência do Botão Voltar (`MainActivity.kt` — Android `BackHandler`):**
-   - `activeOverlay != null` → fecha overlay (`activeOverlay = null`).
+3. **Camada Modal (`AppOverlay`):** 9 overlays canônicos renderizados acima do shell com `fadeIn(180ms)` / `fadeOut(140ms)` (sem `DialogWindow` separada e sem duplicar abas primárias).
+4. **Banners Globais (`inAppNotification` & `UiFeedbackBanner`):** alerta do casal no topo (abre `NOTIFICATION_CENTER`) e confirmação/erro de ações na base (`LiveRegionMode.Polite`).
+5. **Barras do Sistema Android (`MainActivity.kt` — `enableEdgeToEdge` + `WindowInsetsControllerCompat`):** `isDarkTopSystemBar` e `isDarkBottomSystemBar` sincronizam em tempo real ícones escuros de bateria/rede em fundos claros e brancos no modo Escuro, Fases Musgo e foto ampliada.
+6. **Precedência Hierárquica do Botão/Gesto Voltar (`BrioAppController.handleBackPress()`):**
+   - `enlargedPhoto != null` → fecha lightbox da foto.
+   - `NUDGE_INBOX` / `PHOTO_INBOX` → retorna para `NOTIFICATION_CENTER`.
+   - `COUPLE_CHAT` → retorna para `PARTNER_NUDGES`.
+   - Demais overlays → fecha overlay (`activeOverlay = null`).
    - `activeOverlay == null && activeTab != TODAY` → retorna para `AppPrimaryTab.TODAY`.
-   - Em `TODAY` sem overlay → comportamento padrão do sistema Android.
 
 ### 2.2 Fluxograma Completo de Telas e Overlays
 
@@ -67,36 +71,27 @@ flowchart TD
     Start(["Entrada do App"]) --> AuthCheck{"AUTH_FLOW_ENABLED?"}
     AuthCheck -- "true e !isAuthenticated" --> Onb["OnboardingScreen<br/>(Cadastro, 18+ DatePicker, LGPD Art. 11)"]
     Onb -- "Sucesso" --> Shell
-    AuthCheck -- "false ou isAuthenticated" --> Shell["AuthenticatedAppShell<br/>(AuraBottomNav 5 abas)"]
+    AuthCheck -- "false ou isAuthenticated" --> Shell["AuthenticatedAppShell<br/>(AuraBottomNav 5 abas raiz sem Voltar/Fechar)"]
 
     subgraph Tabs["Abas Primárias (visualTabIndex 0..4)"]
         T0["0: TodayScreen<br/>(AppPrimaryTab.TODAY — Hoje)"]
-        T1["1: PhasesScreen<br/>(AppPrimaryTab.MORE — Fases)"]
-        T2["2: HormonesAndReportScreen<br/>(AppPrimaryTab.DIARY — Meu Corpo)"]
-        T3["3: CalendarScreen<br/>(AppPrimaryTab.CALENDAR — Calendário)"]
-        T4["4: PrivacyAccountScreen<br/>(AppPrimaryTab.COUPLE — Casal)"]
+        T1["1: PhasesScreen<br/>(AppPrimaryTab.MORE — Fases Curva-S)"]
+        T2["2: HormonesAndReportScreen<br/>(AppPrimaryTab.DIARY — Meu Corpo, Exames & PDF)"]
+        T3["3: CalendarScreen<br/>(AppPrimaryTab.CALENDAR — Calendário Multi-Mês)"]
+        T4["4: PrivacyAccountScreen<br/>(AppPrimaryTab.COUPLE — Nosso Espaço & Conta)"]
     end
 
     Shell --> T0 & T1 & T2 & T3 & T4
-
-    %% Navegação entre abas
-    T0 -- "Menu Avatar / Perfil" --> T4
-    T0 -- "Atalho Calendário" --> T3
-    T0 -- "Ver Meu Corpo" --> T2
-    T1 -- "Voltar" --> T0
-    T2 -- "Voltar" --> T0
-    T4 -- "Fechar / Calendário" --> T0
-    T4 -- "Ir para Calendário" --> T3
 
     %% Banner in-app
     Banner["Banner Top (inAppNotification)"] -- "Toque (se overlay == null)" --> O_NC
 
     %% Overlays
-    subgraph Overlays["Camada Modal (AppOverlay)"]
-        O_DL["DAILY_LOG<br/>DailyLogScreen"]
-        O_INT["INTIMACY<br/>IntimacyScreen"]
+    subgraph Overlays["Camada Modal Canônica (AppOverlay)"]
+        O_DL["DAILY_LOG<br/>DailyLogScreen (seção contextual)"]
+        O_INT["INTIMACY<br/>IntimacyScreen (DatePicker)"]
         O_CP["COUPLE_PERMISSIONS<br/>CouplePermissionsScreen"]
-        O_HR["HORMONES_REPORT<br/>HormonesAndReportScreen"]
+        O_CH["CLINICAL_HELP<br/>ClinicalHelpScreen"]
         O_NC["NOTIFICATION_CENTER<br/>NotificationCenterScreen"]
         O_NI["NUDGE_INBOX<br/>NotificationCenterScreen"]
         O_PI["PHOTO_INBOX<br/>NotificationCenterScreen"]
@@ -104,17 +99,22 @@ flowchart TD
         O_CC["COUPLE_CHAT<br/>CoupleConnectionScreen"]
     end
 
-    T0 -- "Ícone Notificações" --> O_NC
-    T3 -- "Toque em Dia" --> O_DL
-    T4 -- "Permissões do Casal" --> O_CP
-    T4 -- "Registrar Relação" --> O_INT
-    T4 -- "Diário Rápido" --> O_DL
-    T4 -- "Hormônios e Relatório" --> O_HR
+    T0 -- "Ícone Sino (Notificações)" --> O_NC
+    T0 -- "Ícone Conexão / Card Mandar Carinho" --> O_PN
+    T0 -- "CTA Hero (FLOW/ALL) & Como estou hoje" --> O_DL
+    T0 -- "Card Registrar Intimidade" --> O_INT
+    T2 -- "Toque em TCB / LH" --> O_DL
+    T3 -- "Editar Diário da Data" --> O_DL
+    T3 -- "Detalhes e Proteção" --> O_INT
+    T4 -- "Conexão e Permissões" --> O_CP
+    T4 -- "Nosso Cantinho & Carinhos" --> O_PN & O_CC
+    T4 -- "Cuidado Clínico & Ajuda" --> O_CH
 
-    O_NC -- "Filtro Cutucadas" --> O_NI
-    O_NC -- "Filtro Fotos" --> O_PI
-    O_CC -- "Voltar para Cutucadas" --> O_PN
-    O_PN -- "Abrir Chat" --> O_CC
+    O_NC -- "Cutucadas Recebidas" --> O_NI
+    O_NC -- "Fotos Recebidas" --> O_PI
+    O_NC -- "Mandar Carinho de Volta" --> O_PN
+    O_CC -- "Voltar Hierárquico" --> O_PN
+    O_PN -- "Abrir Nosso Chat" --> O_CC
 ```
 
 ### 2.3 Mapeamento Arquivo ↔ Tela

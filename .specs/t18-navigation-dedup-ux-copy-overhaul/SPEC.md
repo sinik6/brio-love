@@ -77,6 +77,7 @@ Uma auditoria exaustiva de ponta a ponta em todas as telas, overlays, componente
   - Tornar `CalendarScreen` navegável entre meses/anos, idempotente na marcação/remoção de menstruação e relação íntima, e sem grade de 12 botões mortos.
   - Aplicar guarda consistente de privacidade do parceiro (`ShareCategory` + `isLinkPaused`) em **todas** as 5 abas, renderizar `UiFeedbackBanner` globalmente no `AuthenticatedAppShell` e corrigir superfícies do modo escuro.
   - Executar revisão cuidadosa de copywriting **preservando o clima fofo, romântico e cúmplice de casal** (mantendo os nomes fofos que já funcionam, lapidando os apelidos confusos/pejorativos para versões fofas e claras na UI, separando `clinicalReportLabelPtBr` apenas para exportação médica PDF, e trocando jargões frios de engenharia por mensagens carinhosas).
+  - Corrigir a visibilidade da barra de status e navegação do Android (`enableEdgeToEdge` + `WindowInsetsControllerCompat` dinâmico) para que bateria, rede, Wi-Fi e relógio apareçam escuros sobre telas claras e brancos sobre telas escuras/musgo/foto ampliada, eliminando janelas `Dialog` redundantes e conflitos de gestos (`detectHorizontalDragGestures` em sliders e `handleBackPress()` hierárquico).
   - Atualizar `docs/ARCHITECTURE_SDD_FLOWS.md` (e sincronizar rótulos equivalentes no preview `backend/web/index.html` quando aplicável à documentação visual).
 
 - **Escopo OUT:**
@@ -160,6 +161,17 @@ val shouldShowMenstrualCheckIn: Boolean
 
 // Contagem real de itens recebidos não lidos para badge do sino
 val unreadIncomingCount: Int
+
+// Foto ampliada na galeria (in-window lightbox, sem Dialog separado que quebra status bar)
+var enlargedPhoto: CoupleChatItem.Photo?
+
+// Luminância do topo/base para sincronizar ícones de bateria/rede no Android Edge-to-Edge
+val isDarkTopSystemBar: Boolean
+val isDarkBottomSystemBar: Boolean
+
+// Retorno hierárquico de botão/gesto Voltar (Android Predictive Back & Desktop Esc)
+val canHandleBackPress: Boolean
+fun handleBackPress(): Boolean
 ```
 
 ---
@@ -223,6 +235,17 @@ val unreadIncomingCount: Int
 | `BrioAppController.kt:639,958` | `"...enfileirado para sincronização"` / `"...via API (N bytes)"` | **`"Tudo anotado com carinho no seu diário."`** / **`"Seu resumo do ciclo já está prontinho."`** |
 | `AuraHomeComponents.kt:105` | `AuraBreadStrokeIcon` *(pão de forma)* | **`AuraBellStrokeIcon` / `CHAT_HEART`** (sino delicado com ponto coral somente quando `unreadIncomingCount > 0`) |
 
+- **`INV-09` (Contraste Dinâmico da Barra de Status e Navegação Android — Bateria, Rede e Relógio Sempre Visíveis):**
+  - `MainActivity.kt` + `res/values/styles.xml` (`Theme.BrioLove`) habilitam `enableEdgeToEdge` transparente (sem scrim cinza/escuro cobrindo o topo) e atualizam via `SideEffect` o `WindowInsetsControllerCompat`:
+    - `isAppearanceLightStatusBars = !controller.isDarkTopSystemBar`
+    - `isAppearanceLightNavigationBars = !controller.isDarkBottomSystemBar`
+  - `isDarkTopSystemBar` é `true` exclusivamente quando `darkThemeEnabled == true`, `enlargedPhoto != null`, ou `(activeOverlay == null && activeTab == AppPrimaryTab.MORE && mossPhasesEnabled)`. Em todas as superfícies claras (`#FDF8F1` marfim, rosa menstrual claro, azul ovulatório claro), `isAppearanceLightStatusBars` é `true`, renderizando ícones escuros nítidos para bateria, sinal de rede, Wi-Fi e relógio.
+  - O `Box` raiz de `BrioComposeApp` pinta o fundo atrás de `WindowInsets.safeDrawing` com a exata cor da superfície ativa do topo (`StudioBg`, `BgMoss`, `Color(0xF5000000)`, `BrioPalette.BgIvory` ou `animatedPhaseScheme.bg`), eliminando faixas de cor destoantes sob a barra de status.
+- **`INV-10` (Isolamento de Gestos de Toque/Scroll e Retorno Hierárquico `handleBackPress`):**
+  - `AuraSlider` e `AuraDayScrubber` utilizam `detectHorizontalDragGestures` (proibido `detectDragGestures` bidirecional dentro de `verticalScroll`), garantindo que o gesto de rolar a tela verticalmente nunca seja capturado por sliders.
+  - `NotificationCenterScreen` e `CoupleConnectionScreen` renderizam diretamente na camada modal `AnimatedContent` de `BrioComposeApp` (sem `Dialog` de tela cheia aninhado, eliminando `DialogWindow` separada e duplo `windowInsetsPadding(WindowInsets.safeDrawing)`).
+  - `handleBackPress()` resolve o gesto de voltar na ordem estrita: `enlargedPhoto != null` (fecha foto) -> `NUDGE_INBOX`/`PHOTO_INBOX` (volta à `NOTIFICATION_CENTER`) -> `COUPLE_CHAT` (volta a `PARTNER_NUDGES`) -> demais overlays (`activeOverlay = null`) -> abas `!= TODAY` (`activeTab = TODAY`).
+
 ---
 
 ## 5. Conformidade LGPD & Segurança (Zero-Trust)
@@ -275,3 +298,4 @@ val unreadIncomingCount: Int
 | `AC-09` | **Dado** que a usuária está na aba `Calendário` (`CalendarScreen`) em Janeiro de 2027, **Quando** toca em `"Mês anterior"` e seleciona uma data para marcar `"Teve relação"` seguido de `"2 orgasmos"`, **Então** o calendário recua para Dezembro de 2026 e `orgasmCountOn(date)` retorna exatamente `2` (upsert idempotente, nunca `3`), podendo ser limpo ao tocar novamente ou em `"Sem registro"`. | `mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/BrioAppControllerTest.kt` |
 | `AC-10` | **Dado** que `activeRole == "parceiro"` e todas as `sharePermissions` estão `false` (ou `isLinkPaused == true`), **Quando** o parceiro navega pelas abas `Hoje`, `Fases`, `Meu Corpo`, `Calendário` e `Casal`, **Então** nenhuma fase, janela fértil, sintoma, orgasmo, exame ou controle exclusivo da titular é exibido em nenhuma aba. | `mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/PartnerPrivacyGuardAuditTest.kt` |
 | `AC-11` | **Dado** o catálogo `ClinicalCycleTaxonomy` e as telas do casal, **Quando** auditados os rótulos na UI e no gerador de relatório médico, **Então** os nomes fofos consagrados (`"Modo chamego"`, `"Convite secreto"`, `"Nosso cantinho"`, `"Chamego sem expectativa sexual"`, `"Chocolatinho"`, `"Salgadinho crocante"`, `"Sono gostoso"`) permanecem intactos, os nomes confusos/pejorativos são substituídos pelas versões fofas e claras (`"Corpo inchadinho"`, `"Pele sensível (acne)"`, `"Preguicinha e cansaço"`, `"Intestino preguiçoso"`, `"Barriga sensível (solta)"`, `"Fominha a mais"`, `"Fogosinha / No clima"` na seção de Libido), o relatório PDF usa `clinicalReportLabelPtBr`, nenhum jargão técnico (`"Prioridade 1"`, `"SQLCipher"`, `"Postgres 17"`, `"RLS filtrado"`, `"CA02"`, `"CA06"`, `"CA10"`) aparece na UI, e todo `UiFeedbackBanner` é exibido com voz acolhedora no `AuthenticatedAppShell`. | `mobile/shared/src/commonTest/kotlin/com/briolove/shared/t6t7/ClinicalTaxonomyAndHormonesTest.kt` |
+| `AC-12` | **Dado** o app rodando em Android/Desktop com gestos de navegação e barras do sistema, **Quando** a usuária alterna entre telas claras, `Fases` em modo Musgo, Tema Escuro e sub-níveis de overlays (`COUPLE_CHAT`, `NUDGE_INBOX`, `enlargedPhoto`), **Então** `isDarkTopSystemBar` reflete exatamente a luminância do topo (garantindo bateria e rede escuras em fundo claro e brancas em fundo escuro), `handleBackPress()` retorna um nível por vez sem fechar tudo abruptamente, e `AuraSlider` captura apenas arrasto horizontal sem travar rolagem vertical. | `mobile/composeApp/src/desktopTest/kotlin/com/briolove/app/NavigationAndDedupAuditTest.kt` |
