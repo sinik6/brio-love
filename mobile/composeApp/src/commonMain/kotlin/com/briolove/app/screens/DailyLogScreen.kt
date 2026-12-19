@@ -78,7 +78,7 @@ private enum class DiarySectionTab(val label: String, val glyph: BrioGlyphKey) {
     MOODS("Humor e sentimentos", BrioGlyphKey.LOTUS),
     BODY("Sintomas e muco", BrioGlyphKey.WAVE),
     LIBIDO("Libido e vontades", BrioGlyphKey.FLAME),
-    NOTES("Sinais e nota", BrioGlyphKey.THERMO),
+    NOTES("Escrever nota", BrioGlyphKey.CHAT_HEART),
 }
 
 private fun DiarySectionFilter.toTab(): DiarySectionTab = when (this) {

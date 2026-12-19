@@ -66,6 +66,7 @@ import com.briolove.app.ui.AuraSereneWomanHeartIllustration
 import com.briolove.app.ui.AuraSparkleIcon
 import com.briolove.app.ui.AuraStoryCard
 import com.briolove.app.ui.BotanicalTips4x3Grid
+import com.briolove.app.ui.BrioVectorGlyph
 import com.briolove.app.ui.CoupleMoodOrbsCard
 import com.briolove.app.ui.GoldenPhaseHeroWidget
 import com.briolove.app.ui.auraAmbientBackground
@@ -348,8 +349,24 @@ fun TodayScreen(controller: BrioAppController) {
                             )
                         }
                     },
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
                 )
+
+                if (!isPartner) {
+                    val todayNote = controller.getPrivateNoteForDate(controller.activeTodayDate)
+                    WrittenDiaryPromptCard(
+                        noteText = todayNote?.text.orEmpty(),
+                        isShared = todayNote?.shared == true,
+                        daySeed = controller.activeTodayDate.dayOfYear,
+                        onClick = {
+                            controller.openDailyLog(
+                                date = controller.activeTodayDate,
+                                section = DiarySectionFilter.NOTES,
+                            )
+                        },
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+                    )
+                }
 
                 // Ações rápidas não duplicadas — intimidade e carinho do casal
                 Row(
@@ -407,6 +424,106 @@ fun TodayScreen(controller: BrioAppController) {
                 controller.dismissMenstrualCheckInForToday()
             },
         )
+    }
+}
+
+@Composable
+private fun WrittenDiaryPromptCard(
+    noteText: String,
+    isShared: Boolean,
+    daySeed: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val surfaces = LocalBrioSurfaces.current
+    val phase = LocalBrioPhaseColors.current
+    val ui = LocalBrioUi.current
+    val prompts = listOf(
+        "Quer desabafar ou guardar algo de hoje?",
+        "O que te fez sorrir hoje?",
+        "Como seu corpo pediu carinho hoje?",
+        "Um pensamento só seu pra lembrar depois...",
+    )
+    val prompt = prompts[daySeed.mod(prompts.size)]
+    val hasNote = noteText.isNotBlank()
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(surfaces.surfaceCard)
+            .border(1.dp, if (hasNote) phase.primary.copy(alpha = 0.40f) else surfaces.borderHairline, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                BrioVectorGlyph(
+                    key = BrioGlyphKey.CHAT_HEART,
+                    tint = if (surfaces.isDark) phase.ink else phase.primary,
+                    size = 15.dp,
+                )
+                Text(
+                    text = "Meu diário de hoje",
+                    fontFamily = ui,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = surfaces.inkPrimary,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (isShared) phase.container else surfaces.surfaceChip)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            ) {
+                Text(
+                    text = if (isShared) "Compartilhado" else "Só você vê",
+                    fontFamily = ui,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (isShared) phase.ink else surfaces.inkMuted,
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (hasNote) noteText.trim() else prompt,
+                fontFamily = ui,
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp,
+                maxLines = 2,
+                color = if (hasNote) surfaces.inkSecondary else surfaces.inkMuted,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (hasNote) phase.container else phase.primary)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = if (hasNote) "Editar" else "Escrever",
+                    fontFamily = ui,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (hasNote) phase.ink else phase.onPrimary,
+                )
+            }
+        }
     }
 }
 

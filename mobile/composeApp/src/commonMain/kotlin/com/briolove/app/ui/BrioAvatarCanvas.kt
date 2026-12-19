@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.briolove.app.theme.BrioPalette
+import com.briolove.app.theme.LocalBrioPhaseColors
+import com.briolove.app.theme.LocalBrioSurfaces
 import com.briolove.app.theme.LocalBrioUi
 import com.briolove.shared.avatar.AvatarAccessory
 import com.briolove.shared.avatar.AvatarBeard
@@ -653,10 +655,12 @@ fun AvatarCustomizerSheet(
 ) {
     var draft by remember(initialConfig) { mutableStateOf(initialConfig) }
     val ui = LocalBrioUi.current
+    val surfaces = LocalBrioSurfaces.current
+    val phase = LocalBrioPhaseColors.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = BrioPalette.BgIvory,
+        containerColor = surfaces.surfaceElevated,
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
@@ -671,7 +675,7 @@ fun AvatarCustomizerSheet(
                 fontFamily = ui,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = BrioPalette.InkDark,
+                color = surfaces.inkPrimary,
             )
 
             Column(
@@ -686,7 +690,8 @@ fun AvatarCustomizerSheet(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(Color(0xFFF3ECE2))
+                            .background(surfaces.surfaceChip)
+                            .border(1.dp, surfaces.borderHairline, RoundedCornerShape(999.dp))
                             .clickable(onClick = onPickPhoto)
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     ) {
@@ -695,14 +700,15 @@ fun AvatarCustomizerSheet(
                             fontFamily = ui,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = BrioPalette.InkDark,
+                            color = surfaces.inkPrimary,
                         )
                     }
                     if (customPhoto != null) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xFFFCEAF0))
+                                .background(phase.container)
+                                .border(1.dp, phase.primary.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
                                 .clickable(onClick = onClearPhoto)
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                         ) {
@@ -711,7 +717,7 @@ fun AvatarCustomizerSheet(
                                 fontFamily = ui,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = BrioPalette.AccentCoralInk,
+                                color = phase.ink,
                             )
                         }
                     }
@@ -723,7 +729,7 @@ fun AvatarCustomizerSheet(
                 fontFamily = ui,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = BrioPalette.InkMuted,
+                color = surfaces.inkMuted,
                 modifier = Modifier.padding(bottom = 6.dp),
             )
             Row(
@@ -737,7 +743,12 @@ fun AvatarCustomizerSheet(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(if (on) EditorialInk else Color(0xFFF3ECE2))
+                            .background(if (on) phase.primary else surfaces.surfaceChip)
+                            .border(
+                                width = 1.dp,
+                                color = if (on) phase.primary else surfaces.borderHairline,
+                                shape = RoundedCornerShape(999.dp),
+                            )
                             .clickable { draft = preset.config }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     ) {
@@ -746,7 +757,7 @@ fun AvatarCustomizerSheet(
                             fontFamily = ui,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (on) Color.White else BrioPalette.InkDark,
+                            color = if (on) phase.onPrimary else surfaces.inkPrimary,
                         )
                     }
                 }
@@ -815,7 +826,7 @@ fun AvatarCustomizerSheet(
                     .fillMaxWidth()
                     .height(44.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(EditorialInk)
+                    .background(phase.primary)
                     .clickable {
                         onSave(draft)
                         onDismiss()
@@ -826,7 +837,7 @@ fun AvatarCustomizerSheet(
                     fontFamily = ui,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = phase.onPrimary,
                 )
             }
             Spacer(Modifier.height(14.dp))
@@ -843,12 +854,14 @@ private fun <T> AvatarEnumRow(
     onSelect: (T) -> Unit,
 ) {
     val ui = LocalBrioUi.current
+    val surfaces = LocalBrioSurfaces.current
+    val phase = LocalBrioPhaseColors.current
     Text(
         text = label,
         fontFamily = ui,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
-        color = BrioPalette.InkMuted,
+        color = surfaces.inkMuted,
         modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
     )
     FlowRow(
@@ -861,7 +874,12 @@ private fun <T> AvatarEnumRow(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (on) EditorialInk else Color(0xFFF3ECE2))
+                    .background(if (on) phase.primary else surfaces.surfaceChip)
+                    .border(
+                        width = 1.dp,
+                        color = if (on) phase.primary else surfaces.borderHairline,
+                        shape = RoundedCornerShape(999.dp),
+                    )
                     .clickable { onSelect(item) }
                     .padding(horizontal = 10.dp, vertical = 5.dp),
             ) {
@@ -870,7 +888,7 @@ private fun <T> AvatarEnumRow(
                     fontFamily = ui,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (on) Color.White else BrioPalette.InkDark,
+                    color = if (on) phase.onPrimary else surfaces.inkPrimary,
                 )
             }
         }
@@ -885,12 +903,14 @@ private fun AvatarColorRow(
     onSelect: (String) -> Unit,
 ) {
     val ui = LocalBrioUi.current
+    val surfaces = LocalBrioSurfaces.current
+    val phase = LocalBrioPhaseColors.current
     Text(
         text = label,
         fontFamily = ui,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
-        color = BrioPalette.InkMuted,
+        color = surfaces.inkMuted,
         modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
     )
     Row(
@@ -906,7 +926,7 @@ private fun AvatarColorRow(
                     .background(parseHexColor(hex))
                     .border(
                         width = if (on) 2.5.dp else 1.dp,
-                        color = if (on) EditorialInk else Color(0x3318181B),
+                        color = if (on) phase.primary else surfaces.borderStrong,
                         shape = CircleShape,
                     )
                     .clickable { onSelect(hex) },
